@@ -222,6 +222,13 @@
 
 ### Added
 
+- A setting sets how far the index pins beyond a part's end sit from it
+  (`MachiningParameters.index_pin_distance`, from the end to the
+  dowel's centre): the body's tail pin, both of the neck's and the
+  fretboard's, the blank lengthened where it must be to hold them. A pin
+  within the part's length (the body's horn gap, a tail notch) stays
+  where it is; one too close to the cuts is refused. Empty, the default,
+  places them as before.
 - A setting chooses which way every blank lies on the machine
   (`MachiningParameters.machine_blank_axis`): `"auto"`, the default,
   sideways along X and along Y only when just that way fits the travel,

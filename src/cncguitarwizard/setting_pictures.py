@@ -427,6 +427,7 @@ NO_PICTURE = frozenset(
         "index_pin_diameter",
         "index_pin_positions",
         "index_pin_wall",
+        "index_pin_distance",
         "stock_margin",
         "stock_edge_margin",
         "small_hole_tool_diameter",

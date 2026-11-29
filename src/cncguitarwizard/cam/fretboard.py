@@ -160,8 +160,9 @@ class FretboardMachiningParameters:
         ``fret_slot_spindle_speed``, ``fret_slot_step_down``) and the
         inlay cutter's (``inlay_tool_diameter``, ``inlay_spindle_speed``,
         ``inlay_step_down``) sizes, speeds and step-downs, and eco mode for
-        them all (``eco_mode``); and the blank (``fretboard_blank_*``,
-        ``fretboard_carrier_thickness``).
+        them all (``eco_mode``); the blank (``fretboard_blank_*``,
+        ``fretboard_carrier_thickness``); and how far its dowels sit beyond
+        its ends (``index_pin_distance``).
         """
         cutter = replace(
             machining,
@@ -170,7 +171,10 @@ class FretboardMachiningParameters:
         )
         return replace(
             self,
-            flat=with_cutter(self.flat, cutter),
+            flat=replace(
+                with_cutter(self.flat, cutter),
+                index_pin_distance=machining.index_pin_distance,
+            ),
             ball=with_cutter(self.ball, cutter.ball_cutter),
             blank_thickness=machining.fretboard_blank_thickness,
             blank_length=machining.fretboard_blank_length,

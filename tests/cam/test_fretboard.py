@@ -153,6 +153,18 @@ def test_blank_thinner_than_the_board_is_rejected(geometry) -> None:  # type: ig
         )
 
 
+def test_index_pin_distance_sets_both_fretboard_pins_from_its_ends(geometry) -> None:  # type: ignore[no-untyped-def]
+    machining = MachiningParameters(index_pin_distance=30.0)
+    plan = plan_fretboard_machining(
+        geometry, FretboardMachiningParameters().with_form_settings(machining)
+    )
+    xs = [point.x for point in fretboard_outline_polygon(geometry)]
+
+    (x1, _), (x2, _) = plan.index_pin_positions
+    assert x1 == pytest.approx(min(xs) - 30.0)
+    assert x2 == pytest.approx(max(xs) + 30.0)
+
+
 def test_the_machining_form_sets_the_fret_slot_cutter(geometry) -> None:  # type: ignore[no-untyped-def]
     machining = MachiningParameters(
         fret_slot_spindle_speed=24000.0, fret_slot_step_down=0.3

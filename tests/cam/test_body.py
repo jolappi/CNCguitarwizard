@@ -140,10 +140,18 @@ def test_explicit_index_pins_are_honoured(body) -> None:
     assert explicit.top.reference_points == ((427.0, 0.0),)
 
 
-def test_plan_rejects_an_index_pin_inside_the_finished_body(body) -> None:
+@pytest.mark.parametrize("distance", [None, 40.0])
+def test_plan_rejects_an_index_pin_inside_the_finished_body(
+    body: BodySolid, distance: float | None
+) -> None:
+    # Explicit positions win over index_pin_distance, and are checked alike.
     with pytest.raises(ToolpathError, match="inside the finished part"):
         plan_body_machining(
-            body, MachiningParameters(index_pin_positions=((335.0, 0.0), (540.0, 0.0)))
+            body,
+            MachiningParameters(
+                index_pin_positions=((335.0, 0.0), (540.0, 0.0)),
+                index_pin_distance=distance,
+            ),
         )
 
 
@@ -375,6 +383,45 @@ def test_a_body_without_a_tail_notch_gets_a_longer_blank_for_its_tail_pin() -> N
     assert plan.stock_length > tail - nose + 2 * 15.0
     assert plan.index_pin_positions[1][0] > tail + 3.0
     assert plan.index_pin_positions[0][0] < body.neck_pocket.min_x
+
+
+@pytest.mark.parametrize("distance", [15.0, 40.0])
+def test_index_pin_distance_sets_how_far_the_tail_pin_sits_beyond_the_body(
+    distance: float,
+) -> None:
+    from cncguitarwizard.presets import YourDesignShape
+
+    body = replace(Prototype001Parameters(), body_shape=YourDesignShape()).build().body
+    automatic = plan_body_machining(body, MachiningParameters())
+    plan = plan_body_machining(body, MachiningParameters(index_pin_distance=distance))
+    tail = max(point.x for point in body.outline.points)
+    nose = min(point.x for point in body.outline.points)
+
+    # Pin 2 is the set distance past the tail, the blank 3 + 8 mm past it
+    # (dowel radius, stock_edge_margin); pin 1 stays in the horn gap.
+    assert plan.index_pin_positions[1][0] == pytest.approx(tail + distance)
+    assert plan.index_pin_positions[0] == automatic.index_pin_positions[0]
+    assert plan.stock_length == pytest.approx(tail + distance + 11.0 - (nose - 15.0))
+
+
+def test_index_pin_distance_leaves_pins_within_the_body_where_they_are(body) -> None:  # type: ignore[no-untyped-def]
+    automatic = plan_body_machining(body, MachiningParameters())
+    plan = plan_body_machining(body, MachiningParameters(index_pin_distance=40.0))
+
+    # Both in its waste, within its length: the horn gap and the tail notch.
+    assert plan.index_pin_positions == automatic.index_pin_positions
+    assert plan.stock_length == automatic.stock_length
+
+
+def test_index_pin_distance_too_close_to_the_cuts_is_refused() -> None:
+    from cncguitarwizard.presets import YourDesignShape
+
+    body = replace(Prototype001Parameters(), body_shape=YourDesignShape()).build().body
+    # 3 mm of dowel radius, 6 of tool and 3 of wall reach 12 mm.
+    with pytest.raises(ToolpathError, match="set index_pin_distance larger"):
+        plan_body_machining(body, MachiningParameters(index_pin_distance=10.0))
+    with pytest.raises(ToolpathError, match="index_pin_distance must be"):
+        MachiningParameters(index_pin_distance=0.0)
 
 
 def test_the_neck_bolts_are_drilled_from_the_back() -> None:

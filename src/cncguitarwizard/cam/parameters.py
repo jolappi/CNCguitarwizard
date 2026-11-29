@@ -110,6 +110,13 @@ class MachiningParameters:
             (X = 0, Y = 0).
         index_pin_wall: Wood left between a dowel hole and the nearest
             cut (outline profile or cavity), beyond the tool diameter.
+        index_pin_distance: How far a dowel beyond the part's end sits
+            from it, from the part's end to the dowel's centre, in mm;
+            the blank is lengthened when it must be to hold it. ``None``
+            (the default) puts it in the middle of the waste there. A
+            dowel within the part's length (the body's horn gap, a tail
+            notch) stays where it is, and explicit
+            ``index_pin_positions`` win.
         stock_margin: Waste around the body outline on every side; the
             blank is the outline's bounding box grown by this much.
         stock_edge_margin: Minimum distance from a dowel hole to the
@@ -297,6 +304,7 @@ class MachiningParameters:
     index_pin_diameter: float | None = None
     index_pin_positions: tuple[tuple[float, float], ...] | None = None
     index_pin_wall: float = 3.0
+    index_pin_distance: float | None = None
     stock_margin: float = 15.0
     stock_edge_margin: float = 8.0
     small_hole_tool_diameter: float = 3.0
@@ -372,6 +380,7 @@ class MachiningParameters:
         }
         for name, value in (
             ("index_pin_diameter", self.index_pin_diameter),
+            ("index_pin_distance", self.index_pin_distance),
             ("fretboard_blank_length", self.fretboard_blank_length),
             ("fretboard_blank_width", self.fretboard_blank_width),
             ("fretboard_carrier_thickness", self.fretboard_carrier_thickness),

@@ -26,6 +26,7 @@ the Prototype001 manufacturing specification (TwoTrees H40, GRBL):
 | `tab_count` / `tab_length` / `tab_height` | 6 / 8 mm / 4 mm | Holding tabs on the final profile passes |
 | `index_pin_diameter` / `index_pin_positions` | automatic, automatic | Dowels for the flip. The holes are drilled with the main tool, so a dowel is never narrower than it: `None` (empty in the form) is 6 mm, or the tool's diameter where it is wider (an 8 mm end mill takes 8 mm dowels, a 1/4 in one 1/4 in dowels); dowels given narrower than the tool are refused. `None` positions place them in the blank's waste on the centerline |
 | `index_pin_wall` / `stock_margin` / `stock_edge_margin` | 3 / 15 / 8 mm | Wood between a dowel and the nearest cut; waste around the outline; dowel distance from the blank edge |
+| `index_pin_distance` | automatic | How far a dowel beyond the part's end sits from it, from the end to the dowel's centre, the blank lengthened where it must be to hold it; every part's, the neck's and fretboard's too. A dowel within the part's length (the body's horn gap, a tail notch) stays where it is. Too close to the cuts (12 mm from a body with the defaults) is refused. Empty places it in the middle of the waste there |
 | `small_hole_tool_diameter` / `small_hole_step_down` | 3 mm / 0: half, 1.5 mm | Drill for holes narrower than the main tool, in their own program, the end mill for routes the main tool fits nowhere in (*Narrow routes*, below), and the cover plates' cutter |
 | `corner_cleanup` | `"none"` | Which pockets' inside corners the small end mill cuts after the main tool: `"none"`, `"neck_pocket"` or `"all"` (*Pocket corners*, below) |
 | `ball_tool_diameter` / `ball_step_down` | 0: the main tool's / 0: half | The ball nose: the neck's back, the fretboard's radius and scallops, a body's edges |
@@ -60,7 +61,10 @@ dowel fits with the tool diameter plus `index_pin_wall` of wood to every
 cut (outline profile and every top cavity, the neck pocket included, since
 it reaches into the horn gap) and `stock_edge_margin` from the blank's
 edge, then takes the middle of the nut-ward-most and tail-ward-most runs.
-Explicit `index_pin_positions` are accepted but checked the same way.
+With `index_pin_distance` set, a dowel beyond the body's end (a tail with
+no notch) goes that far past it instead, the blank lengthened to hold it;
+pin 1 in the horn gap stays. Explicit `index_pin_positions` are accepted
+but checked the same way.
 `build.json` records the positions in model and machine coordinates.
 
 Because the dowels are in the waste frame, the holding tabs on the final

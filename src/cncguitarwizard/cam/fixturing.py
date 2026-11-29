@@ -142,7 +142,9 @@ def resolve_index_pins(
     face), the blank is lengthened until a dowel fits past the furthest of
     the part and the cuts in ``avoid`` — at the front end alone, else the
     back end alone, else both — and the search is repeated, so the
-    returned blank may be longer than ``StockBounds.around`` gave.
+    returned blank may be longer than ``StockBounds.around`` gave. With
+    ``index_pin_distance`` set, a pin beyond the part's end is then moved
+    that far from it (see ``_at_distance``).
 
     Raises:
         ToolpathError: If the dowels are narrower than the tool that
@@ -155,6 +157,7 @@ def resolve_index_pins(
             "holes: set index_pin_diameter to dowels at least as wide, or "
             "leave it empty for dowels as wide as the tool."
         )
+    given = stock
     if parameters.index_pin_positions:
         pins: tuple[tuple[float, float], ...] = tuple(
             (x, y) for x, y in parameters.index_pin_positions
@@ -192,10 +195,57 @@ def resolve_index_pins(
                     continue
                 stock = grown
                 break
-    for x, y in pins:
-        if not pin_fits(Point2D(x, y), outline, avoid, parameters, stock):
-            raise ToolpathError(
-                f"Index pin at ({x}, {y}) would end up inside the finished "
-                "part, too close to a cut, or outside the blank."
+        if parameters.index_pin_distance is not None:
+            pins, stock = _at_distance(
+                pins,
+                outline,
+                parameters.index_pin_distance,
+                _pin_edge(parameters),
+                given,
             )
+    for x, y in pins:
+        if pin_fits(Point2D(x, y), outline, avoid, parameters, stock):
+            continue
+        if parameters.index_pin_distance is not None and not (
+            parameters.index_pin_positions
+        ):
+            # Only a pin moved beyond the part's end can fail here.
+            raise ToolpathError(
+                f"An index pin {parameters.index_pin_distance:g} mm beyond the "
+                "part's end is too close to its cuts: set index_pin_distance "
+                "larger, or leave it empty to place the pins automatically."
+            )
+        raise ToolpathError(
+            f"Index pin at ({x}, {y}) would end up inside the finished "
+            "part, too close to a cut, or outside the blank."
+        )
     return pins, stock
+
+
+def _at_distance(
+    pins: tuple[tuple[float, float], ...],
+    outline: Sequence[Point2D],
+    distance: float,
+    edge: float,
+    stock: StockBounds,
+) -> tuple[tuple[tuple[float, float], ...], StockBounds]:
+    """Return the pins beyond the part's ends ``distance`` from them, and
+    ``stock`` lengthened where it must be to hold them ``edge`` inside it.
+
+    A pin within the part's length (the body's horn gap, a tail notch)
+    stays where it is.
+    """
+    min_x, _, max_x, _ = polygon_bounds(outline)
+    moved: list[tuple[float, float]] = []
+    for x, y in pins:
+        if x < min_x:
+            x = min_x - distance
+        elif x > max_x:
+            x = max_x + distance
+        moved.append((x, y))
+    return tuple(moved), StockBounds(
+        min(stock.min_x, min(x for x, _ in moved) - edge),
+        stock.min_y,
+        max(stock.max_x, max(x for x, _ in moved) + edge),
+        stock.max_y,
+    )

@@ -81,6 +81,19 @@ def test_index_pins_sit_in_the_waste_beyond_tip_and_heel(  # type: ignore[no-unt
     assert plan.back_finish.reference_points == plan.top.reference_points
 
 
+def test_index_pin_distance_sets_both_neck_pins_from_its_ends(geometry) -> None:  # type: ignore[no-untyped-def]
+    machining = MachiningParameters(index_pin_distance=40.0)
+    # Planned coarsely: the dowels and blank are the same, the back sooner.
+    coarse = replace(NeckMachiningParameters(), grid_spacing_x=10.0, grid_spacing_y=5.0)
+    plan = plan_neck_machining(geometry, coarse.with_form_settings(machining))
+
+    # 150 mm before the nut is the headstock's tip, 461.2 past it the heel's
+    # end; the blank reaches 3 + 8 mm (dowel radius, edge margin) past each.
+    (x1, _), (x2, _) = plan.index_pin_positions
+    assert x1 == pytest.approx(-190.0) and x2 == pytest.approx(501.2)
+    assert plan.stock_length == pytest.approx(501.2 + 190.0 + 22.0)
+
+
 def test_truss_rod_and_headstock_face_depths(plan, geometry) -> None:  # type: ignore[no-untyped-def]
     paths = {path.name: path for path in plan.top.toolpaths}
     truss = geometry.truss_rod_channel

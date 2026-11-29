@@ -59,7 +59,9 @@ six-in-line at 8 degrees: 42.9 mm), and the blank is chosen with
 The index-pin program's notes, `build.json` (`stock.Neck.blank`,
 `stock.Neck.laminated`) and the web app's summary give the blank; a solid
 blank's notes also offer the laminated way. Two dowels sit in the waste
-beyond the headstock tip and beyond the heel, on the centerline.
+beyond the headstock tip and beyond the heel, on the centerline;
+`index_pin_distance` in the machining form sets how far past each end
+(from the end to the dowel's centre), for the fretboard's too.
 
 | Program | Setup | Contents |
 | --- | --- | --- |
