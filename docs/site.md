@@ -707,7 +707,17 @@ Python.
    the index pins' places only for a blank that has them, along the
    machine's Y for a blank turned to fit its travel or set to lie that
    way, `machine_blank_axis`, both X and Y for one laid diagonally, with
-   its angle, and a warning for one too big for it as it lies) and the
+   its angle, and a warning for one too big for it as it lies), how
+   each part fits the machining area (*Machine fit*: the travel it
+   needs lying sideways and whether it fits either way, only one, only
+   diagonally or not at all, the area unlimited — "∞" — when its
+   *Machining area X* and *Y* are left empty; they and the blanks' way,
+   `machine_blank_axis`, stand under the instrument too, copies of the
+   form's, `#machine-options`; a build with parts too big for the area
+   asks, a few seconds in, once it has checked how every part fits and
+   before the neck's slow back is planned, whether to build everything,
+   only what fits or nothing, `askMisfits`, `#misfit-dialog`, a
+   left-out part's blank saying so) and the
    programs in one row — how many, about how long at the set feeds —
    first, each program's tool, time and cutting in the fold *Every
    program* below it (`#summary-programs`), each row's *Plot* showing its

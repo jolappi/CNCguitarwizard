@@ -7,7 +7,7 @@
 <meta name="viewport" content="width=device-width, initial-scale=1">
 <meta http-equiv="Cache-Control" content="no-cache">
 <!-- This page's stamp, set by tools/build_site.py (see the loader below). -->
-<meta name="cgw-page" content="1af4d1b11bee">
+<meta name="cgw-page" content="f8b428b889d0">
 <title>CNCguitarwizard</title>
 <!-- three.js for the quick 3D model's viewer (quick3d.js), loaded only
      when it is first shown. -->
@@ -218,6 +218,9 @@
   .instrument select, .instrument input { flex: 1; padding: 6px 8px; border: 1px solid var(--line); border-radius: 6px; font: inherit; background: var(--panel); color: var(--ink); }
   .instrument label { min-width: 7em; }
   .instrument .toggle { margin: 0; font-weight: 600; }
+  .machine-options { display: grid; grid-template-columns: max-content 1fr; gap: 12px 10px; align-items: center; margin: 0 0 12px; font-weight: 600; }
+  .machine-options label { min-width: 7em; }
+  .machine-options select, .machine-options input { min-width: 0; padding: 6px 8px; border: 1px solid var(--line); border-radius: 6px; font: inherit; background: var(--panel); color: var(--ink); }
   /* Easy mode: the instrument, its style, the drawings and Build; the
      long settings form, the editors' settings and the link to them hidden. */
   body.easy .aside-form, body.easy .editor-settings, body.easy #jump .jump-settings { display: none; }
@@ -696,6 +699,9 @@
       <input id="guitar-name" type="text" maxlength="60" placeholder="Prototype001"
         title="Names the NC download (name.zip) and the saved design">
     </div>
+    <!-- The machine's area and which way the blanks lie on it: copies of
+         the form's (EDITOR_FIELDS). -->
+    <div id="machine-options" class="machine-options"></div>
     </div>
     </div>
     <div class="aside-form">
@@ -1076,6 +1082,21 @@
     <div class="buttons">
       <button value="no" class="secondary">Cancel</button>
       <button value="yes">OK</button>
+    </div>
+  </form>
+</dialog>
+<!-- Asked at Build, once it has checked how every part fits, when some
+     are too big for the machining area: build them anyway, leave them out
+     or stop. -->
+<dialog id="misfit-dialog" class="confirm">
+  <form method="dialog">
+    <p class="message"></p>
+    <ul class="misfits"></ul>
+    <p class="note">Only what fits leaves out their NC programs; the 3D model and drawings keep every part.</p>
+    <div class="buttons">
+      <button value="none" class="secondary">Don't build</button>
+      <button value="fitting" class="secondary" autofocus>Only what fits</button>
+      <button value="all">Build everything</button>
     </div>
   </form>
 </dialog>

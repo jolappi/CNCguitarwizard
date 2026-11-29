@@ -9,9 +9,11 @@ import pytest
 
 from cncguitarwizard.cam import (
     GCodeWriter,
+    MachineWays,
     MachiningParameters,
     Setup,
     fitted_to_machine,
+    machine_ways,
     program_span,
     turned_point,
 )
@@ -19,7 +21,13 @@ from cncguitarwizard.cam.exceptions import ToolpathError
 from cncguitarwizard.cam.toolpath import PathBuilder, Toolpath
 from cncguitarwizard.geometry.primitives import Point2D
 from cncguitarwizard.presets import Prototype001Parameters
-from cncguitarwizard.webapp import parameter_schema
+from cncguitarwizard.webapp import (
+    advance_build,
+    finish_build,
+    leave_out_misfits,
+    parameter_schema,
+    start_build,
+)
 from cncguitarwizard.workflows import build_prototype001
 
 OUTLINE = (Point2D(0.0, -20.0), Point2D(800.0, -20.0), Point2D(800.0, 20.0))
@@ -223,20 +231,110 @@ def test_a_part_that_fits_a_small_machine_neither_way_is_laid_diagonally() -> No
     assert angle(machine(460.0, 460.0, "y")) == 90.0
 
 
-def test_on_a_460_machine_the_fretboard_is_laid_diagonally(tmp_path: Path) -> None:
-    result = build_prototype001(
-        tmp_path / "output",
-        Prototype001Parameters(),
-        run_freecad=False,
-        machining=machine(460.0, 460.0),
+def test_on_a_460_machine_the_fretboard_is_laid_diagonally_and_misfits_left_out(
+    tmp_path: Path,
+) -> None:
+    # As the web app builds: stage by stage, asked once it has checked how
+    # every part fits what to do with those too big for the machine.
+    started = start_build(
+        {"machining": {"machine_x_travel": 460.0, "machine_y_travel": 460.0}},
+        str(tmp_path / "output"),
     )
+    assert "Checking what fits the machine" in started["stages"]
+    asked = []
+    misfits: dict[str, list[float]] = {}
+    while True:
+        step = advance_build()
+        if step["misfits"]:
+            asked.append(step["next"])
+            misfits = {item["part"]: item["needs_mm"] for item in step["misfits"]}
+            assert set(misfits) == {"Body", "Neck"}
+            assert misfits["Neck"][0] > 600.0
+            assert leave_out_misfits() == {"left_out": ["Body", "Neck"]}
+        if step["done"]:
+            break
+    # Once, before the neck's slow back is planned.
+    assert asked == ["Planning the neck toolpaths"]
+    result = finish_build()
 
-    report = json.loads(result.report_path.read_text(encoding="utf-8"))
+    report = result["report"]
     board = report["stock"]["Fretboard"]
     assert board["machine_angle_deg"] == 45.0 and board["fits_machine"] is True
+    assert not board["left_out"]
     # Its far dowel lies on the diagonal.
     (_, far) = board["index_pins_machine_xy"]
     assert far[0] == pytest.approx(far[1], abs=0.01) and far[0] > 300.0
-    # The neck is too long for it any way, and stays sideways.
+    assert board["machine_ways"]["diagonal_deg"] == 45.0
+    assert board["machine_ways"]["needs_mm"][0] > 460.0
+    # The neck is too long for it any way: left out, it has no programs,
+    # but its blank and how it fits are still told.
     neck = report["stock"]["Neck"]
-    assert neck["machine_angle_deg"] == 0.0 and neck["fits_machine"] is False
+    assert neck["left_out"] and neck["fits_machine"] is False
+    # Checked on a coarse grid, it needs just what its programs do.
+    assert misfits["Neck"] == neck["machine_ways"]["needs_mm"]
+    assert neck["machine_ways"] == {
+        "needs_mm": neck["machine_span_mm"],
+        "sideways": False,
+        "lengthways": False,
+        "diagonal_deg": None,
+    }
+    programs = {info["part"] for info in report["gcode"].values()}
+    assert "Neck" not in programs and "Body" not in programs
+    assert "Fretboard" in programs
+    assert not [name for name in result["files"] if name.startswith(("Neck_", "Body_"))]
+    # The 3D model's script keeps every part.
+    assert "Prototype001_freecad.py" in result["files"]
+
+
+def test_a_build_on_an_unlimited_machine_asks_nothing(tmp_path: Path) -> None:
+    started = start_build({}, str(tmp_path / "output"))
+    assert "Checking what fits the machine" not in started["stages"]
+    misfits = []
+    while not (step := advance_build())["done"]:
+        misfits += step["misfits"]
+    assert misfits == []
+    assert leave_out_misfits() == {"left_out": []}
+
+
+@pytest.mark.parametrize(
+    ("length", "travel", "ways", "best"),
+    [
+        (700.0, (750.0, 1000.0), (True, True, None), 0.0),
+        (800.0, (750.0, 1000.0), (False, True, None), 90.0),
+        (500.0, (460.0, 460.0), (False, False, 45.0), 45.0),
+        (800.0, (500.0, 600.0), (False, False, None), None),
+        (800.0, (None, None), (None, None, None), 0.0),
+    ],
+)
+def test_the_ways_a_part_fits_and_the_best_of_them(
+    length: float,
+    travel: tuple[float | None, float | None],
+    ways: tuple[bool | None, bool | None, float | None],
+    best: float | None,
+) -> None:
+    found = machine_ways([part(length)], machine(*travel))
+
+    assert found == MachineWays((length, 40.0), *ways)
+    assert found.best == best
+    # Whichever way the blank is set to lie, the advice stays the same.
+    for axis in ("auto", "x", "y"):
+        fit = fitted_to_machine([part(length)], [OUTLINE], machine(*travel, axis))
+        assert fit.ways == found
+
+
+def test_the_site_names_the_machining_area_and_says_what_fits() -> None:
+    site = Path(__file__).resolve().parents[2] / "site"
+    script = (site / "app.js").read_text(encoding="utf-8")
+    assert 'machine_x_travel: "Machining area X",' in script
+    assert '"∞ no limit"' in script
+    assert "rows.push([`Machine fit (${area} mm)`" in script
+    # The area and the blanks' way under the instrument, as copies of the
+    # form's fields.
+    assert (
+        '"machining.machine_x_travel", "machining.machine_y_travel", '
+        '"machining.machine_blank_axis",'
+    ) in script
+    page = (site / "index.html").read_text(encoding="utf-8")
+    assert '<div id="machine-options" class="machine-options"></div>' in page
+    desktop = (site / "desktop.js").read_text(encoding="utf-8")
+    assert '"machine-options": ["design", "Instrument"],' in desktop

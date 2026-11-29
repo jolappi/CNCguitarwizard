@@ -48,6 +48,30 @@ function askConfirm(message) {
   });
 }
 
+// Asked at Build once it has checked how every part fits (before the
+// neck's slow back is planned), when some are too big for the machining
+// area the way they lie: build them anyway ("all"), leave
+// their programs out ("fitting") or stop ("none", as Escape does).
+function askMisfits(misfits, machining) {
+  const dialog = document.getElementById("misfit-dialog");
+  const area = [machining.machine_x_travel, machining.machine_y_travel]
+    .map((travel) => travel ?? "∞").join(" × ");
+  const axis = machining.machine_blank_axis;
+  const way = axis === "x" ? ", lying sideways as set" : axis === "y" ? ", lying lengthways as set" : " any way";
+  dialog.querySelector(".message").textContent =
+    `${misfits.length === 1 ? "This part is" : "These parts are"} too big for your ${area} mm machining area${way}:`;
+  dialog.querySelector(".misfits").replaceChildren(...misfits.map(({ part, needs_mm }) => {
+    const item = document.createElement("li");
+    item.textContent = `${part}: needs ${needs_mm.join(" × ")} mm of travel lying sideways`;
+    return item;
+  }));
+  dialog.returnValue = "";
+  return new Promise((resolve) => {
+    dialog.addEventListener("close", () => resolve(dialog.returnValue || "none"), { once: true });
+    dialog.showModal();
+  });
+}
+
 function setStatus(text, kind) {
   status.textContent = text;
   status.className = kind || "";
@@ -306,6 +330,11 @@ const EDITOR_FIELDS = {
   ],
   // Under the style in easy mode, the settings form hidden.
   "easy-options": ["scale_length"],
+  // Under the instrument, in either mode: the machine's area, empty for
+  // no limit, and which way the blanks lie on it.
+  "machine-options": [
+    "machining.machine_x_travel", "machining.machine_y_travel", "machining.machine_blank_axis",
+  ],
 };
 // Each form field's copies in the editors' Settings (easy mode's and a
 // page's may both hold one): field -> [copies].
@@ -752,8 +781,11 @@ function renderField(set, field) {
     input.value = field.type === "optional_float" && initial === null
       ? ""
       : JSON.stringify(initial);
-    // Left empty, the value is worked out (the field's help says how).
-    if (field.type === "optional_float") input.placeholder = "auto";
+    // Left empty, the value is worked out (the field's help says how);
+    // the machining area is then unlimited.
+    if (field.type === "optional_float") {
+      input.placeholder = field.name in FIELD_LABELS ? "∞ no limit" : "auto";
+    }
   }
   input.addEventListener("input", () => markChanged(input));
   input.addEventListener("change", () => input.classList.toggle("invalid", valueProblem(input) !== null));
@@ -1267,10 +1299,18 @@ document.addEventListener("keydown", (event) => {
   setControlValue(control, parseFloat((value + (event.key === "ArrowUp" ? step : -step)).toFixed(6)));
 });
 
+// Names that read better otherwise: the machine's travel is the area it
+// can machine.
+const FIELD_LABELS = {
+  machine_x_travel: "Machining area X",
+  machine_y_travel: "Machining area Y",
+};
+
 // A field's name in words: "body_pickup_frame_direction" reads "Pickup
 // frame direction" (the body's own fields drop their "body_"); its name
 // in the code, saved designs and help stays on hover and finds it too.
 function fieldLabel(name) {
+  if (name in FIELD_LABELS) return FIELD_LABELS[name];
   const words = name.replace(/^body_/, "").replace(/_/g, " ");
   return words.charAt(0).toUpperCase() + words.slice(1);
 }
@@ -1561,6 +1601,21 @@ async function build() {
       }
       showProgress(step.completed, step.total, step.next);
       await paint();
+      // How every part fits checked, some too big for the machine: asked
+      // before the neck's slow back is planned and any program written.
+      if (step.misfits.length) {
+        const choice = await askMisfits(step.misfits, payload.machining);
+        if (choice === "none") {
+          setStatus("Build stopped: parts too big for the machine");
+          return;
+        }
+        if (choice === "fitting") {
+          await runPython(
+            "import json\nfrom cncguitarwizard.webapp import leave_out_misfits\n" +
+            "json.dumps(leave_out_misfits())"
+          );
+        }
+      }
       if (step.done) break;
     }
     const result = await runPython(
@@ -1787,9 +1842,10 @@ function showResult(result) {
     const turned = angle === 90 ? ", turned to run along the machine's Y"
       : angle ? `, laid diagonally at ${angle}° from the machine's X`
       : "";
-    const misfit = stock.fits_machine === false
-      ? ` — too big for the machine as it lies (${stock.machine_span_mm.join(" × ")} mm of travel)`
-      : "";
+    const misfit = stock.left_out ? " — too big for the machine: its programs left out"
+      : stock.fits_machine === false
+        ? ` — too big for the machine as it lies (${stock.machine_span_mm.join(" × ")} mm of travel)`
+        : "";
     rows.push([`${part} blank`, `${stock.length_mm} × ${stock.width_mm} × ${stock.thickness_mm} mm${turned}${where}${misfit}`]);
     // A bought fretboard blank glued on a carrier that takes the pins.
     const carrier = stock.carrier;
@@ -1815,6 +1871,20 @@ function showResult(result) {
   const minutes = programs.reduce((total, [, info]) => total + info.estimated_minutes, 0);
   const hours = Math.floor(minutes / 60);
   const time = hours ? `${hours} h ${Math.round(minutes - 60 * hours)} min` : `${Math.round(minutes)} min`;
+  // Which ways each part fits the machining area (unlimited when not
+  // set), whichever way machine_blank_axis lays it: the advice.
+  const area = [report.machining.machine_x_travel, report.machining.machine_y_travel]
+    .map((travel) => travel ?? "∞").join(" × ");
+  rows.push([`Machine fit (${area} mm)`, Object.entries(report.stock).map(([part, stock]) => {
+    const ways = stock.machine_ways;
+    const verdict = ways.sideways === null ? "fits (no machining area set)"
+      : ways.sideways && ways.lengthways ? "fits either way, sideways (X) best"
+      : ways.sideways ? "fits sideways (X) only"
+      : ways.lengthways ? "fits lengthways (Y) only"
+      : ways.diagonal_deg ? `fits only laid diagonally, at ${ways.diagonal_deg}° from X`
+      : "too big for it any way";
+    return `${part}: needs ${ways.needs_mm.join(" × ")} mm of travel sideways — ${verdict}`;
+  }).join("<br>")]);
   rows.push(["Programs", `${programs.length}, about ${time} at the set feeds`]);
   const perProgram = document.querySelector("#summary-programs table");
   // Each with a Plot button that shows its toolpath plot below.

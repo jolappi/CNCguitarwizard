@@ -442,6 +442,26 @@ its programs reach turned): 45 degrees on a square machine. The stock is
 laid at that angle, set by its dowels; each program's notes say how far.
 A part too big for that too stays sideways.
 
+`cam.machine_ways` says which ways a part fits, whichever way it is set
+to lie (`MachineWays`): the travel it needs lying sideways, whether it
+fits that way and lengthways, and the angle it fits at diagonally when
+it fits neither; its `best` is the way "auto" lays it, and `fit` says
+whether it fits the way `machine_blank_axis` lays it. With no travel
+set it fits any way, sideways best.
+
+A build stepped through (`Prototype001Build`, as the web app runs it)
+with the machine's travel set plans the neck last, after a stage that
+checks how every part fits (*Checking what fits the machine*): the neck
+planned on a coarse grid (`FIT_CHECK_GRID`, 10 x 5 mm), which reaches
+exactly as far as at the build's own grid in some 5% of the time. Just
+after it (`checked_fit`) the build can say which parts do not fit
+(`misfits`, each with the travel it needs lying sideways) and
+`leave_out` their programs: no NC files or plots for them, their blank's
+`left_out` in the report, the FreeCAD script and the drawings unchanged;
+a left-out neck is not planned again, the check's coarse plan giving its
+blank. The programs are written in the parts' order (`workflows.PART_ORDER`)
+whatever order they were planned in.
+
 `MachiningParameters.machine_blank_axis` sets which way the blanks lie:
 `"auto"` (the default) as above; `"x"` every blank sideways, along the
 machine's X, whatever fits; `"y"` every blank lengthways, along its Y,
@@ -450,8 +470,9 @@ say why; a blank too big for the travel the way it is set to lie has
 them say how much it needs. The build report gives each blank's
 `machine_turned`, `machine_angle_deg` (0, 90 or diagonal),
 `machine_span_mm` and `fits_machine`, and its dowels' machine positions
-as they lie; the web app's summary says which blanks are turned or laid
-diagonally and warns of one too big for the machine as it lies.
+as they lie, and its `machine_ways`; the web app's summary says which
+blanks are turned or laid diagonally, warns of one too big for the
+machine as it lies, and gives each part's ways in *Machine fit*.
 
 ## One feature on its own
 

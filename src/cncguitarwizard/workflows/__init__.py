@@ -3,6 +3,7 @@
 from .exceptions import BuildWorkflowError, FreeCADExecutionError
 from .parameter_sheet import ParameterSheet, parameter_sheet
 from .prototype001 import (
+    PART_ORDER,
     Prototype001Build,
     Prototype001BuildResult,
     build_prototype001,
@@ -12,6 +13,7 @@ from .prototype001 import (
 __all__ = [
     "BuildWorkflowError",
     "FreeCADExecutionError",
+    "PART_ORDER",
     "ParameterSheet",
     "Prototype001Build",
     "Prototype001BuildResult",

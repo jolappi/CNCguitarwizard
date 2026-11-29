@@ -21,7 +21,14 @@ from .fretboard import (
 )
 from .gcode import GCodeWriter, GRBLWriter, Setup, program_stem
 from .inlays import InlayMachiningPlan, inlay_fit_outline, plan_inlay_machining
-from .machine import MachineFit, fitted_to_machine, program_span, turned_point
+from .machine import (
+    MachineFit,
+    MachineWays,
+    fitted_to_machine,
+    machine_ways,
+    program_span,
+    turned_point,
+)
 from .neck import (
     HeadstockBlock,
     NeckMachiningParameters,
@@ -55,6 +62,7 @@ __all__ = [
     "HeadstockBlock",
     "InlayMachiningPlan",
     "MachineFit",
+    "MachineWays",
     "GRBLWriter",
     "POST_PROCESSOR_LABELS",
     "MachiningParameters",
@@ -83,6 +91,7 @@ __all__ = [
     "fitted_to_machine",
     "fretboard_outline_polygon",
     "inlay_fit_outline",
+    "machine_ways",
     "neck_plan_polygon",
     "nut_jig_tool",
     "offset_polygon",

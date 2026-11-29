@@ -278,6 +278,8 @@ def test_stepwise_build_reports_progress_between_stages(tmp_path: Path) -> None:
         "total": 8,
         "done": False,
         "next": "Planning the body toolpaths",
+        # Asked about only with the machine's travel set.
+        "misfits": [],
     }
     assert finish_build() == {"error": "The build has not finished."}
     step = first

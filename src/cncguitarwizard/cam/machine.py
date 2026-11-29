@@ -16,11 +16,64 @@ from __future__ import annotations
 import math
 from collections.abc import Sequence
 from dataclasses import dataclass, replace
+from typing import Literal
 
 from ..geometry.primitives import Point2D
 from .gcode import Setup
 from .parameters import MachiningParameters
 from .toolpath import Move, Toolpath
+
+
+@dataclass(frozen=True, slots=True)
+class MachineWays:
+    """Which ways a part fits the machine's travel.
+
+    Args:
+        needs: How far the tool travels in X and Y with the part lying
+            sideways, as planned, in mm.
+        sideways: Whether it fits that way; ``None`` when the travel is
+            not known (it then fits any way).
+        lengthways: Whether it fits turned a quarter, along Y; ``None``
+            when the travel is not known.
+        diagonal: The angle it fits at laid diagonally, in degrees, when
+            it fits neither way; else ``None``.
+    """
+
+    needs: tuple[float, float]
+    sideways: bool | None
+    lengthways: bool | None
+    diagonal: float | None
+
+    @property
+    def best(self) -> float | None:
+        """Return the way the part is best laid, as an angle from X.
+
+        Sideways (0) whenever it fits or the travel is not known, else
+        lengthways (90), else diagonally; ``None`` when no way fits.
+        """
+        if self.sideways is not False:
+            return 0.0
+        if self.lengthways:
+            return 90.0
+        return self.diagonal
+
+    def fit(self, axis: Literal["auto", "x", "y"]) -> bool | None:
+        """Return whether the part fits lying as ``machine_blank_axis`` lays it.
+
+        Args:
+            axis: ``"x"`` sideways, ``"y"`` lengthways, ``"auto"`` the
+                best way.
+
+        Returns:
+            Whether it fits; ``None`` when the travel is not known.
+        """
+        if self.sideways is None:
+            return None
+        if axis == "x":
+            return self.sideways
+        if axis == "y":
+            return self.lengthways
+        return self.best is not None
 
 
 @dataclass(frozen=True, slots=True)
@@ -36,6 +89,7 @@ class MachineFit:
         span: How far the tool travels in X and Y, as they now lie.
         fits: Whether that is within the machine's travel; ``None`` when
             the travel is not known.
+        ways: Which ways the part fits, whichever way it lies.
     """
 
     setups: tuple[Setup, ...]
@@ -43,6 +97,7 @@ class MachineFit:
     angle: float
     span: tuple[float, float]
     fits: bool | None
+    ways: MachineWays
 
     @property
     def turned(self) -> bool:
@@ -96,6 +151,28 @@ def turned_point(x: float, y: float, angle: float) -> tuple[float, float]:
     return round(x * cos - y * sin, 6) + 0.0, round(x * sin + y * cos, 6) + 0.0
 
 
+def machine_ways(
+    setups: Sequence[Setup], parameters: MachiningParameters
+) -> MachineWays:
+    """Return which ways a part's programs fit the machine's travel.
+
+    Args:
+        setups: One part's programs, lying sideways as planned.
+        parameters: The machine's travel (``machine_x_travel``,
+            ``machine_y_travel``; an empty one limits nothing).
+
+    Returns:
+        What the part needs and how it fits.
+    """
+    span_x, span_y = program_span(setups)
+    if parameters.machine_x_travel is None and parameters.machine_y_travel is None:
+        return MachineWays((span_x, span_y), None, None, None)
+    sideways = _within(span_x, span_y, parameters)
+    lengthways = _within(span_y, span_x, parameters)
+    diagonal = None if sideways or lengthways else _diagonal(span_x, span_y, parameters)
+    return MachineWays((span_x, span_y), sideways, lengthways, diagonal)
+
+
 def fitted_to_machine(
     setups: Sequence[Setup],
     outlines: Sequence[tuple[Point2D, ...]],
@@ -119,25 +196,17 @@ def fitted_to_machine(
     Returns:
         The programs and outlines as they lie, and how.
     """
-    span_x, span_y = program_span(setups)
+    ways = machine_ways(setups, parameters)
     axis = parameters.machine_blank_axis
     if axis == "x":
         angle = 0.0
     elif axis == "y":
         angle = 90.0
-    elif _within(span_x, span_y, parameters):
-        angle = 0.0
-    elif _within(span_y, span_x, parameters):
-        angle = 90.0
     else:
-        angle = _diagonal(span_x, span_y, parameters) or 0.0
+        angle = ways.best or 0.0
     lying = tuple(_turned(setup, angle) for setup in setups) if angle else setups
     span = program_span(lying)
-    fits = (
-        None
-        if parameters.machine_x_travel is None and parameters.machine_y_travel is None
-        else _within(*span, parameters)
-    )
+    fits = ways.fit(axis)
     notes: list[str] = []
     if angle == 90.0:
         why = (
@@ -146,7 +215,8 @@ def fitted_to_machine(
             else "as the blank is set to lie along the machine's Y"
         )
         notes.append(
-            f"Turned a quarter {why}: the part runs along Y ({span_x:.0f} mm), "
+            f"Turned a quarter {why}: the part runs along Y "
+            f"({ways.needs[0]:.0f} mm), "
             "the stock turned with it on the table (its X along the machine's "
             "Y, its Y along the machine's -X); the work zero stays where it was."
         )
@@ -174,6 +244,7 @@ def fitted_to_machine(
         angle,
         span,
         fits,
+        ways,
     )
 
 

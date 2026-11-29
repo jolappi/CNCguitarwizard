@@ -236,6 +236,30 @@
   the most room (`cam.turned_point`); the notes say how far, and the
   build report's `machine_angle_deg` and the web app's summary give the
   angle and the dowels' machine X and Y.
+- The web app's summary says how each part fits the machine (*Machine
+  fit*): how much travel it needs lying sideways, and whether it fits
+  either way, only sideways, only lengthways, only laid diagonally (at
+  what angle) or not at all — the first of those the way to lay it,
+  whatever `machine_blank_axis` is set to (`cam.machine_ways`,
+  `MachineWays`, the build report's `machine_ways`). The machine's travel
+  reads *Machining area X* and *Y* in the form, empty showing "∞ no
+  limit", and stands with `machine_blank_axis` under the instrument
+  (Design › Instrument and style), in easy mode too.
+- Build asks, early on, what to do with the parts too big for the
+  machining area the way they lie (each with the travel it needs): build
+  everything anyway, only what fits (their programs left out; the 3D
+  model and drawings keep every part) or nothing. With the machine's
+  travel set, the build plans the neck last, after a stage that checks
+  how every part fits (*Checking what fits the machine*): the neck
+  planned on a coarse grid (`FIT_CHECK_GRID`), which reaches exactly as
+  far in some 5% of the time, so the question comes in a few seconds,
+  not after the neck's back (`Prototype001Build.checked_fit`, `misfits`,
+  `leave_out`; `webapp.advance_build`'s `misfits`, `leave_out_misfits`).
+  A left-out part's blank says so in the summary and the build report
+  (`left_out`); a left-out neck is not planned again, the check's plan
+  giving its blank. The programs are written in the parts' order whatever
+  order they were planned in (`workflows.PART_ORDER`, the web app's
+  too).
 - The headstock editor turns the tuners' keys: drag one round its post
   (or turn a picked one with the arrow keys), in whole degrees, at most
   90 either way from straight out. The angles are written to

@@ -141,9 +141,9 @@ def test_stepwise_build_runs_one_stage_per_advance(tmp_path: Path) -> None:
     assert build.labels == (
         "Building the geometry",
         "Planning the body toolpaths",
-        "Planning the neck toolpaths",
         "Planning the fretboard toolpaths",
         "Planning the cover plates",
+        "Planning the neck toolpaths",
         "Writing G-code and toolpath previews",
         "Writing the DXF outlines",
         "Writing the FreeCAD script and report",

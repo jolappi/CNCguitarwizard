@@ -667,9 +667,10 @@
   const TYPICAL_STEPS = {
     "Building the geometry": 0.6,
     "Planning the body toolpaths": 7.8,
-    "Planning the neck toolpaths": 29.4,
     "Planning the fretboard toolpaths": 0.9,
     "Planning the cover plates": 0.5,
+    "Checking what fits the machine": 1.2,
+    "Planning the neck toolpaths": 29.4,
     "Writing G-code and toolpath previews": 0.6,
     "Writing the DXF outlines": 0.1,
     "Writing the FreeCAD script and report": 0.2,
@@ -852,7 +853,9 @@
       panelPart(".now").textContent = building.current
         ? `${status.textContent} at step ${building.current.index} of ${building.total}: ${building.current.text}.`
         : `${status.textContent}.`;
-      panelPart(".about").textContent = "What went wrong is said above; change that and build again.";
+      panelPart(".about").textContent = status.className === "bad"
+        ? "What went wrong is said above; change that and build again."
+        : "Build again when you are ready.";
     }
     building = null;
     syncBuild();
@@ -1076,6 +1079,7 @@
     "neck-page-options": ["neck", "Design › Neck"],
     "fretboard-page-options": ["fretboard", "Design › Fretboard"],
     "easy-options": ["design", "Instrument"],
+    "machine-options": ["design", "Instrument"],
     ...Object.fromEntries(CUTTERS.map(([key]) => [`cutters-${key}-options`, ["cutters", "Build › Cutters"]])),
   };
   const findBox = document.createElement("input");

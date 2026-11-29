@@ -133,7 +133,7 @@ from .render.svg import (
 )
 from .setting_conditions import ABOVE_ZERO, APPLIES_WHEN, NOT_EMPTY
 from .setting_pictures import SETTING_PICTURES
-from .workflows import Prototype001Build
+from .workflows import PART_ORDER, Prototype001Build
 
 _VARIANT_LABELS: dict[str, str] = {**BRIDGE_LABELS, **BODY_SHAPE_LABELS}
 
@@ -3392,8 +3392,12 @@ def start_build(
 def advance_build() -> dict[str, Any]:
     """Run the next stage of the prepared build.
 
-    Returns ``{"completed", "total", "done", "next"}`` or ``{"error"}``
-    (which also discards the build).
+    Returns ``{"completed", "total", "done", "next", "misfits"}`` or
+    ``{"error"}`` (which also discards the build). ``misfits`` lists the
+    parts too big for the machine, each ``{"part", "needs_mm"}``, once
+    the build has checked how every part fits, before the neck's slow back
+    is planned (else it is empty): the page asks then whether to build
+    them anyway, leave them out (``leave_out_misfits``) or stop.
     """
     global _ACTIVE_BUILD
     build = _ACTIVE_BUILD
@@ -3405,12 +3409,31 @@ def advance_build() -> dict[str, Any]:
         _ACTIVE_BUILD = None
         return {"error": f"{type(error).__name__}: {error}"}
     labels = build.labels
+    misfits = build.misfits() if build.checked_fit else {}
     return {
         "completed": build.completed,
         "total": len(labels),
         "done": build.done,
         "next": None if build.done else labels[build.completed],
+        "misfits": [
+            {"part": part, "needs_mm": [round(value, 1) for value in needs]}
+            for part, needs in misfits.items()
+        ],
     }
+
+
+def leave_out_misfits() -> dict[str, Any]:
+    """Write no programs for the prepared build's parts too big for the
+    machine.
+
+    Returns ``{"left_out": [parts...]}`` or ``{"error": message}``.
+    """
+    build = _ACTIVE_BUILD
+    if build is None:
+        return {"error": "No build has been started."}
+    parts = list(build.misfits())
+    build.leave_out(parts)
+    return {"left_out": parts}
 
 
 def finish_build() -> dict[str, Any]:
@@ -3444,18 +3467,6 @@ def finish_build() -> dict[str, Any]:
 
 _LAST_BUILD: tuple[dict[str, str], dict[str, Any]] | None = None
 """The last finished build's files and report, for ``nc_archive``."""
-
-_PART_ORDER = (
-    "Body",
-    "Wing bass",
-    "Wing treble",
-    "Neck",
-    "Fretboard",
-    "Inlays",
-    "Nut jig",
-    "Covers",
-)
-"""The parts in the order they are made (an unknown part goes last)."""
 
 
 def archive_name(name: str) -> str:
@@ -3503,9 +3514,9 @@ def nc_archive(name: str = "") -> dict[str, str]:
     programs = sorted(
         report["gcode"].items(),
         key=lambda item: (
-            _PART_ORDER.index(item[1]["part"])
-            if item[1]["part"] in _PART_ORDER
-            else len(_PART_ORDER),
+            PART_ORDER.index(item[1]["part"])
+            if item[1]["part"] in PART_ORDER
+            else len(PART_ORDER),
             item[1]["part"],
             item[1]["step"],
         ),

@@ -7,7 +7,7 @@ import json
 import os
 import shutil
 import subprocess
-from collections.abc import Callable, Mapping, Sequence
+from collections.abc import Callable, Iterable, Mapping, Sequence
 from dataclasses import asdict, dataclass, replace
 from datetime import UTC, datetime
 from pathlib import Path
@@ -34,6 +34,7 @@ from ..cam import (
     air_fed,
     combined_setup,
     fitted_to_machine,
+    machine_ways,
     nut_jig_tool,
     plan_body_machining,
     plan_cover_machining,
@@ -53,6 +54,28 @@ from ..version import PROJECT_MARK, PROJECT_NAME, __version__
 from .exceptions import BuildWorkflowError, FreeCADExecutionError
 from .model_check import measured_model, model_check
 from .parameter_sheet import REVIEW_REQUIRED, ParameterSheet, parameter_sheet
+
+PART_ORDER = (
+    "Body",
+    "Wing bass",
+    "Wing treble",
+    "Neck",
+    "Fretboard",
+    "Inlays",
+    "Nut jig",
+    "Covers",
+)
+"""The parts in the order they are made (an unknown part goes last)."""
+
+FIT_CHECK_GRID = (10.0, 5.0)
+"""How coarsely the neck's back is sampled (mm along and across) to check
+how the neck fits the machine: its programs reach exactly as far, planned
+some 20 times faster than at the build's own grid."""
+
+
+def _part_rank(part: str) -> int:
+    """Return where ``part`` comes in ``PART_ORDER``."""
+    return PART_ORDER.index(part) if part in PART_ORDER else len(PART_ORDER)
 
 
 @dataclass(frozen=True, slots=True)
@@ -82,7 +105,11 @@ class Prototype001Build:
     ``build_prototype001`` runs every stage in one call. The browser front
     end instead calls ``advance()`` once per stage so it can repaint a
     progress bar in between — Pyodide runs Python on the page's own
-    thread, so a single long call would freeze the page.
+    thread, so a single long call would freeze the page. With the
+    machine's travel set, once it has checked how every part fits
+    (``checked_fit``), before the neck's slow back is planned, it can ask
+    what to do with the parts too big for the machine (``misfits``) and
+    ``leave_out`` their programs.
 
     Args:
         output_directory: Directory receiving all build artifacts.
@@ -147,9 +174,17 @@ class Prototype001Build:
         self._stages: list[tuple[str, Callable[[], None]]] = [
             ("Building the geometry", self._build_geometry),
             ("Planning the body toolpaths", self._plan_body),
-            ("Planning the neck toolpaths", self._plan_neck),
             ("Planning the fretboard toolpaths", self._plan_fretboard),
             ("Planning the cover plates", self._plan_covers),
+            # With the machine's travel set, how every part fits is known
+            # before the neck's slow back is planned: the moment to ask.
+            *(
+                [("Checking what fits the machine", self._check_fit)]
+                if self.machining.machine_x_travel is not None
+                or self.machining.machine_y_travel is not None
+                else []
+            ),
+            ("Planning the neck toolpaths", self._plan_neck),
             ("Writing G-code and toolpath previews", self._write_gcode),
             ("Writing the DXF outlines", self._write_dxf),
             ("Writing the FreeCAD script and report", self._write_script_and_report),
@@ -158,6 +193,9 @@ class Prototype001Build:
             self._stages.append(("Running FreeCAD", self._run_freecad))
             self._stages.append(("Checking the FreeCAD model", self._check_model))
         self._completed = 0
+        self._left_out: frozenset[str] = frozenset()
+        # The neck planned coarsely to check how it fits.
+        self._fit_plans: dict[str, NeckMachiningPlan] = {}
 
     @property
     def labels(self) -> tuple[str, ...]:
@@ -173,6 +211,46 @@ class Prototype001Build:
     def done(self) -> bool:
         """Return whether every stage has run."""
         return self._completed >= len(self._stages)
+
+    @property
+    def checked_fit(self) -> bool:
+        """Return whether the stage just run checked how the parts fit the
+        machine (only with its travel set): the moment to ask about those
+        too big (``misfits``), before the neck's slow back is planned and
+        any program written."""
+        return self._completed > 0 and (
+            self._stages[self._completed - 1][1] == self._check_fit
+        )
+
+    def misfits(self) -> dict[str, tuple[float, float]]:
+        """Return the parts planned or checked so far too big for the machine.
+
+        Too big the way ``machine_blank_axis`` lays them, for the
+        machine's travel (none when it is not set).
+
+        Returns:
+            Each such part's name and the travel it needs lying sideways,
+            in mm.
+        """
+        setups = {
+            **{part: plan.setups for part, plan in self._fit_plans.items()},
+            **{part: plan.setups for part, plan in self._plans},
+        }
+        found: dict[str, tuple[float, float]] = {}
+        for part in sorted(setups, key=_part_rank):
+            ways = machine_ways(setups[part], self.machining)
+            if ways.fit(self.machining.machine_blank_axis) is False:
+                found[part] = ways.needs
+        return found
+
+    def leave_out(self, parts: Iterable[str]) -> None:
+        """Write no programs for ``parts`` (the 3D model and drawings keep
+        them); the report marks each one's blank ``left_out``.
+
+        Args:
+            parts: The parts' names, as ``misfits`` gives them.
+        """
+        self._left_out = frozenset(parts)
 
     def advance(self) -> bool:
         """Run the next stage; return ``True`` while stages remain afterwards."""
@@ -234,6 +312,19 @@ class Prototype001Build:
             )
 
     def _plan_neck(self) -> None:
+        # Left out (too big for the machine), its programs are not written:
+        # the check's coarse plan gives its blank for the report.
+        plan = self._fit_plans.get("Neck")
+        if plan is None or "Neck" not in self._left_out:
+            plan = self._neck_plan(coarse=False)
+        self._plans.append(("Neck", plan))
+
+    def _check_fit(self) -> None:
+        # The neck's programs reach as far planned coarsely (FIT_CHECK_GRID);
+        # every other part is planned already.
+        self._fit_plans["Neck"] = self._neck_plan(coarse=True)
+
+    def _neck_plan(self, *, coarse: bool) -> NeckMachiningPlan:
         assert self.geometry is not None
         # The machining form's cutters cut it; its neck_blank picks a
         # laminated blank, its neck_back_cut the ball nose alone for the
@@ -243,20 +334,15 @@ class Prototype001Build:
             neck = replace(neck, blank="laminated")
         if self.machining.neck_back_cut == "ball":
             neck = replace(neck, back_cut="ball")
-        self._plans.append(
-            (
-                "Neck",
-                plan_neck_machining(
-                    self.geometry,
-                    neck,
-                    # A neck-through block's features are the body's.
-                    self.machining,
-                    # A one-piece neck's board is cut into it, as the
-                    # fretboard's would be.
-                    self.fretboard_machining.with_form_settings(self.machining),
-                ),
-            )
-        )
+        # A one-piece neck's board is cut into it, as the fretboard's would
+        # be.
+        board = self.fretboard_machining.with_form_settings(self.machining)
+        if coarse:
+            along, across = FIT_CHECK_GRID
+            neck = replace(neck, grid_spacing_x=along, grid_spacing_y=across)
+            board = replace(board, grid_spacing_x=along, grid_spacing_y=across)
+        # A neck-through block's features are the body's.
+        return plan_neck_machining(self.geometry, neck, self.machining, board)
 
     def _plan_fretboard(self) -> None:
         assert self.geometry is not None
@@ -288,7 +374,8 @@ class Prototype001Build:
 
     def _write_gcode(self) -> None:
         writer = GCodeWriter.for_parameters(self.machining)
-        for part, plan in self._plans:
+        # In the order the parts are made, however they were planned.
+        for part, plan in sorted(self._plans, key=lambda item: _part_rank(item[0])):
             # Each part's programs are listed, and numbered, in the order
             # they are run (``plan.setups``), all turned a quarter when the
             # part only fits the machine along Y; with combine_programs,
@@ -296,7 +383,10 @@ class Prototype001Build:
             # one, previewed on the first one's outline.
             fit = fitted_to_machine(plan.setups, plan.preview_outlines, self.machining)
             programs = list(zip(fit.setups, fit.outlines, strict=True))
-            if self.machining.combine_programs:
+            # A part left out (too big for the machine) has no programs.
+            if part in self._left_out:
+                programs = []
+            elif self.machining.combine_programs:
                 programs = [
                     (
                         combined_setup([fit.setups[index] for index in run]),
@@ -359,6 +449,15 @@ class Prototype001Build:
                 "machine_angle_deg": fit.angle,
                 "machine_span_mm": [round(fit.span[0], 1), round(fit.span[1], 1)],
                 "fits_machine": fit.fits,
+                "left_out": part in self._left_out,
+                # Which ways it fits, whichever way it lies: the summary's
+                # advice.
+                "machine_ways": {
+                    "needs_mm": [round(value, 1) for value in fit.ways.needs],
+                    "sideways": fit.ways.sideways,
+                    "lengthways": fit.ways.lengthways,
+                    "diagonal_deg": fit.ways.diagonal,
+                },
             }
             if isinstance(plan, NeckMachiningPlan):
                 # The same blank laminated: the neck's own plank with a block
