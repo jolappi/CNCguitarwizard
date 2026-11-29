@@ -21,7 +21,7 @@ from .fretboard import (
 )
 from .gcode import GCodeWriter, GRBLWriter, Setup, program_stem
 from .inlays import InlayMachiningPlan, inlay_fit_outline, plan_inlay_machining
-from .machine import MachineFit, fitted_to_machine, program_span
+from .machine import MachineFit, fitted_to_machine, program_span, turned_point
 from .neck import (
     HeadstockBlock,
     NeckMachiningParameters,
@@ -105,4 +105,5 @@ __all__ = [
     "render_setup_svg",
     "sample_surface",
     "setup_runs",
+    "turned_point",
 ]

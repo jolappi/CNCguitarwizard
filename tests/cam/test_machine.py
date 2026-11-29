@@ -13,6 +13,7 @@ from cncguitarwizard.cam import (
     Setup,
     fitted_to_machine,
     program_span,
+    turned_point,
 )
 from cncguitarwizard.cam.exceptions import ToolpathError
 from cncguitarwizard.cam.toolpath import PathBuilder, Toolpath
@@ -183,3 +184,59 @@ def test_the_blanks_way_is_a_basic_machining_choice() -> None:
     assert choice["advanced"] is False and choice["default"] == "auto"
     assert choice["options"] == ["auto", "x", "y"]
     assert choice["labels"]["y"].startswith("Lengthways")
+
+
+def test_a_point_turns_about_the_work_zero() -> None:
+    assert turned_point(800.0, 20.0, 90.0) == (-20.0, 800.0)
+    assert turned_point(-5.0, 0.0, 90.0) == (0.0, -5.0)
+    assert str(turned_point(0.0, 0.0, 90.0)) == "(0.0, 0.0)"
+    assert turned_point(10.0, 0.0, 45.0) == pytest.approx((7.071068, 7.071068))
+
+
+def test_a_part_that_fits_a_small_machine_neither_way_is_laid_diagonally() -> None:
+    # A 500 mm fretboard on a 460 x 460 mm machine: square, so at 45
+    # degrees, the most room either side.
+    setup = part(500.0)
+
+    fit = fitted_to_machine([setup], [OUTLINE], machine(460.0, 460.0))
+
+    (laid,) = fit.setups
+    assert fit.angle == 45.0 and fit.turned and fit.fits is True
+    assert max(fit.span) <= 460.0
+    assert laid.notes[0].startswith(
+        "Laid diagonally to fit the machine's 460 x 460 mm travel: turned 45 "
+        "degrees counter-clockwise from the machine's X"
+    )
+    assert laid.notes[1:] == setup.notes
+    (dowel,) = laid.reference_points
+    assert dowel == pytest.approx((495.0 / 2**0.5, 495.0 / 2**0.5))
+    assert laid.cutting_length() == pytest.approx(setup.cutting_length())
+    assert fit.outlines[0][1] == Point2D(*turned_point(800.0, -20.0, 45.0))
+
+    # A machine a little longer along Y takes it turned further toward Y;
+    # set along X or Y it is never laid diagonally.
+    def angle(parameters: MachiningParameters) -> float:
+        return fitted_to_machine([setup], [OUTLINE], parameters).angle
+
+    assert 45.0 < angle(machine(460.0, 480.0)) < 90.0
+    assert angle(machine(460.0, 460.0, "x")) == 0.0
+    assert angle(machine(460.0, 460.0, "y")) == 90.0
+
+
+def test_on_a_460_machine_the_fretboard_is_laid_diagonally(tmp_path: Path) -> None:
+    result = build_prototype001(
+        tmp_path / "output",
+        Prototype001Parameters(),
+        run_freecad=False,
+        machining=machine(460.0, 460.0),
+    )
+
+    report = json.loads(result.report_path.read_text(encoding="utf-8"))
+    board = report["stock"]["Fretboard"]
+    assert board["machine_angle_deg"] == 45.0 and board["fits_machine"] is True
+    # Its far dowel lies on the diagonal.
+    (_, far) = board["index_pins_machine_xy"]
+    assert far[0] == pytest.approx(far[1], abs=0.01) and far[0] > 300.0
+    # The neck is too long for it any way, and stays sideways.
+    neck = report["stock"]["Neck"]
+    assert neck["machine_angle_deg"] == 0.0 and neck["fits_machine"] is False

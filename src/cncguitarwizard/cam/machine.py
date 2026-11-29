@@ -1,16 +1,19 @@
-"""A part's programs turned a quarter to lie along the machine's Y.
+"""A part's programs turned to fit the machine's travel.
 
 Every part is planned lying along the machine's X (sideways), its length
 across the operator. A machine whose X travel is shorter than a part is
 long (a 750 x 1000 mm one and an 870 mm neck blank, say) cuts it along Y
 instead, and ``machine_blank_axis`` can lay every blank along X or Y
-whatever fits: ``fitted_to_machine`` turns all of a part's programs a
-quarter about the work zero, so the stock is turned the same way on the
-table and nothing else changes.
+whatever fits. A small machine that takes a part neither way may still
+take it laid diagonally (a 500 mm fretboard on a 460 x 460 mm one).
+``fitted_to_machine`` turns all of a part's programs about the work
+zero, so the stock is turned the same way on the table and nothing else
+changes.
 """
 
 from __future__ import annotations
 
+import math
 from collections.abc import Sequence
 from dataclasses import dataclass, replace
 
@@ -27,7 +30,9 @@ class MachineFit:
     Args:
         setups: The programs, turned when they had to be.
         outlines: Each program's preview outline, turned with it.
-        turned: Whether they run along the machine's Y.
+        angle: How far they are turned counter-clockwise from lying
+            along X, in degrees: 0, 90 along the machine's Y, or between
+            when laid diagonally.
         span: How far the tool travels in X and Y, as they now lie.
         fits: Whether that is within the machine's travel; ``None`` when
             the travel is not known.
@@ -35,9 +40,14 @@ class MachineFit:
 
     setups: tuple[Setup, ...]
     outlines: tuple[tuple[Point2D, ...], ...]
-    turned: bool
+    angle: float
     span: tuple[float, float]
     fits: bool | None
+
+    @property
+    def turned(self) -> bool:
+        """Return whether the programs are turned at all."""
+        return self.angle != 0.0
 
 
 def program_span(setups: Sequence[Setup]) -> tuple[float, float]:
@@ -65,6 +75,27 @@ def program_span(setups: Sequence[Setup]) -> tuple[float, float]:
     return max(xs) - min(xs), max(ys) - min(ys)
 
 
+def turned_point(x: float, y: float, angle: float) -> tuple[float, float]:
+    """Return a point turned counter-clockwise about the work zero.
+
+    A quarter turn is exact, and no coordinate comes back as -0.0
+    (written as ``-0.000``).
+
+    Args:
+        x: The point's X, in mm.
+        y: The point's Y, in mm.
+        angle: How far to turn it, in degrees.
+
+    Returns:
+        The turned point's X and Y.
+    """
+    if angle == 90.0:
+        cos, sin = 0.0, 1.0
+    else:
+        cos, sin = math.cos(math.radians(angle)), math.sin(math.radians(angle))
+    return round(x * cos - y * sin, 6) + 0.0, round(x * sin + y * cos, 6) + 0.0
+
+
 def fitted_to_machine(
     setups: Sequence[Setup],
     outlines: Sequence[tuple[Point2D, ...]],
@@ -75,9 +106,10 @@ def fitted_to_machine(
     ``machine_blank_axis`` "x" lays them sideways, along X, as planned;
     "y" turns them a quarter, along Y. "auto" keeps them sideways
     whenever they fit (``machine_x_travel`` and ``machine_y_travel``; an
-    empty one limits nothing) and turns them when only that way fits;
-    when neither does they stay sideways. A part that does not fit the
-    way it lies has its programs' notes say so.
+    empty one limits nothing), turns them a quarter when only that way
+    fits, and else lays them diagonally at the whole degree leaving the
+    most room, if one fits; when none does they stay sideways. A part
+    that does not fit the way it lies has its programs' notes say so.
 
     Args:
         setups: One part's programs, in running order.
@@ -89,20 +121,25 @@ def fitted_to_machine(
     """
     span_x, span_y = program_span(setups)
     axis = parameters.machine_blank_axis
-    if axis == "auto":
-        turned = not _within(span_x, span_y, parameters) and _within(
-            span_y, span_x, parameters
-        )
+    if axis == "x":
+        angle = 0.0
+    elif axis == "y":
+        angle = 90.0
+    elif _within(span_x, span_y, parameters):
+        angle = 0.0
+    elif _within(span_y, span_x, parameters):
+        angle = 90.0
     else:
-        turned = axis == "y"
-    span = (span_y, span_x) if turned else (span_x, span_y)
+        angle = _diagonal(span_x, span_y, parameters) or 0.0
+    lying = tuple(_turned(setup, angle) for setup in setups) if angle else setups
+    span = program_span(lying)
     fits = (
         None
         if parameters.machine_x_travel is None and parameters.machine_y_travel is None
         else _within(*span, parameters)
     )
     notes: list[str] = []
-    if turned:
+    if angle == 90.0:
         why = (
             f"to fit the machine's {_travel(parameters)} travel"
             if axis == "auto"
@@ -113,27 +150,28 @@ def fitted_to_machine(
             "the stock turned with it on the table (its X along the machine's "
             "Y, its Y along the machine's -X); the work zero stays where it was."
         )
+    elif angle:
+        notes.append(
+            f"Laid diagonally to fit the machine's {_travel(parameters)} "
+            f"travel: turned {angle:g} degrees counter-clockwise from the "
+            "machine's X, the stock turned with it on the table (set by its "
+            "dowels); the work zero stays where it was."
+        )
     if fits is False:
         way = "either way" if axis == "auto" else f"lying along {axis.upper()}"
         notes.append(
             f"Too big for the machine's {_travel(parameters)} travel {way}: "
             f"it needs {span[0]:.0f} x {span[1]:.0f} mm."
         )
-    if turned:
-        return MachineFit(
-            tuple(_turned(setup, notes) for setup in setups),
-            tuple(
-                tuple(Point2D(_negated(point.y), point.x) for point in outline)
-                for outline in outlines
-            ),
-            True,
-            span,
-            fits,
-        )
     return MachineFit(
-        tuple(replace(setup, notes=(*notes, *setup.notes)) for setup in setups),
-        tuple(outlines),
-        False,
+        tuple(replace(setup, notes=(*notes, *setup.notes)) for setup in lying),
+        tuple(
+            tuple(Point2D(*turned_point(point.x, point.y, angle)) for point in outline)
+            if angle
+            else outline
+            for outline in outlines
+        ),
+        angle,
         span,
         fits,
     )
@@ -148,6 +186,31 @@ def _within(span_x: float, span_y: float, parameters: MachiningParameters) -> bo
     )
 
 
+def _diagonal(
+    span_x: float, span_y: float, parameters: MachiningParameters
+) -> float | None:
+    """Return the whole degree a part fits the machine at, laid diagonally.
+
+    The part's span is taken as a rectangle: turned, it reaches
+    ``span_x * cos + span_y * sin`` along X and ``span_x * sin + span_y *
+    cos`` along Y, never less than its programs do. Of the angles 1 to
+    89 at which that fits, the one leaving the most room on the tighter
+    side; ``None`` when none does.
+    """
+    x_travel = parameters.machine_x_travel or math.inf
+    y_travel = parameters.machine_y_travel or math.inf
+    best: tuple[float, float] | None = None
+    for angle in range(1, 90):
+        cos, sin = math.cos(math.radians(angle)), math.sin(math.radians(angle))
+        room = min(
+            x_travel - (span_x * cos + span_y * sin),
+            y_travel - (span_x * sin + span_y * cos),
+        )
+        if room >= 0.0 and (best is None or room > best[1]):
+            best = (float(angle), room)
+    return None if best is None else best[0]
+
+
 def _travel(parameters: MachiningParameters) -> str:
     """Return the machine's travel as words, e.g. ``"750 x 1000 mm"``."""
 
@@ -159,29 +222,27 @@ def _travel(parameters: MachiningParameters) -> str:
     )
 
 
-def _turned(setup: Setup, notes: Sequence[str]) -> Setup:
-    """Return ``setup`` turned a quarter counter-clockwise about its zero.
-
-    The part's X runs along the machine's Y and its Y along the
-    machine's -X, the dowels with it; ``notes`` head its notes.
-    """
+def _turned(setup: Setup, angle: float) -> Setup:
+    """Return ``setup`` turned ``angle`` degrees counter-clockwise about
+    its zero, the dowels with it."""
     return replace(
         setup,
         toolpaths=tuple(
             Toolpath(
                 path.name,
                 tuple(
-                    Move(_negated(move.y), move.x, move.z, move.rapid, move.feed)
+                    Move(
+                        *turned_point(move.x, move.y, angle),
+                        move.z,
+                        move.rapid,
+                        move.feed,
+                    )
                     for move in path.moves
                 ),
             )
             for path in setup.toolpaths
         ),
-        notes=(*notes, *setup.notes),
-        reference_points=tuple((_negated(y), x) for x, y in setup.reference_points),
+        reference_points=tuple(
+            turned_point(x, y, angle) for x, y in setup.reference_points
+        ),
     )
-
-
-def _negated(value: float) -> float:
-    """Return ``-value``, but never -0.0 (written as ``-0.000``)."""
-    return 0.0 - value

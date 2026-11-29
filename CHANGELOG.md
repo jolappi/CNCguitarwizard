@@ -229,6 +229,13 @@
   program turned a quarter (`cam.fitted_to_machine`). A blank too big
   for the travel the way it is set to lie has its programs' notes say
   so, and the web app's summary warns of it.
+- A part that fits a small machine neither sideways nor lengthways is
+  laid diagonally when that fits (`machine_blank_axis` "auto"): a 500 mm
+  fretboard on a 460 x 460 mm machine at 45 degrees. Its programs, plot
+  and dowels are turned about the work zero to the whole degree leaving
+  the most room (`cam.turned_point`); the notes say how far, and the
+  build report's `machine_angle_deg` and the web app's summary give the
+  angle and the dowels' machine X and Y.
 - The headstock editor turns the tuners' keys: drag one round its post
   (or turn a picked one with the arrow keys), in whole degrees, at most
   90 either way from straight out. The angles are written to

@@ -44,6 +44,7 @@ from ..cam import (
     program_stem,
     render_setup_svg,
     setup_runs,
+    turned_point,
 )
 from ..geometry.body import body_part
 from ..presets import Prototype001Geometry, Prototype001Parameters
@@ -346,15 +347,16 @@ class Prototype001Build:
                     [round(x, 2), round(y, 2)] for x, y in plan.index_pin_positions
                 ],
                 "index_pins_machine_xy": [
-                    (
-                        [round(origin_y - y, 2), round(x - origin_x, 2)]
-                        if fit.turned
-                        else [round(x - origin_x, 2), round(y - origin_y, 2)]
-                    )
+                    [
+                        round(value, 2)
+                        for value in turned_point(x - origin_x, y - origin_y, fit.angle)
+                    ]
                     for x, y in plan.index_pin_positions
                 ],
-                # Along the machine's Y when only that way fits its travel.
+                # Along the machine's Y, or diagonally, when only that way
+                # fits its travel (or machine_blank_axis says so).
                 "machine_turned": fit.turned,
+                "machine_angle_deg": fit.angle,
                 "machine_span_mm": [round(fit.span[0], 1), round(fit.span[1], 1)],
                 "fits_machine": fit.fits,
             }

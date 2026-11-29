@@ -171,7 +171,7 @@ _CHOICE_LABELS: dict[str, dict[str, str]] = {
         "ball": "Ball nose alone, roughing then finishing (one program)",
     },
     "machine_blank_axis": {
-        "auto": "Sideways (along X), along Y only when just that way fits",
+        "auto": "Sideways (along X); along Y or diagonally only when just that fits",
         "x": "Sideways: along the machine's X, across the operator",
         "y": "Lengthways: along the machine's Y, away from the operator",
     },

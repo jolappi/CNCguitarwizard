@@ -1776,11 +1776,17 @@ function showResult(result) {
   for (const [part, stock] of Object.entries(report.stock)) {
     // A part that only fits the machine (machine_x_travel,
     // machine_y_travel) along Y, or every one with machine_blank_axis
-    // "y", has its programs turned a quarter.
+    // "y", has its programs turned a quarter; one that fits neither way
+    // may be laid diagonally, its pins then off both axes.
     const pins = stock.index_pins_machine_xy;
-    const axis = stock.machine_turned ? 1 : 0;
-    const where = pins.length ? `, pins at machine ${"XY"[axis]} ${pins.map((p) => p[axis]).join(" / ")}` : "";
-    const turned = stock.machine_turned ? ", turned to run along the machine's Y" : "";
+    const angle = stock.machine_angle_deg;
+    const axis = angle === 90 ? 1 : 0;
+    const where = !pins.length ? ""
+      : angle && angle !== 90 ? `, pins at machine XY ${pins.map((p) => `(${p.join(", ")})`).join(" / ")}`
+      : `, pins at machine ${"XY"[axis]} ${pins.map((p) => p[axis]).join(" / ")}`;
+    const turned = angle === 90 ? ", turned to run along the machine's Y"
+      : angle ? `, laid diagonally at ${angle}° from the machine's X`
+      : "";
     const misfit = stock.fits_machine === false
       ? ` — too big for the machine as it lies (${stock.machine_span_mm.join(" × ")} mm of travel)`
       : "";

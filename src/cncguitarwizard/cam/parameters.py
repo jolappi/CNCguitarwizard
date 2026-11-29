@@ -188,9 +188,11 @@ class MachiningParameters:
         machine_y_travel: How far the machine reaches along Y (its
             length), in mm; none (the default) limits nothing.
         machine_blank_axis: Which way every part's blank lies on the
-            machine: ``"auto"`` (the default) sideways, along X, and along
-            Y only when just that way fits the travel; ``"x"`` always
-            sideways, its length across the operator; ``"y"`` always
+            machine: ``"auto"`` (the default) sideways, along X, along Y
+            only when just that way fits the travel, and diagonally when
+            neither does (a fretboard on a 460 x 460 mm machine);
+            ``"x"`` always sideways, its length across the operator;
+            ``"y"`` always
             lengthways, its length running away from the operator, every
             program turned a quarter (``cam.fitted_to_machine``).
         neck_blank: The neck blank the build plans for: ``"solid"``, one

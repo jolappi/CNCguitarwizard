@@ -433,15 +433,25 @@ the part's programs visit, the work zero and the dowels included. Each
 turned program's notes start by saying so; a part too big either way
 stays sideways, its notes saying how much travel it needs.
 
+A small machine that takes a part neither way may still take it laid
+diagonally: a 500 mm fretboard on a 460 × 460 mm machine. Its programs,
+plot and dowels are then turned counter-clockwise about the work zero
+(`cam.turned_point`) to the whole degree, 1 to 89, that leaves the most
+room on the tighter side, its span taken as a rectangle (never less than
+its programs reach turned): 45 degrees on a square machine. The stock is
+laid at that angle, set by its dowels; each program's notes say how far.
+A part too big for that too stays sideways.
+
 `MachiningParameters.machine_blank_axis` sets which way the blanks lie:
 `"auto"` (the default) as above; `"x"` every blank sideways, along the
 machine's X, whatever fits; `"y"` every blank lengthways, along its Y,
 all its programs turned a quarter as above. Each turned program's notes
 say why; a blank too big for the travel the way it is set to lie has
 them say how much it needs. The build report gives each blank's
-`machine_turned`, `machine_span_mm` and `fits_machine`, and its dowels'
-machine positions as they lie; the web app's summary says which blanks
-are turned and warns of one too big for the machine as it lies.
+`machine_turned`, `machine_angle_deg` (0, 90 or diagonal),
+`machine_span_mm` and `fits_machine`, and its dowels' machine positions
+as they lie; the web app's summary says which blanks are turned or laid
+diagonally and warns of one too big for the machine as it lies.
 
 ## One feature on its own
 
