@@ -179,13 +179,20 @@ class MachiningParameters:
             in between; off (the default) keeps one program per setup, to
             run or rerun apart.
         machine_x_travel: How far the machine reaches along X (its width),
-            in mm; none (the default) limits nothing. Every part is cut
-            lying along X, sideways; one that does not fit that way but
+            in mm; none (the default) limits nothing. With
+            ``machine_blank_axis`` "auto" every part is cut lying along
+            X, sideways; one that does not fit that way but
             fits along Y has all its programs turned a quarter to run
             along Y (``cam.fitted_to_machine``): on a 750 x 1000 mm
             machine, anything over 750 mm long.
         machine_y_travel: How far the machine reaches along Y (its
             length), in mm; none (the default) limits nothing.
+        machine_blank_axis: Which way every part's blank lies on the
+            machine: ``"auto"`` (the default) sideways, along X, and along
+            Y only when just that way fits the travel; ``"x"`` always
+            sideways, its length across the operator; ``"y"`` always
+            lengthways, its length running away from the operator, every
+            program turned a quarter (``cam.fitted_to_machine``).
         neck_blank: The neck blank the build plans for: ``"solid"``, one
             plank as thick as the headstock needs, or ``"laminated"``, the
             neck cut from its own plank first and the headstock after a
@@ -302,6 +309,7 @@ class MachiningParameters:
     combine_programs: bool = False
     machine_x_travel: float | None = None
     machine_y_travel: float | None = None
+    machine_blank_axis: Literal["auto", "x", "y"] = "auto"
     neck_blank: Literal["solid", "laminated"] = "solid"
     neck_back_cut: Literal["rough_and_finish", "ball"] = "rough_and_finish"
     engraving_tool_angle: float = 60.0
@@ -399,6 +407,8 @@ class MachiningParameters:
                 "post_processor must be one of "
                 f"{', '.join(POST_PROCESSOR_LABELS)}."
             )
+        if self.machine_blank_axis not in ("auto", "x", "y"):
+            raise ToolpathError('machine_blank_axis must be "auto", "x" or "y".')
         if self.neck_blank not in ("solid", "laminated"):
             raise ToolpathError('neck_blank must be "solid" or "laminated".')
         if self.neck_back_cut not in ("rough_and_finish", "ball"):

@@ -3,6 +3,9 @@
 import json
 from dataclasses import replace
 from pathlib import Path
+from typing import Literal
+
+import pytest
 
 from cncguitarwizard.cam import (
     GCodeWriter,
@@ -11,9 +14,11 @@ from cncguitarwizard.cam import (
     fitted_to_machine,
     program_span,
 )
+from cncguitarwizard.cam.exceptions import ToolpathError
 from cncguitarwizard.cam.toolpath import PathBuilder, Toolpath
 from cncguitarwizard.geometry.primitives import Point2D
 from cncguitarwizard.presets import Prototype001Parameters
+from cncguitarwizard.webapp import parameter_schema
 from cncguitarwizard.workflows import build_prototype001
 
 OUTLINE = (Point2D(0.0, -20.0), Point2D(800.0, -20.0), Point2D(800.0, 20.0))
@@ -37,8 +42,15 @@ def part(length: float) -> Setup:
     )
 
 
-def machine(x: float | None, y: float | None) -> MachiningParameters:
-    return replace(MachiningParameters(), machine_x_travel=x, machine_y_travel=y)
+def machine(
+    x: float | None, y: float | None, axis: Literal["auto", "x", "y"] = "auto"
+) -> MachiningParameters:
+    return replace(
+        MachiningParameters(),
+        machine_x_travel=x,
+        machine_y_travel=y,
+        machine_blank_axis=axis,
+    )
 
 
 def test_the_span_counts_the_work_zero_and_the_dowels() -> None:
@@ -121,3 +133,53 @@ def test_a_bass_neck_runs_along_y_on_a_750_by_1000_machine(tmp_path: Path) -> No
     assert body["machine_turned"] is False and body["fits_machine"] is True
     top = (tmp_path / "output" / "Neck_top_6mm_flathead.nc").read_text(encoding="utf-8")
     assert "(Turned a quarter to fit the machine's 750 x 1000 mm travel" in top
+
+
+def test_a_blank_set_along_y_is_turned_even_where_it_fits_sideways() -> None:
+    setup = part(700.0)
+
+    fit = fitted_to_machine([setup], [OUTLINE], machine(750.0, 1000.0, "y"))
+
+    (turned,) = fit.setups
+    assert fit.turned and fit.fits is True and fit.span == (40.0, 700.0)
+    assert turned.notes[0].startswith(
+        "Turned a quarter as the blank is set to lie along the machine's Y: "
+        "the part runs along Y (700 mm)"
+    )
+    assert turned.notes[1:] == setup.notes
+    # Without the machine's travel too.
+    unknown = fitted_to_machine([setup], [OUTLINE], machine(None, None, "y"))
+    assert unknown.turned and unknown.fits is None
+
+
+def test_a_blank_set_along_x_stays_sideways_and_says_when_it_does_not_fit() -> None:
+    setup = part(800.0)
+
+    fit = fitted_to_machine([setup], [OUTLINE], machine(750.0, 1000.0, "x"))
+
+    assert not fit.turned and fit.fits is False
+    assert fit.setups[0].toolpaths == setup.toolpaths
+    assert fit.setups[0].notes[0] == (
+        "Too big for the machine's 750 x 1000 mm travel lying along X: it "
+        "needs 800 x 40 mm."
+    )
+    # Set along Y on a machine too short that way, it is turned and says so.
+    (turned,) = fitted_to_machine([setup], [OUTLINE], machine(750.0, 600.0, "y")).setups
+    assert turned.notes[1] == (
+        "Too big for the machine's 750 x 600 mm travel lying along Y: it "
+        "needs 40 x 800 mm."
+    )
+
+
+def test_the_blanks_way_is_a_basic_machining_choice() -> None:
+    with pytest.raises(ToolpathError, match="machine_blank_axis"):
+        MachiningParameters(machine_blank_axis="z")  # type: ignore[arg-type]
+    fields = {
+        field["name"]: field
+        for group in parameter_schema()["machining"]
+        for field in group["fields"]
+    }
+    choice = fields["machine_blank_axis"]
+    assert choice["advanced"] is False and choice["default"] == "auto"
+    assert choice["options"] == ["auto", "x", "y"]
+    assert choice["labels"]["y"].startswith("Lengthways")

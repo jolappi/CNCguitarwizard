@@ -443,6 +443,7 @@ NO_PICTURE = frozenset(
         "combine_programs",
         "machine_x_travel",
         "machine_y_travel",
+        "machine_blank_axis",
     }
 )
 """The settings with no picture: none of them shapes one place."""

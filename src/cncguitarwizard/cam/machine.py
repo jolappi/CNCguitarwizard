@@ -1,9 +1,10 @@
-"""A part's programs turned a quarter to fit the machine's travel.
+"""A part's programs turned a quarter to lie along the machine's Y.
 
 Every part is planned lying along the machine's X (sideways), its length
 across the operator. A machine whose X travel is shorter than a part is
 long (a 750 x 1000 mm one and an 870 mm neck blank, say) cuts it along Y
-instead: ``fitted_to_machine`` turns all of that part's programs a
+instead, and ``machine_blank_axis`` can lay every blank along X or Y
+whatever fits: ``fitted_to_machine`` turns all of a part's programs a
 quarter about the work zero, so the stock is turned the same way on the
 table and nothing else changes.
 """
@@ -69,57 +70,72 @@ def fitted_to_machine(
     outlines: Sequence[tuple[Point2D, ...]],
     parameters: MachiningParameters,
 ) -> MachineFit:
-    """Return a part's programs lying the way they fit the machine.
+    """Return a part's programs lying the way the machine is set to take it.
 
-    Sideways, along X, as planned, whenever they fit
-    (``machine_x_travel`` and ``machine_y_travel``; an empty one limits
-    nothing); turned a quarter, along Y, when only that way fits. When
-    neither does they stay sideways, and each program's notes say so.
+    ``machine_blank_axis`` "x" lays them sideways, along X, as planned;
+    "y" turns them a quarter, along Y. "auto" keeps them sideways
+    whenever they fit (``machine_x_travel`` and ``machine_y_travel``; an
+    empty one limits nothing) and turns them when only that way fits;
+    when neither does they stay sideways. A part that does not fit the
+    way it lies has its programs' notes say so.
 
     Args:
         setups: One part's programs, in running order.
         outlines: Each program's preview outline.
-        parameters: The machine's travel.
+        parameters: The machine's travel and which way its blanks lie.
 
     Returns:
         The programs and outlines as they lie, and how.
     """
     span_x, span_y = program_span(setups)
-    if _within(span_x, span_y, parameters):
-        fits = (
-            None
-            if parameters.machine_x_travel is None
-            and parameters.machine_y_travel is None
-            else True
+    axis = parameters.machine_blank_axis
+    if axis == "auto":
+        turned = not _within(span_x, span_y, parameters) and _within(
+            span_y, span_x, parameters
         )
-        return MachineFit(tuple(setups), tuple(outlines), False, (span_x, span_y), fits)
-    if _within(span_y, span_x, parameters):
-        note = (
-            f"Turned a quarter to fit the machine's {_travel(parameters)} "
-            f"travel: the part runs along Y ({span_x:.0f} mm), the stock turned "
-            "with it on the table (its X along the machine's Y, its Y along "
-            "the machine's -X); the work zero stays where it was."
+    else:
+        turned = axis == "y"
+    span = (span_y, span_x) if turned else (span_x, span_y)
+    fits = (
+        None
+        if parameters.machine_x_travel is None and parameters.machine_y_travel is None
+        else _within(*span, parameters)
+    )
+    notes: list[str] = []
+    if turned:
+        why = (
+            f"to fit the machine's {_travel(parameters)} travel"
+            if axis == "auto"
+            else "as the blank is set to lie along the machine's Y"
         )
+        notes.append(
+            f"Turned a quarter {why}: the part runs along Y ({span_x:.0f} mm), "
+            "the stock turned with it on the table (its X along the machine's "
+            "Y, its Y along the machine's -X); the work zero stays where it was."
+        )
+    if fits is False:
+        way = "either way" if axis == "auto" else f"lying along {axis.upper()}"
+        notes.append(
+            f"Too big for the machine's {_travel(parameters)} travel {way}: "
+            f"it needs {span[0]:.0f} x {span[1]:.0f} mm."
+        )
+    if turned:
         return MachineFit(
-            tuple(_turned(setup, note) for setup in setups),
+            tuple(_turned(setup, notes) for setup in setups),
             tuple(
                 tuple(Point2D(_negated(point.y), point.x) for point in outline)
                 for outline in outlines
             ),
             True,
-            (span_y, span_x),
-            True,
+            span,
+            fits,
         )
-    note = (
-        f"Too big for the machine's {_travel(parameters)} travel either way: "
-        f"it needs {span_x:.0f} x {span_y:.0f} mm."
-    )
     return MachineFit(
-        tuple(replace(setup, notes=(note, *setup.notes)) for setup in setups),
+        tuple(replace(setup, notes=(*notes, *setup.notes)) for setup in setups),
         tuple(outlines),
         False,
-        (span_x, span_y),
-        False,
+        span,
+        fits,
     )
 
 
@@ -143,11 +159,11 @@ def _travel(parameters: MachiningParameters) -> str:
     )
 
 
-def _turned(setup: Setup, note: str) -> Setup:
+def _turned(setup: Setup, notes: Sequence[str]) -> Setup:
     """Return ``setup`` turned a quarter counter-clockwise about its zero.
 
     The part's X runs along the machine's Y and its Y along the
-    machine's -X, the dowels with it; ``note`` heads its notes.
+    machine's -X, the dowels with it; ``notes`` head its notes.
     """
     return replace(
         setup,
@@ -161,7 +177,7 @@ def _turned(setup: Setup, note: str) -> Setup:
             )
             for path in setup.toolpaths
         ),
-        notes=(note, *setup.notes),
+        notes=(*notes, *setup.notes),
         reference_points=tuple((_negated(y), x) for x, y in setup.reference_points),
     )
 

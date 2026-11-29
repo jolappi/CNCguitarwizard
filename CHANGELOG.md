@@ -222,6 +222,13 @@
 
 ### Added
 
+- A setting chooses which way every blank lies on the machine
+  (`MachiningParameters.machine_blank_axis`): `"auto"`, the default,
+  sideways along X and along Y only when just that way fits the travel,
+  as before; `"x"` always sideways; `"y"` always lengthways, every
+  program turned a quarter (`cam.fitted_to_machine`). A blank too big
+  for the travel the way it is set to lie has its programs' notes say
+  so, and the web app's summary warns of it.
 - The headstock editor turns the tuners' keys: drag one round its post
   (or turn a picked one with the arrow keys), in whole degrees, at most
   90 either way from straight out. The angles are written to

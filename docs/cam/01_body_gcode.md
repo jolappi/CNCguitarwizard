@@ -431,10 +431,17 @@ neck blank still runs sideways and an 850 mm bass neck along Y. What
 counts is how far the tool travels (`cam.program_span`): every position
 the part's programs visit, the work zero and the dowels included. Each
 turned program's notes start by saying so; a part too big either way
-stays sideways, its notes saying how much travel it needs. The build
-report gives each blank's `machine_turned`, `machine_span_mm` and
-`fits_machine`, and its dowels' machine positions as they lie; the web
-app's summary says which blanks are turned.
+stays sideways, its notes saying how much travel it needs.
+
+`MachiningParameters.machine_blank_axis` sets which way the blanks lie:
+`"auto"` (the default) as above; `"x"` every blank sideways, along the
+machine's X, whatever fits; `"y"` every blank lengthways, along its Y,
+all its programs turned a quarter as above. Each turned program's notes
+say why; a blank too big for the travel the way it is set to lie has
+them say how much it needs. The build report gives each blank's
+`machine_turned`, `machine_span_mm` and `fits_machine`, and its dowels'
+machine positions as they lie; the web app's summary says which blanks
+are turned and warns of one too big for the machine as it lies.
 
 ## One feature on its own
 
