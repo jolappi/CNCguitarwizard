@@ -299,7 +299,7 @@ class FreeCADScriptExporter:
         vintage_truss_rod: VintageTrussRod | None = None,
         fretboard_binding_width: float = 0.0,
         headstock_engraving: Engraving | None = None,
-        neck_tilt: tuple[float, float, float] = (0.0, 0.0, 0.0),
+        neck_tilt: tuple[float, float, float, float] = (0.0, 0.0, 0.0, 0.0),
         fcstd_path: Path | None = None,
         step_path: Path | None = None,
         tray_tool_radius: float = 0.0,
@@ -1245,20 +1245,22 @@ class FreeCADScriptExporter:
         )
 
     @staticmethod
-    def _render_neck_tilt(neck_tilt: tuple[float, float, float]) -> str:
+    def _render_neck_tilt(neck_tilt: tuple[float, float, float, float]) -> str:
         """Return the neck's (and everything on it) tilt back onto the body.
 
         Every object made so far belongs to the neck; it turns about the
-        neck pocket floor's heel end, its nut end going down.
+        heel's underside at its end, its nut end going down, then rises as
+        far as it stands proud of the top (its heel on a shallower pocket's
+        floor).
         """
-        angle, pivot_x, pivot_z = neck_tilt
-        if angle == 0.0:
+        angle, pivot_x, pivot_z, lift = neck_tilt
+        if angle == 0.0 and lift == 0.0:
             return ""
         return (
-            f"# The neck tilted back {angle:g} degrees about the pocket floor's "
-            "heel end.\n"
+            f"# The neck tilted back {angle:g} degrees about the heel's end and "
+            f"raised {lift:g} mm onto the pocket floor.\n"
             "neck_tilt = App.Placement(\n"
-            "    App.Vector(0.0, 0.0, 0.0),\n"
+            f"    App.Vector(0.0, 0.0, {lift!r}),\n"
             f"    App.Rotation(App.Vector(0.0, 1.0, 0.0), {-angle!r}),\n"
             f"    App.Vector({pivot_x!r}, 0.0, {pivot_z!r}),\n"
             ")\n"

@@ -27,7 +27,8 @@ face):
 
 The neck and the fretboard are tilted back onto the body as the build
 tilts them (`Prototype001Geometry.neck_tilt`: turned about the pocket
-floor's heel end, the nut end going down).
+floor's heel end, the nut end going down, and raised as far as a
+shallower pocket leaves the neck standing proud of the top).
 
 ## The details
 

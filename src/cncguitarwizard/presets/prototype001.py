@@ -674,8 +674,9 @@ class Prototype001Geometry:
     """The binding strips' thickness along the board's long edges (0: none)."""
     headstock_engraving: Engraving | None = None
     """Lettering engraved into the headstock face, or ``None``."""
-    neck_tilt: tuple[float, float, float] = (0.0, 0.0, 0.0)
-    """The neck's back-tilt in degrees and the ``(x, z)`` it turns about."""
+    neck_tilt: tuple[float, float, float, float] = (0.0, 0.0, 0.0, 0.0)
+    """The neck's back-tilt in degrees, the ``(x, z)`` it turns about, and
+    how far it then stands proud of the top (``neck_lift``)."""
     neck_through: NeckThrough | None = None
     """A neck-through body's block and wings, or ``None`` for a bolt-on neck."""
     carbon_rods: CarbonRods | None = None
@@ -1096,6 +1097,12 @@ class Prototype001Parameters:
     # width by construction.
     body_neck_pocket_length: float = 79.48
     body_neck_pocket_clearance: float = 0.15
+    # body_neck_pocket_depth: how deep the neck pocket is cut at the heel
+    # end. Empty: heel_thickness, the neck's fretboard lying on the top.
+    # Shallower, the neck stands proud of the top by the difference, with
+    # everything on it (a Fender's 5/8 in pocket under a deeper heel); it
+    # is never deeper than the heel.
+    body_neck_pocket_depth: float | None = None
     # neck_angle tilts the neck back (its headstock toward the player) by
     # this many degrees: the neck pocket's floor sinks toward its mouth,
     # body_neck_pocket_length x tan(angle) deeper there than at the heel
@@ -3402,24 +3409,60 @@ class Prototype001Parameters:
             )
         return angle
 
+    @property
+    def neck_pocket_depth(self) -> float:
+        """Return how deep the neck pocket is cut at the heel end:
+        ``body_neck_pocket_depth``, else ``heel_thickness`` (always so for
+        a neck-through, which has no pocket).
+
+        Raises:
+            BodyGeometryError: For a depth of 0 or less, or one deeper than
+                the heel (the neck would sink below the top).
+        """
+        depth = self.body_neck_pocket_depth
+        if depth is None or self.neck_runs_through:
+            return self.heel_thickness
+        if not math.isfinite(depth) or depth <= 0.0:
+            raise BodyGeometryError(
+                "body_neck_pocket_depth must be finite and positive."
+            )
+        if depth > self.heel_thickness + 1e-9:
+            raise BodyGeometryError(
+                f"The neck pocket cannot be deeper ({depth:g} mm, "
+                "body_neck_pocket_depth) than the heel "
+                f"({self.heel_thickness:g} mm, heel_thickness): the neck would "
+                "sink below the top. Leave it empty for a pocket as deep as "
+                "the heel."
+            )
+        return depth
+
+    @property
+    def neck_lift(self) -> float:
+        """Return how far the neck stands proud of the top: the heel's
+        wood the neck pocket leaves above it."""
+        return self.heel_thickness - self.neck_pocket_depth
+
     def neck_pivot(self) -> tuple[float, float]:
-        """Return where the tilted neck turns: the pocket floor's heel end.
+        """Return where the tilted neck turns, in its own frame: the heel's
+        underside at its end.
 
         ``(x, z)``: the heel end along the neck, ``heel_thickness`` below
-        the top (the neck's glue face, z = 0).
+        its glue face (z = 0). On the body it lies on the pocket floor's
+        heel end (``neck_to_body``).
         """
         outline = self.neck_outline()
         return outline.last_fret_position + outline.heel_length, -self.heel_thickness
 
     def neck_to_body(self, x: float, z: float) -> tuple[float, float]:
         """Return a point of the neck (x along it, z up from its glue face)
-        where it lies on the body, the neck tilted by ``neck_angle``."""
+        where it lies on the body: the neck tilted by ``neck_angle``, then
+        raised ``neck_lift`` above the top."""
         angle = math.radians(self.neck_angle_degrees)
         pivot_x, pivot_z = self.neck_pivot()
         dx, dz = x - pivot_x, z - pivot_z
         return (
             pivot_x + dx * math.cos(angle) - dz * math.sin(angle),
-            pivot_z + dx * math.sin(angle) + dz * math.cos(angle),
+            pivot_z + dx * math.sin(angle) + dz * math.cos(angle) + self.neck_lift,
         )
 
     def bridge_scale_line(self) -> float:
@@ -4371,7 +4414,7 @@ class Prototype001Parameters:
         neck_pocket = TracedCavity(
             "Neck pocket",
             self._neck_pocket_outline(outline, heel_end, body_outline.points),
-            self.heel_thickness,
+            self.neck_pocket_depth,
             floor_slope=math.tan(math.radians(self.neck_angle_degrees)),
         )
         # The neck plate first, which a corner heel relief runs past, then
@@ -4427,6 +4470,9 @@ class Prototype001Parameters:
             else ((), ())
         )
         truss_rod = self.truss_rod(outline)
+        # Down to the adjuster's underside, raised with a neck standing
+        # proud of the top; none where that is above the top.
+        access_depth = truss_rod.adjuster_depth - self.neck_lift
         truss_rod_access = (
             TracedCavity(
                 "Truss rod access",
@@ -4435,9 +4481,9 @@ class Prototype001Parameters:
                     Point2D(heel_end - 3.0, p.y) if math.isclose(p.x, heel_end) else p
                     for p in truss_rod.access_boundary
                 ),
-                truss_rod.adjuster_depth,
+                access_depth,
             )
-            if truss_rod.access_boundary
+            if truss_rod.access_boundary and access_depth > 0.0
             else None
         )
 
@@ -8225,7 +8271,7 @@ class Prototype001Parameters:
             locking_nut,
             self.fretboard_binding_width,
             self.headstock_lettering(headstock, tuner_layout, truss_rod_channel),
-            (self.neck_angle_degrees, *self.neck_pivot()),
+            (self.neck_angle_degrees, *self.neck_pivot(), self.neck_lift),
             through_parts,
             carbon_rods,
             self.neck_joint == "set",

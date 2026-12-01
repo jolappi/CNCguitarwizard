@@ -349,6 +349,7 @@ _BASIC_FIELDS: frozenset[str] = frozenset(
         "heel_width",
         "neck_angle",
         "heel_thickness",
+        "body_neck_pocket_depth",
         "headstock_style",
         "headstock_outline",
         "headstock_length",

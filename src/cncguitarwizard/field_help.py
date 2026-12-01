@@ -95,7 +95,8 @@ FIELD_HELP: dict[str, str] = {
     ),
     "heel_thickness": (
         "The neck's wood below the fretboard at the heel, in mm: how deep the "
-        "body's neck pocket is cut for a bolt-on neck."
+        "body's neck pocket is cut for a bolt-on neck, unless "
+        "body_neck_pocket_depth sets it."
     ),
     "neck_profile_exponent": (
         "The shape of the neck's back in cross-section: 2 is a round C; "
@@ -988,6 +989,12 @@ FIELD_HELP: dict[str, str] = {
     "body_neck_pocket_clearance": (
         "Extra room each side of the neck in its pocket, in mm (0.1 to 0.2 "
         "for a snug fit)."
+    ),
+    "body_neck_pocket_depth": (
+        "How deep the neck pocket is cut, in mm. Empty: as deep as "
+        "heel_thickness, the fretboard lying on the top. Shallower, the neck "
+        "stands proud of the top by the difference (a Fender's 5/8 in, "
+        "15.9 mm, pocket under its own neck). Never deeper than the heel."
     ),
     "body_bridge_pickup_clearance": (
         "The least wood kept between the bridge pickup's route and the "

@@ -257,8 +257,8 @@ def test_each_bridge_is_drawn_where_its_own_parts_are() -> None:
 
 def test_a_tilted_neck_is_drawn_tilted_onto_the_body() -> None:
     geometry = LES_PAUL.build(wired=False)
-    angle, pivot_x, pivot_z = geometry.neck_tilt
-    assert angle > 0.0
+    angle, pivot_x, pivot_z, lift = geometry.neck_tilt
+    assert angle > 0.0 and lift == 0.0
     board = parts_of(LES_PAUL)[2]
     # The board's top at the nut, turned down about the pivot as the build
     # turns it.
@@ -272,6 +272,16 @@ def test_a_tilted_neck_is_drawn_tilted_onto_the_body() -> None:
         and p[2] == pytest.approx(z)
         for p in points(board)
     )
+
+
+def test_a_neck_standing_proud_is_drawn_raised() -> None:
+    flush = Prototype001Parameters()
+    proud = replace(flush, body_neck_pocket_depth=flush.heel_thickness - 3.0)
+    # The board 3 mm higher, the body where it was.
+    for index, rise in ((0, 0.0), (2, 3.0)):
+        top = max(z for _, _, z in points(parts_of(flush)[index]))
+        raised = max(z for _, _, z in points(parts_of(proud)[index]))
+        assert raised == pytest.approx(top + rise)
 
 
 def test_the_web_app_sends_the_parts_and_an_stl_holds_them() -> None:

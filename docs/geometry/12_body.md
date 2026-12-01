@@ -92,7 +92,9 @@ nut-origin frame:
   the last `body_neck_pocket_length` (79.5 mm) before the heel end, widened
   by `body_neck_pocket_clearance` (0.15 mm) per side, so it always matches
   the neck it receives (a round heel's end too, `neck_heel_end`: see
-  [Neck outline](03_neck_outline.md)); with a `neck_angle` its floor
+  [Neck outline](03_neck_outline.md)); it is `heel_thickness` deep, the
+  fretboard lying on the top, unless `body_neck_pocket_depth` sets it
+  shallower (see *Pocket depth* below); with a `neck_angle` its floor
   tilts (see *Neck angle* below); where the body's outline reaches further
   forward in the neck's way, the pocket starts `POCKET_MOUTH` (2 mm) ahead
   of it instead, so it always opens through the body's front;
@@ -1673,7 +1675,7 @@ tall for a flat neck on the flat top (2–2.5° is usual there; a carved Les
 Paul top takes 3–5°), and 0° otherwise; at most `MAX_NECK_ANGLE` (6°).
 
 The neck pocket's floor (`TracedCavity.floor_slope`, `depth_at`,
-`deepest`) stays `heel_thickness` deep at the heel end and sinks toward
+`deepest`) stays its depth (`neck_pocket_depth`) at the heel end and sinks toward
 the mouth, `body_neck_pocket_length × tan(angle)` deeper there (22.8 mm
 at 2°). The neck turns about that heel end of the floor
 (`neck_pivot`, `neck_to_body`), its nut end going down, so its heel lies
@@ -1692,4 +1694,20 @@ than the tool, at the very mouth, is left out). The FreeCAD script cuts
 the tilted floor exactly and turns every neck-side object (neck,
 fretboard, headstock, binding) about the pivot (`neck_tilt` in
 `Prototype001Geometry`).
+
+### Pocket depth
+
+`body_neck_pocket_depth` cuts the neck pocket shallower than the heel
+(`neck_pocket_depth`; empty, it is `heel_thickness`), for a neck made to
+stand proud of the top: a Fender's 5/8 in (15.9 mm) pocket under its
+own, deeper heel. The neck rests on the pocket floor, so it stands the
+difference proud of the top (`neck_lift`: 2.7 mm for the Stratocaster
+style's 18.6 mm heel), with everything on it: `neck_to_body` and
+`neck_tilt` raise it after any tilt, so the FreeCAD model, the 3D
+preview and the strings sit that much higher, and a heel-adjusted truss
+rod's access route in the body is that much shallower (none where the
+adjuster is above the top). The bridge stays where it was: raised
+straight up, the strings keep their scale and the 12th fret halfway. A
+pocket deeper than the heel is refused (the neck would sink below the
+top); a neck-through has no pocket and ignores it.
 

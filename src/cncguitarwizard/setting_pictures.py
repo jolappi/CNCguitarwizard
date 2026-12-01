@@ -196,7 +196,7 @@ SETTING_PICTURES: dict[str, SettingPicture] = {
     ),
     **_same(
         "plan",
-        "body_neck_pocket_length body_neck_pocket_clearance",
+        "body_neck_pocket_length body_neck_pocket_clearance body_neck_pocket_depth",
         r"^Neck pocket$",
     ),
     **_same(

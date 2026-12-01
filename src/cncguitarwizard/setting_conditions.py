@@ -112,7 +112,8 @@ APPLIES_WHEN: dict[str, tuple[Condition, ...]] = {
     # The neck's joint: a heel in a pocket, bolted or glued.
     **_when(
         "heel_thickness heel_mounting_length heel_root_length neck_heel_end "
-        "body_neck_pocket_length neck_angle body_heel_relief",
+        "body_neck_pocket_length body_neck_pocket_depth neck_angle "
+        "body_heel_relief",
         {"neck_joint": BOLTED_OR_SET},
     ),
     **_when("set_neck_glue_gap", {"neck_joint": ("set",)}),

@@ -222,6 +222,15 @@
 
 ### Added
 
+- A setting cuts the neck pocket to its own depth
+  (`Prototype001Parameters.body_neck_pocket_depth`): empty, as deep as
+  `heel_thickness`, as before; shallower, for a neck that stands proud
+  of the top — a Fender's 5/8 in (15.9 mm) pocket for one's own neck.
+  The neck rests on the pocket floor, raised by the difference
+  (`neck_lift`, in `neck_to_body` and `Prototype001Geometry.neck_tilt`),
+  in the FreeCAD model and the 3D preview with its strings; a
+  heel-adjusted truss rod's access route is that much shallower, and the
+  bridge stays put. A pocket deeper than the heel is refused.
 - A setting sets how far the index pins beyond a part's end sit from it
   (`MachiningParameters.index_pin_distance`, from the end to the
   dowel's centre): the body's tail pin, both of the neck's and the

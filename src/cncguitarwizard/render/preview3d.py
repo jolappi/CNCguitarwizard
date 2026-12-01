@@ -236,27 +236,29 @@ _Piece = tuple[list[float], list[int]]
 class _Tilt:
     """The neck tilted back onto the body, as the build tilts it: turned
     ``angle`` degrees about the line across at ``pivot_x``, ``pivot_z``,
-    its nut end going down (``Prototype001Geometry.neck_tilt``)."""
+    its nut end going down, then raised ``lift`` (a neck standing proud
+    of the top; ``Prototype001Geometry.neck_tilt``)."""
 
     angle: float
     pivot_x: float
     pivot_z: float
+    lift: float
 
     def __call__(self, x: float, y: float, z: float) -> Vector:
-        if self.angle == 0.0:
+        if self.angle == 0.0 and self.lift == 0.0:
             return (x, y, z)
         turn = math.radians(self.angle)
         dx, dz = x - self.pivot_x, z - self.pivot_z
         return (
             self.pivot_x + dx * math.cos(turn) - dz * math.sin(turn),
             y,
-            self.pivot_z + dx * math.sin(turn) + dz * math.cos(turn),
+            self.pivot_z + dx * math.sin(turn) + dz * math.cos(turn) + self.lift,
         )
 
     def piece(self, piece: _Piece) -> _Piece:
         """Return ``piece`` tilted."""
         positions, triangles = piece
-        if self.angle == 0.0:
+        if self.angle == 0.0 and self.lift == 0.0:
             return piece
         tilted: list[float] = []
         for index in range(0, len(positions), 3):
