@@ -83,6 +83,75 @@ def test_writer_visits_reference_points_before_starting_the_spindle() -> None:
     assert lines[start + 5] == "M3 S10000"
 
 
+def test_writer_dips_over_where_the_cuts_begin_and_end() -> None:
+    setup = replace(make_setup(), reference_points=((426.0, 0.0),))
+    machining = MachiningParameters(cut_ends_dip_height=2.0)
+    lines = GCodeWriter.for_parameters(machining).render(setup, machining)
+    rows = lines.splitlines()
+    start = rows.index("G0 X0.000 Y0.000")
+
+    # The square is cut from X 0 to X 10: the cutter dips to 2 mm over
+    # the stock at each end, then runs on to dowel 2.
+    assert rows[start + 1 : start + 10] == [
+        "(The cuts begin here)",
+        "G0 X0.000 Y0.000",
+        "G0 Z2.000",
+        "G0 Z5.000",
+        "(The cuts end here)",
+        "G0 X10.000 Y0.000",
+        "G0 Z2.000",
+        "G0 Z5.000",
+        "(Check dowel 2)",
+    ]
+
+
+def test_the_dips_follow_a_turned_blank_at_the_lift_feed() -> None:
+    # Dowel 2 at (300, 400): the line runs 3:4, and the square's far corner
+    # (10, 10) is the furthest along it, 14 mm from pin 1.
+    setup = replace(make_setup(), reference_points=((300.0, 400.0),))
+    writer = GCodeWriter(z_lift_rate=600.0, cut_ends_dip_height=2.0)
+    rows = writer.render(setup, MachiningParameters()).splitlines()
+    end = rows.index("(The cuts end here)")
+
+    # F600 is already in force from the program's first lift.
+    assert rows[end + 1 : end + 4] == [
+        "G0 X8.400 Y11.200",
+        "G1 Z2.000",
+        "G1 Z5.000",
+    ]
+
+
+def test_the_dips_run_toward_a_dowel_behind_pin_1() -> None:
+    # Toward dowel 2 at X -426 the square's cuts begin at X 10; the Y of
+    # the line is written 0, never -0.
+    setup = replace(make_setup(), reference_points=((-426.0, 0.0),))
+    lines = GCodeWriter(cut_ends_dip_height=2.0).render(setup, MachiningParameters())
+    rows = lines.splitlines()
+
+    assert rows[rows.index("(The cuts begin here)") + 1] == "G0 X10.000 Y0.000"
+    assert rows[rows.index("(The cuts end here)") + 1] == "G0 X0.000 Y0.000"
+    assert "-0.000" not in lines
+
+
+def test_no_dips_without_dowels_to_check_or_when_unset() -> None:
+    dips = GCodeWriter(cut_ends_dip_height=2.0).render(
+        make_setup(), MachiningParameters()
+    )
+    assert "The cuts begin here" not in dips
+    with_dowel = replace(make_setup(), reference_points=((426.0, 0.0),))
+    assert "The cuts begin here" not in GRBLWriter().render(
+        with_dowel, MachiningParameters()
+    )
+
+
+@pytest.mark.parametrize("height", [-1.0, 5.0, 6.0])
+def test_a_dip_must_stay_above_the_stock_and_below_the_safe_height(
+    height: float,
+) -> None:
+    with pytest.raises(ToolpathError, match="cut_ends_dip_height"):
+        MachiningParameters(safe_height=5.0, cut_ends_dip_height=height)
+
+
 def test_setup_lengths_and_time_estimate() -> None:
     setup = make_setup()
     parameters = MachiningParameters(rapid_rate=3000.0)

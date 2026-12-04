@@ -399,6 +399,7 @@ _BASIC_FIELDS: frozenset[str] = frozenset(
         "post_processor",
         "spindle_dwell",
         "z_lift_rate",
+        "cut_ends_dip_height",
         "air_feed_rate",
         "eco_mode",
         "corner_cleanup",

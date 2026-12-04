@@ -439,6 +439,7 @@ NO_PICTURE = frozenset(
         "post_processor",
         "spindle_dwell",
         "z_lift_rate",
+        "cut_ends_dip_height",
         "air_feed_rate",
         "eco_mode",
         "combine_programs",

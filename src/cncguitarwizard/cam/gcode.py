@@ -2,6 +2,7 @@
 
 from __future__ import annotations
 
+import math
 from dataclasses import dataclass
 
 from ..version import PROJECT_NAME, __version__
@@ -134,11 +135,16 @@ class GCodeWriter:
         z_lift_rate: The feed every Z move outside the cut is written at
             (a lift, a move back down to just above the work), as ``G1``;
             ``0`` for rapids (``G0``).
+        cut_ends_dip_height: The height above the stock top the cutter
+            dips to over where the cuts begin and end, on the run along the
+            dowels before the spindle starts (see ``_cut_ends``); ``0``
+            for no dips.
     """
 
     post_processor: PostProcessor = "grbl"
     spindle_dwell: float = 0.0
     z_lift_rate: float = 0.0
+    cut_ends_dip_height: float = 0.0
 
     @property
     def extension(self) -> str:
@@ -152,6 +158,7 @@ class GCodeWriter:
             parameters.post_processor,
             parameters.spindle_dwell,
             parameters.z_lift_rate,
+            parameters.cut_ends_dip_height,
         )
 
     def render(self, setup: Setup, parameters: MachiningParameters) -> str:
@@ -216,7 +223,8 @@ class GCodeWriter:
         decimals = 2 if kosy else 3
 
         def number(value: float) -> str:
-            return f"{value:.{decimals}f}"
+            # Adding 0.0 writes a negative zero (-0.0) as 0.
+            return f"{value + 0.0:.{decimals}f}"
 
         origin = f"G0 X{number(0.0)} Y{number(0.0)}"
         state = _WordState(
@@ -233,6 +241,15 @@ class GCodeWriter:
             else note("Start over the work zero - check it here"),
             origin,
         ]
+        if self.cut_ends_dip_height > 0.0:
+            labels = ("The cuts begin here", "The cuts end here")
+            for label, (x, y) in zip(labels, _cut_ends(setup), strict=False):
+                lines += [
+                    note(label),
+                    f"G0 X{number(x)} Y{number(y)}",
+                    state.lift(self.cut_ends_dip_height),
+                    state.lift(parameters.safe_height),
+                ]
         for index, (x, y) in enumerate(setup.reference_points, start=2):
             lines.append(note(f"Check dowel {index}"))
             lines.append(f"G0 X{number(x)} Y{number(y)}")
@@ -290,6 +307,37 @@ class GCodeWriter:
         if self.post_processor == "fanuc":
             return f"G4 X{seconds:.3f}"
         return f"G4 P{seconds:.3f}"
+
+
+def _cut_ends(setup: Setup) -> tuple[tuple[float, float], ...]:
+    """Return where the cuts begin and end on the line to the dowels.
+
+    The line runs from index pin 1 (the origin) through the furthest of
+    ``setup.reference_points``; every cutting move (a feed move below the
+    stock top) is projected onto it, and the two points returned are the
+    first and the last, so the cutter dips over them where the cut area
+    begins and ends along the blank. A setup with no dowels to
+    check, or no cut, has none.
+    """
+    far_x, far_y = max(
+        setup.reference_points,
+        key=lambda point: math.hypot(*point),
+        default=(0.0, 0.0),
+    )
+    length = math.hypot(far_x, far_y)
+    if length == 0.0:
+        return ()
+    along = [
+        (move.x * far_x + move.y * far_y) / length
+        for path in setup.toolpaths
+        for move in path.moves
+        if not move.rapid and move.z < 0.0
+    ]
+    if not along:
+        return ()
+    return tuple(
+        (t * far_x / length, t * far_y / length) for t in (min(along), max(along))
+    )
 
 
 KOSY_MAX_FEED = 1200.0

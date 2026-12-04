@@ -209,7 +209,12 @@ through it.
 Every program first rapids to `X0 Y0` at the safe height — parked over
 index pin 1 — then over dowel 2 and back, all before the spindle starts,
 so the work zero and the fixture can be checked by eye; it returns to pin 1
-after the last cut. Each `.nc` file starts with
+after the last cut. With `cut_ends_dip_height` set (mm above the stock top,
+below `safe_height`; 0, the default, for none) the cutter dips to that height and
+back up on the way, over where the cuts begin and end along the line to
+dowel 2 (every cutting move projected onto it), so the operator sees the
+cut area line up on the blank; a program with no dowel to check, such as
+a cover cut on a sheet, has no dips. Each `.nc` file starts with
 operator notes as comments, the first after the version always
 `REVIEW REQUIRED: simulate and air-cut this program, checking the work
 zero, tool, clamps and machine travel, before cutting stock`

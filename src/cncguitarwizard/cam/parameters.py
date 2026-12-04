@@ -159,6 +159,12 @@ class MachiningParameters:
             at the machine's top speed. A heavy spindle's Z motor that
             stalls lifting loses steps, and every later cut goes deeper.
             ``0`` (the default): rapids (``G0``), at the machine's speed.
+        cut_ends_dip_height: The height above the stock top, in mm, the
+            cutter dips to from the safe height and comes back up from,
+            over where the cuts begin and end, on the run from index pin 1
+            over the other dowels before the spindle starts: the operator
+            sees the cut area line up on the blank. Below ``safe_height``.
+            ``0`` (the default): no dips.
         air_feed_rate: The feed, in mm/min, where a program goes back
             through wood it has already cut away: a peck back down its
             hole, a link across a pocket's cleared floor, a pass over a
@@ -317,6 +323,7 @@ class MachiningParameters:
     post_processor: PostProcessor = "grbl"
     spindle_dwell: float = 0.0
     z_lift_rate: float = 0.0
+    cut_ends_dip_height: float = 0.0
     air_feed_rate: float = 0.0
     eco_mode: bool = False
     combine_programs: bool = False
@@ -399,6 +406,7 @@ class MachiningParameters:
             "index_pin_wall": self.index_pin_wall,
             "spindle_dwell": self.spindle_dwell,
             "z_lift_rate": self.z_lift_rate,
+            "cut_ends_dip_height": self.cut_ends_dip_height,
             "air_feed_rate": self.air_feed_rate,
             "neck_feed_rate": self.neck_feed_rate,
             "fretboard_feed_rate": self.fretboard_feed_rate,
@@ -416,6 +424,12 @@ class MachiningParameters:
         for name, value in non_negative.items():
             if not math.isfinite(value) or value < 0.0:
                 raise ToolpathError(f"{name} must be finite and non-negative.")
+        dip = self.cut_ends_dip_height
+        if dip >= self.safe_height:
+            raise ToolpathError(
+                f"cut_ends_dip_height ({dip:g} mm) must be below safe_height "
+                f"({self.safe_height:g} mm): the cutter dips to it from there."
+            )
         if self.post_processor not in POST_PROCESSOR_LABELS:
             raise ToolpathError(
                 "post_processor must be one of "

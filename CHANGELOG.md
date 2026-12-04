@@ -222,6 +222,14 @@
 
 ### Added
 
+- A setting marks where the cuts begin and end on every program's check
+  run (`MachiningParameters.cut_ends_dip_height`, mm above the stock
+  top, below `safe_height`): on the way from index pin 1 to dowel 2
+  before the spindle starts, the cutter dips to that height and back up
+  over the first and the last cut along that line, so the operator sees
+  the cut area line up on the blank. It follows a blank laid lengthways
+  or diagonally; a program with no dowel to check has no dips. 0, the
+  default, leaves the run as before.
 - A setting cuts the neck pocket to its own depth
   (`Prototype001Parameters.body_neck_pocket_depth`): empty, as deep as
   `heel_thickness`, as before; shallower, for a neck that stands proud
