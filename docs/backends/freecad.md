@@ -145,7 +145,12 @@ finished bores remain perpendicular to the 8-degree face. Each cutter extends
 
 Each hole also receives a 45-degree entry chamfer on the headstock face.
 `tuner_chamfer_depth` defaults to 0.2 mm, accepts other safe values, and can
-be set to zero to disable the chamfer.
+be set to zero to disable the chamfer. Its cone starts with the hole's cutter
+1 mm above the face, so it crosses the face rather than ending on it. On a
+headstock lofted with the neck, the holes and chamfers are cut before the
+face is: the face cut then trims them, and the browser's OpenCascade, which
+cuts a faced loft with a pointed volute into pieces at the holes, cuts them
+whole.
 
 For manufacturing output, `join_headstock_to_neck=True` fuses the angled
 headstock into the neck-back solid after tuner-hole cutting. The editable

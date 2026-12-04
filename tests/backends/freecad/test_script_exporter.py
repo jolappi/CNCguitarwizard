@@ -1421,6 +1421,22 @@ def test_a_round_headstock_end_is_lofted_closely_round() -> None:
         )
 
 
+def test_the_tuner_holes_are_cut_before_the_headstock_face() -> None:
+    # Regression: an angled headstock with a pointed volute, faced first,
+    # was cut into pieces by its tuner holes in the browser's OpenCascade
+    # ("tuner-hole cut produced an invalid shape"); FreeCAD's coped.
+    source = FreeCADScriptExporter().render_prototype001(
+        replace(Prototype001Parameters(), headstock_pointed_volute=True).build()
+    )
+
+    face = source.index("neck_shape.cut(headstock_face_cutter)")
+    assert source.index("neck_shape.cut(tuner_cutters)") < face
+    assert source.index("neck_shape.cut(tuner_chamfers)") < face
+    # A chamfer starts with its hole above the face, so the face cut trims
+    # it and no cone ends on the face.
+    assert "tuner_chamfer_depth + tuner_overcut,\n            cutter_start," in source
+
+
 def test_each_family_of_cuts_is_one_boolean_and_the_neck_drawn_once() -> None:
     source = FreeCADScriptExporter().render_prototype001(
         Prototype001Parameters().build()

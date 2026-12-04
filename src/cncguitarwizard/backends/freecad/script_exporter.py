@@ -1493,11 +1493,15 @@ class FreeCADScriptExporter:
             # _headstock_transition_sections) — skip building that unused
             # extrusion entirely, and cut tuner holes directly into
             # neck_shape rather than into a separate piece to fuse in.
+            # The holes and their chamfers go in before the face is cut
+            # (they reach above it, so it trims them): once faced, a loft
+            # with a pointed volute is one the browser's OpenCascade cuts
+            # into pieces there, though FreeCAD's cuts it either way.
             return (
                 f"{root_source}"
+                f"{tuner_source}"
                 f"{self._render_headstock_face_cut(headstock, neck_surface)}"
                 f"{self._render_headstock_tip_cut(headstock)}"
-                f"{tuner_source}"
                 f"{feature_source}"
                 f"{guide_source}"
             )
@@ -2516,11 +2520,13 @@ class FreeCADScriptExporter:
             "        tuner_axis,\n"
             "    ))\n"
             "    if tuner_chamfer_depth > 0.0:\n"
+            "        # At 45 degrees from the hole's start above the face, so\n"
+            "        # the cone crosses the face rather than ending on it.\n"
             "        tuner_chamfers.append(Part.makeCone(\n"
-            "            diameter / 2.0 + tuner_chamfer_depth,\n"
+            "            diameter / 2.0 + tuner_chamfer_depth + tuner_overcut,\n"
             "            diameter / 2.0,\n"
-            "            tuner_chamfer_depth,\n"
-            "            top_center,\n"
+            "            tuner_chamfer_depth + tuner_overcut,\n"
+            "            cutter_start,\n"
             "            tuner_axis,\n"
             "        ))\n"
             "if tuner_cutters:\n"

@@ -2041,6 +2041,14 @@
 
 ### Fixed
 
+- The STEP and other 3D files made in the browser no longer stop with
+  "tuner-hole cut produced an invalid shape" for an angled headstock with
+  a pointed volute: once its face was cut, the browser's OpenCascade cut
+  the neck into pieces at the tuner holes, where FreeCAD's did not. The
+  holes and their chamfers are now cut before the face, which trims them
+  (a chamfer's cone starts with its hole 1 mm above the face, so it
+  crosses the face rather than ending on it); the finished neck is the
+  same.
 - A truss rod adjusted at the headstock without a spoke wheel lies whole
   in its route (`TrussRodFit.outside` 0): its 6 mm head
   (`truss_rod_nut_length`) was counted outside the route, in the key's
