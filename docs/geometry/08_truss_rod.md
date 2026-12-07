@@ -185,8 +185,9 @@ notch.
 Both adjuster openings are on by default and can be left out:
 `truss_rod_sleeve_bore=False` drops the heel sleeve's bore (or slot) from
 the model and the G-code (the body's notch for the head stays), and
-`truss_rod_trough=False` leaves the headstock trough unrouted, and with it
-its cover.
+`truss_rod_trough=False` leaves the headstock trough unrouted (without a
+spoke wheel, the key's notch), and with it its cover; the web app then
+hides `truss_rod_key_hole_diameter`.
 
 The neck G-code runs each part of the route a tool radius (3 mm) on over
 its neighbour — the step over the channel's end, the pocket over the

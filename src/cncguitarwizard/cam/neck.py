@@ -427,6 +427,7 @@ def _adjuster_notes(geometry: Prototype001Geometry) -> tuple[str, ...]:
     if (
         truss.adjustment_side == "nut"
         and truss.access_diameter > 0.0
+        and truss.adjuster_boundary
         and truss.routed_from == "top"
     ):
         return (

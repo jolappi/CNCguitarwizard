@@ -253,10 +253,15 @@ APPLIES_WHEN: dict[str, tuple[Condition, ...]] = {
         },
     ),
     **_when(
-        "truss_rod_trough truss_rod_key_hole_diameter truss_rod_cover "
+        "truss_rod_trough truss_rod_cover "
         "truss_rod_cover_style truss_rod_cover_length truss_rod_cover_width "
         "truss_rod_cover_points truss_rod_cover_screws",
         {"truss_rod_adjustment": ("headstock",)},
+    ),
+    # The key's notch is the trough without a spoke wheel: off with it.
+    **_when(
+        "truss_rod_key_hole_diameter",
+        {"truss_rod_adjustment": ("headstock",), "truss_rod_trough": (True,)},
     ),
     # A bullet rod's nut: a vintage rod laid in from the back, adjusted at
     # the headstock.

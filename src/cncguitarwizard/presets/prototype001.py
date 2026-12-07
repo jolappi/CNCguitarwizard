@@ -1667,6 +1667,10 @@ class Prototype001Parameters:
     # (truss_rod_nut_length + 2 mm long: the open start of its hole, all a
     # router can cut), and behind a shelf nut the covered trough is cut.
     truss_rod_spoke_wheel: Literal["auto", "yes", "no"] = "auto"
+    # truss_rod_trough: rout that trough (or the key's notch) in the
+    # headstock face and cut its cover; off, leave it to be made by hand,
+    # or not at all.
+    truss_rod_trough: bool = True
     truss_rod_key_hole_diameter: float = 8.0
     # truss_rod_profile: "standard" is the rod above, its adjusting end
     # stepping down to an 11 mm pocket; adjusted at the headstock that end
@@ -1685,13 +1689,11 @@ class Prototype001Parameters:
     # with truss_rod_sleeve_routed (the default) Neck_top cuts it from the
     # top as a slot the bore's width down to its floor, which the
     # fretboard closes over (a router cannot drill along the neck),
-    # otherwise the neck's G-code notes it to be drilled by hand.
-    # truss_rod_trough: rout the adjuster's trough in the headstock face
-    # (and cut its cover). Turn either off to leave that part to be made
-    # by hand, or not at all.
+    # otherwise the neck's G-code notes it to be drilled by hand. Turn
+    # truss_rod_sleeve_bore off to leave it to be made by hand, or not at
+    # all.
     truss_rod_sleeve_bore: bool = True
     truss_rod_sleeve_routed: bool = True
-    truss_rod_trough: bool = True
     # Carbon fibre reinforcement (neck_carbon_rods): two bars glued into
     # channels in the neck's top, one each side of the truss rod, flush
     # under the fretboard, stiffening the neck against bending and twist.

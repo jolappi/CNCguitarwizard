@@ -159,13 +159,11 @@ def test_the_headstock_trough_and_its_cover_can_be_left_out() -> None:
 
     assert geometry.truss_rod_channel.adjuster_boundary == ()
     assert all(cover.name != "Truss rod cover" for cover in geometry.covers)
-    names = [
-        path.name
-        for path in plan_neck_machining(
-            geometry, NeckMachiningParameters()
-        ).top.toolpaths
-    ]
+    top = plan_neck_machining(geometry, NeckMachiningParameters()).top
+    names = [path.name for path in top.toolpaths]
     assert "Truss-rod access trough" not in names
+    # No notch is cut, so the notes say of none.
+    assert not any("notch behind the nut" in note for note in top.notes)
     assert "Truss-rod access trough" in [
         path.name
         for path in plan_neck_machining(

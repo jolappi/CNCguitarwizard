@@ -840,7 +840,8 @@ FIELD_HELP: dict[str, str] = {
     ),
     "truss_rod_key_hole_diameter": (
         "With no cover, behind a slotted (Fender style) nut: how wide the "
-        "notch is that your truss rod key goes through, in mm."
+        "notch is that your truss rod key goes through, in mm. Turn Truss "
+        "rod trough off for no notch."
     ),
     "truss_rod_low_profile_width": (
         "A low-profile truss rod's straight channel: its width, in mm (1/4 in)."
@@ -856,7 +857,8 @@ FIELD_HELP: dict[str, str] = {
     ),
     "truss_rod_trough": (
         "Routs the trough in the headstock face where you reach a headstock"
-        " adjuster, and cuts its cover."
+        " adjuster (without a spoke wheel, the notch for its key), and cuts"
+        " its cover. Off, none is cut."
     ),
     "neck_carbon_rods": (
         "Adds two carbon fibre bars, glued into channels either side of the"

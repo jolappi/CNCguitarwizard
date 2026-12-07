@@ -2041,6 +2041,12 @@
 
 ### Fixed
 
+- With `truss_rod_trough` off, `Neck_top`'s notes no longer say the truss
+  rod's key reaches its adjuster through a notch behind the nut, which is
+  not cut then. On the web app Truss rod trough now stands just before
+  Truss rod key hole diameter, which it hides while off, and both
+  settings' help says that turning the trough off leaves the key's notch
+  out.
 - The STEP and other 3D files made in the browser no longer stop with
   "tuner-hole cut produced an invalid shape" for an angled headstock with
   a pointed volute: once its face was cut, the browser's OpenCascade cut
