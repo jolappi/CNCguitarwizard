@@ -2043,6 +2043,17 @@
 
 ### Fixed
 
+- A one-piece neck with a slotted nut (`nut_style` "slot" or
+  "zero_fret", or a locking nut on its board) keeps its board's end:
+  `Neck_top`'s headstock face cutter ran its centre right up to the
+  nut's seat, so its radius (3 mm) milled the board's slope behind the
+  nut down to the glue face, leaving a 3 mm shelf and a wall the board's
+  height. On every neck the cutter now stops its radius short of the
+  seat, its edge cutting the face from the seat's end; where a leaning
+  seat ends sooner, a one-piece neck's board is sampled standing there
+  and holds it up. The face itself is cut as before; on a neck with a
+  fretboard of its own, the passes left out ran level over the seat,
+  cutting nothing, and showed in a simulator as a 3 mm shelf.
 - The quick 3D model shows a slotted nut (`nut_style` "slot", Fender
   style, or "zero_fret"): the fretboard runs on past the nut line over the
   seat, at full height over the nut's slot and its lip, then down to the

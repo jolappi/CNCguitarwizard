@@ -384,13 +384,6 @@ def _headstock_block(
     return HeadstockBlock(start, end, width, max(plank, _round_up(needed - plank)))
 
 
-def _face_depth_at(
-    face_depth: Callable[[float, float], float], point: Point2D
-) -> float:
-    """Return ``face_depth`` at a model-frame point."""
-    return face_depth(point.x, point.y)
-
-
 def _nut_filler_note(truss: TrussRodChannel, shelf: float) -> tuple[str, ...]:
     """Return the note to fill the route under the nut, if it runs there.
 
@@ -1032,10 +1025,26 @@ def plan_neck_machining(
     if not headstock.is_flat:
         face_x = (tip_x - radius, headstock.nut_reach - headstock.nut_seat_length)
         face_y = (min_y - radius, max_y + radius)
+        # The cutter reaches its radius past its centre: its centre stops
+        # that far short of the nut's seat, its edge cutting the face from
+        # the seat's end (nearer, it would only run level over the seat).
+        # A one-piece neck's board can run on over the seat (a slotted
+        # nut's lip and slope, a locking nut's shelf); where a leaning seat
+        # ends sooner, that board is sampled standing at the blank top (a
+        # grid cell on, so a square seat's face is cut exactly), holding
+        # the cutter up there.
+        locking = geometry.locking_nut
+        board_on_seat = board > 0.0 and locking is not None and locking.on_fretboard
+        cutter_x = top_frame.x_range((face_x[0], face_x[1] - flat.tool_radius))
+
+        def face_surface(model: Point2D) -> float:
+            seat_end = headstock.face_start_x(model.y) + parameters.grid_spacing_x
+            if board_on_seat and model.x > seat_end:
+                return 0.0
+            return face_depth(model.x, model.y)
+
         face_grid = build_offset_grid(
-            lambda xm, ym: _face_depth_at(
-                face_depth, top_frame.model_point(Point2D(xm, ym))
-            ),
+            lambda xm, ym: face_surface(top_frame.model_point(Point2D(xm, ym))),
             top_frame.x_range(face_x),
             top_frame.y_range(face_y),
             flat,
@@ -1047,7 +1056,7 @@ def plan_neck_machining(
                 "Headstock face roughing",
                 face_grid,
                 flat,
-                x_range=top_frame.x_range(face_x),
+                x_range=cutter_x,
                 y_range=top_frame.y_range(face_y),
                 step_over=flat.tool_diameter * parameters.roughing_step_over,
             )
@@ -1057,7 +1066,7 @@ def plan_neck_machining(
                 "Headstock face finishing",
                 face_grid,
                 flat,
-                x_range=top_frame.x_range(face_x),
+                x_range=cutter_x,
                 y_range=top_frame.y_range(face_y),
                 step_over=parameters.face_finish_step_over,
             )

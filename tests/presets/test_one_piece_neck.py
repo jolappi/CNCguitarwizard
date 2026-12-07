@@ -152,6 +152,25 @@ def test_the_top_comes_down_to_the_glue_face_round_the_board() -> None:
     )
 
 
+def test_the_headstock_face_leaves_the_board_over_the_nut_seat() -> None:
+    # The Telecaster's slotted nut: the board runs on over the seat (its
+    # lip, then its slope down to the glue face). The face's cutter stops
+    # its radius short of it, rather than milling that much of it down to
+    # the glue face.
+    plan = neck_plan()
+    seat_end = one_piece().headstock.face_start_x(0.0)
+    radius = plan.top.tool.tool_radius
+    cuts = [
+        move
+        for path in plan.top.toolpaths
+        if path.name.startswith("Headstock face")
+        for move in path.moves
+        if not move.rapid and move.z < 0.0
+    ]
+    reach = max(move.x + plan.origin_x for move in cuts) + radius
+    assert seat_end - 2.0 <= reach <= seat_end + 1e-6
+
+
 def test_the_model_fuses_the_board_into_the_neck() -> None:
     source = FreeCADScriptExporter().render_prototype001(
         one_piece(), step_path=Path("Prototype001.step")
