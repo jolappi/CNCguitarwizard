@@ -433,6 +433,7 @@ _BASIC_FIELDS: frozenset[str] = frozenset(
         "fret_slot_tool_diameter",
         "fret_slot_spindle_speed",
         "fret_slot_step_down",
+        "fret_slot_feed_rate",
         "inlay_tool_diameter",
         "inlay_spindle_speed",
         "inlay_step_down",

@@ -16,7 +16,7 @@ sample that grid.
 | 6 mm flat end mill | index pins, truss-rod channel, headstock face, tuner marks, neck roughing, both outlines | as the body |
 | 6 mm ball nose | neck back finish, fretboard radius | same feeds, `tool_tip="ball"` |
 | 1 mm end mill | inlay pockets, a slotted nut's slot, the inlay pieces | `inlay_spindle_speed` (30 000 rpm), F300, plunge F100, at most `inlay_step_down` (0.2 mm) per pass, so it does not snap — both set in the machining form |
-| 0.6 mm fret-slot cutter | fret slots | `fret_slot_spindle_speed` (30 000 rpm), F300, plunge F100, at most `fret_slot_step_down` (0.2 mm) per pass, so the thin cutter does not snap — both set in the machining form |
+| 0.6 mm fret-slot cutter | fret slots | `fret_slot_spindle_speed` (30 000 rpm), `fret_slot_feed_rate` (F300), plunge F100, at most `fret_slot_step_down` (0.2 mm) per pass, so the thin cutter does not snap — all three set in the machining form |
 | `nut_jig_tool_diameter` (0.6 mm) cutter | the nut-slot jig, slots and outline | the fret-slot cutter's speed, feeds and step-down |
 
 Every program states its tool in the header, and its file name too

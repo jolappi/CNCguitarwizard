@@ -222,6 +222,8 @@
 
 ### Added
 
+- `fret_slot_feed_rate` in the machining form: the fret-slot cutter's
+  feed along each slot (300 mm/min by default, as it was fixed before).
 - A setting marks where the cuts begin and end on every program's check
   run (`MachiningParameters.cut_ends_dip_height`, mm above the stock
   top, below `safe_height`): on the way from index pin 1 to dowel 2

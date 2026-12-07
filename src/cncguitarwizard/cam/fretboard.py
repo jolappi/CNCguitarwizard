@@ -62,7 +62,8 @@ def _ball_tool() -> MachiningParameters:
 
 def _slot_tool() -> MachiningParameters:
     # Fast and shallow: a 0.6 mm cutter snaps otherwise (the machining
-    # form's fret_slot_spindle_speed and fret_slot_step_down).
+    # form's fret_slot_spindle_speed, fret_slot_step_down and
+    # fret_slot_feed_rate).
     return MachiningParameters(
         tool_diameter=0.6,
         spindle_speed=30000.0,
@@ -157,7 +158,8 @@ class FretboardMachiningParameters:
         plunged at the fretboard's own rates (``fretboard_feed_rate``,
         ``fretboard_plunge_rate``) where it has them; the fret-slot
         cutter's (``fret_slot_tool_diameter``,
-        ``fret_slot_spindle_speed``, ``fret_slot_step_down``) and the
+        ``fret_slot_spindle_speed``, ``fret_slot_step_down``,
+        ``fret_slot_feed_rate``) and the
         inlay cutter's (``inlay_tool_diameter``, ``inlay_spindle_speed``,
         ``inlay_step_down``) sizes, speeds and step-downs, and eco mode for
         them all (``eco_mode``); the blank (``fretboard_blank_*``,
@@ -185,6 +187,7 @@ class FretboardMachiningParameters:
                 tool_diameter=machining.fret_slot_tool_diameter,
                 spindle_speed=machining.fret_slot_spindle_speed,
                 step_down=machining.fret_slot_step_down,
+                feed_rate=machining.fret_slot_feed_rate,
                 eco_mode=machining.eco_mode,
             ),
             inlay=replace(

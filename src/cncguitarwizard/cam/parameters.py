@@ -236,6 +236,8 @@ class MachiningParameters:
         fret_slot_step_down: The most the fret-slot cutter goes down per
             pass, in mm (0.2 by default, so it does not snap); the slot's
             depth is split into equal passes no deeper.
+        fret_slot_feed_rate: The fret-slot cutter's feed along each slot,
+            mm/min (300 by default, slow for so thin a cutter).
         inlay_spindle_speed: The 1 mm inlay cutter's spindle speed, rpm
             (30 000 by default), for the inlay pockets, a slotted nut's
             slot and the inlay pieces cut from sheet.
@@ -340,6 +342,7 @@ class MachiningParameters:
     fret_slot_spindle_speed: float = 30000.0
     fret_slot_tool_diameter: float = 0.6
     fret_slot_step_down: float = 0.2
+    fret_slot_feed_rate: float = 300.0
     inlay_spindle_speed: float = 30000.0
     inlay_tool_diameter: float = 1.0
     inlay_step_down: float = 0.2
@@ -378,6 +381,7 @@ class MachiningParameters:
             "relief_tool_diameter": self.relief_tool_diameter,
             "fret_slot_spindle_speed": self.fret_slot_spindle_speed,
             "fret_slot_step_down": self.fret_slot_step_down,
+            "fret_slot_feed_rate": self.fret_slot_feed_rate,
             "inlay_spindle_speed": self.inlay_spindle_speed,
             "inlay_step_down": self.inlay_step_down,
             "nut_jig_tool_diameter": self.nut_jig_tool_diameter,

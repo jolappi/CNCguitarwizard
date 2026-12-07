@@ -377,7 +377,8 @@ SETTING_PICTURES: dict[str, SettingPicture] = {
     ),
     **_same(
         "fretboard",
-        "fret_slot_spindle_speed fret_slot_step_down fret_slot_tool_diameter",
+        "fret_slot_spindle_speed fret_slot_step_down fret_slot_tool_diameter "
+        "fret_slot_feed_rate",
         _FRET_SLOTS,
     ),
     **_same(

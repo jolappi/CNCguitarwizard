@@ -167,7 +167,9 @@ def test_index_pin_distance_sets_both_fretboard_pins_from_its_ends(geometry) -> 
 
 def test_the_machining_form_sets_the_fret_slot_cutter(geometry) -> None:  # type: ignore[no-untyped-def]
     machining = MachiningParameters(
-        fret_slot_spindle_speed=24000.0, fret_slot_step_down=0.3
+        fret_slot_spindle_speed=24000.0,
+        fret_slot_step_down=0.3,
+        fret_slot_feed_rate=200.0,
     )
     plan = plan_fretboard_machining(
         geometry, FretboardMachiningParameters().with_form_settings(machining)
@@ -175,17 +177,22 @@ def test_the_machining_form_sets_the_fret_slot_cutter(geometry) -> None:  # type
     tool = plan.slots.tool
     assert tool is not None
     assert tool.spindle_speed == 24000.0 and tool.step_down == 0.3
+    assert tool.feed_rate == 200.0
     assert f"in {math.ceil(geometry.fret_slot_depth / 0.3 - 1e-9)} passes" in " ".join(
         plan.slots.notes
     )
     program = GCodeWriter.for_parameters(machining).render(plan.slots, machining)
     assert "M3 S24000" in program
-    # The defaults: 30 000 rpm, 0.2 mm a pass.
+    assert "F200" in program and "F300" not in program
+    # The defaults: 30 000 rpm, 0.2 mm a pass, 300 mm/min.
     default = MachiningParameters()
     assert default.fret_slot_spindle_speed == 30000.0
     assert default.fret_slot_step_down == 0.2
+    assert default.fret_slot_feed_rate == 300.0
     with pytest.raises(ToolpathError, match="fret_slot_step_down"):
         MachiningParameters(fret_slot_step_down=0.0)
+    with pytest.raises(ToolpathError, match="fret_slot_feed_rate"):
+        MachiningParameters(fret_slot_feed_rate=0.0)
     fields = {
         field["name"]: field
         for group in parameter_schema()["machining"]
@@ -194,6 +201,7 @@ def test_the_machining_form_sets_the_fret_slot_cutter(geometry) -> None:  # type
     for name in (
         "fret_slot_spindle_speed",
         "fret_slot_step_down",
+        "fret_slot_feed_rate",
         "inlay_spindle_speed",
         "inlay_step_down",
     ):
