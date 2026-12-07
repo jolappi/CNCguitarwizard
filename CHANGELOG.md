@@ -2043,6 +2043,13 @@
 
 ### Fixed
 
+- The quick 3D model shows a slotted nut (`nut_style` "slot", Fender
+  style, or "zero_fret"): the fretboard runs on past the nut line over the
+  seat, at full height over the nut's slot and its lip, then down to the
+  glue face over the taper, and the nut stands down in its slot (behind a
+  zero fret, set back). It drew the board ending at the nut line and the
+  nut on the glue face there for every style, so "slot" looked like the
+  shelf.
 - With `truss_rod_trough` off, `Neck_top`'s notes no longer say the truss
   rod's key reaches its adjuster through a notch behind the nut, which is
   not cut then. On the web app Truss rod trough now stands just before

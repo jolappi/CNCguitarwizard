@@ -41,7 +41,7 @@ from ..geometry.primitives import Point2D, Point3D, point_in_polygon
 if TYPE_CHECKING:
     from ..geometry.body import BodySolid
     from ..geometry.fretboard import FretboardSurface
-    from ..geometry.neck import HeadstockSolid
+    from ..geometry.neck import HeadstockSolid, LockingNut
     from ..geometry.primitives import Line2D
     from ..presets.prototype001 import Prototype001Geometry, Prototype001Parameters
 
@@ -154,7 +154,11 @@ def preview_parts(
         The parts, each a closed mesh.
     """
     tilt = _Tilt(*geometry.neck_tilt)
-    rows = geometry.fretboard_surface.mesh.rows
+    rows: Sequence[Sequence[Point3D]] = geometry.fretboard_surface.mesh.rows
+    nut = geometry.locking_nut
+    if nut is not None and not nut.is_locking:
+        # A slotted nut: the board runs on past the nut line to hold it.
+        rows = [*_board_past_the_nut(rows[0], nut), *rows]
     board = tilt.piece(_rows_piece([_down_to_glue(row) for row in rows]))
     body = _body_pieces(geometry.body, spacing)
     neck = tilt.piece(_rows_piece(neck_rows))
@@ -267,6 +271,22 @@ class _Tilt:
 
 
 # ---- the neck and the fretboard: closed rows ---------------------------------
+
+
+def _board_past_the_nut(row: Sequence[Point3D], nut: LockingNut) -> list[list[Point3D]]:
+    """Return the rows of a slotted nut's board behind the nut line.
+
+    ``row`` is the board's row on the nut line. The board runs on at full
+    height over the nut's slot (the nut fills it) and its lip, then slopes
+    down to the glue face over the taper (``LockingNut.slotted``).
+    """
+    spec = nut.spec
+    full = spec.set_back + spec.depth + spec.lip
+    rows = [[Point3D(p.x - full, p.y, p.z) for p in row]]
+    if spec.taper > 0.0:
+        end = full + spec.taper
+        rows.insert(0, [Point3D(p.x - end, p.y, 0.0) for p in row])
+    return rows
 
 
 def _down_to_glue(row: Sequence[Point3D]) -> list[Point3D]:
@@ -690,7 +710,7 @@ def _neck_details(
             for marker in geometry.inlay_layout.markers
             if len(marker.outline) >= 3
         ],
-        "Nut": [tilt.piece(_nut_piece(surface, parameters))],
+        "Nut": [tilt.piece(_nut_piece(surface, parameters, geometry.locking_nut))],
     }
 
 
@@ -727,22 +747,31 @@ def _fret_piece(surface: FretboardSurface, slot: Line2D, height: float) -> _Piec
     return _rows_piece(rows)
 
 
-def _nut_piece(surface: FretboardSurface, parameters: Prototype001Parameters) -> _Piece:
-    """Return the nut across the board's end, as high as the strings sit."""
+def _nut_piece(
+    surface: FretboardSurface,
+    parameters: Prototype001Parameters,
+    nut: LockingNut | None,
+) -> _Piece:
+    """Return the nut, as high as the strings sit: across the board's end
+    on the neck's shelf, or a slotted nut down in its slot in the board
+    (behind a zero fret, set back)."""
     reach = surface.half_width_at(0.0)
     lean = surface.skew.at(0.0)
     thickness = parameters.nut_thickness
+    front, bottom = 0.0, 0.0
+    if nut is not None and not nut.is_locking:
+        front, bottom = nut.front, nut.shelf_height
     rows = []
     for k in range(9):
         y = -reach + 2.0 * reach * k / 8
-        x = lean * y
+        x = lean * y + front
         top = _board_top(surface, y) + parameters.fret_height + _NUT_OVER_FRETS
         rows.append(
             [
-                Point3D(x - thickness, y, 0.0),
+                Point3D(x - thickness, y, bottom),
                 Point3D(x - thickness, y, top),
                 Point3D(x, y, top),
-                Point3D(x, y, 0.0),
+                Point3D(x, y, bottom),
             ]
         )
     return _rows_piece(rows)

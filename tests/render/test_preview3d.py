@@ -154,6 +154,28 @@ def test_each_detail_set_is_closed_meshes_turned_outward(  # type: ignore[no-unt
     assert all(closed_and_outward(part) for part in parts)
 
 
+@pytest.mark.parametrize("style", ["shelf", "slot", "zero_fret"])
+def test_the_nut_and_the_boards_end_follow_the_nut_style(style: str) -> None:
+    parameters = replace(Prototype001Parameters(), nut_style=style)
+    geometry = parameters.build(wired=False)
+    slotted = geometry.locking_nut
+    # On the shelf: the board ends at the nut line, the nut on the glue
+    # face. Slotted: the board runs on over the seat to the headstock face,
+    # the nut down in its slot (behind a zero fret, set back).
+    seat, front, bottom = (
+        (0.0, 0.0, 0.0)
+        if slotted is None
+        else (slotted.seat_length, slotted.front, slotted.shelf_height)
+    )
+    (board,) = (part for part in parts_of(parameters) if part.name == "Fretboard")
+    assert min(p[0] for p in points(board)) == pytest.approx(-seat)
+    *_, nut = detail_parts(geometry, parameters, "neck")
+    xs = [p[0] for p in points(nut)]
+    assert max(xs) == pytest.approx(front)
+    assert min(xs) == pytest.approx(front - parameters.nut_thickness)
+    assert min(p[2] for p in points(nut)) == pytest.approx(bottom)
+
+
 def test_the_details_sit_where_the_design_puts_them() -> None:
     geometry = STRAT.build(wired=False)
     surface = geometry.fretboard_surface
