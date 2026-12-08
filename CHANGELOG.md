@@ -2043,6 +2043,13 @@
 
 ### Fixed
 
+- `tab_length` is the tab left on the part: an outline's cutter now lifts
+  over the tab's length plus its own diameter. It lifted over the tab's
+  length along its centre's path, while its edge reaches its radius past
+  that either side, so the tab came out a cutter's diameter shorter than
+  set (2 mm of the default 8 mm under the 6 mm end mill) and was cut
+  away under a cutter wider than it (a 10 mm tab under a 12.7 mm one).
+  Designs keep their setting and get tabs that long.
 - A one-piece neck with a slotted nut (`nut_style` "slot" or
   "zero_fret", or a locking nut on its board) keeps its board's end:
   `Neck_top`'s headstock face cutter ran its centre right up to the

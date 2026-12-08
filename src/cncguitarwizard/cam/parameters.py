@@ -95,7 +95,8 @@ class MachiningParameters:
         through_overshoot: Extra depth below a through feature so the
             cutter clears the far face.
         tab_count: Holding tabs left on the final profile passes.
-        tab_length: Length of each tab along the profile.
+        tab_length: Length of each tab left on the part, along its edge
+            (the cutter lifts over that plus its own diameter).
         tab_height: Height of each tab above the profile floor.
         index_pin_diameter: Diameter of the two-sided-machining dowels,
             or ``None`` (the default) for 6 mm, or the tool's own

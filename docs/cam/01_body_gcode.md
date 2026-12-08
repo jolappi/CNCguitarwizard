@@ -23,7 +23,7 @@ the Prototype001 manufacturing specification (TwoTrees H40, GRBL):
 | `air_feed_rate` | 0: off | The feed through wood a program has already cut away, every program's (*Air feed*, below) |
 | `spindle_speed` | 10 000 rpm | Emitted with `M3` |
 | `safe_height` | 5 mm | Rapid traverse height above the stock top |
-| `tab_count` / `tab_length` / `tab_height` | 6 / 8 mm / 4 mm | Holding tabs on the final profile passes |
+| `tab_count` / `tab_length` / `tab_height` | 6 / 8 mm / 4 mm | Holding tabs on the final profile passes; `tab_length` is the tab left on the part, the cutter lifting over it plus its own diameter |
 | `index_pin_diameter` / `index_pin_positions` | automatic, automatic | Dowels for the flip. The holes are drilled with the main tool, so a dowel is never narrower than it: `None` (empty in the form) is 6 mm, or the tool's diameter where it is wider (an 8 mm end mill takes 8 mm dowels, a 1/4 in one 1/4 in dowels); dowels given narrower than the tool are refused. `None` positions place them in the blank's waste on the centerline |
 | `index_pin_wall` / `stock_margin` / `stock_edge_margin` | 3 / 15 / 8 mm | Wood between a dowel and the nearest cut; waste around the outline; dowel distance from the blank edge |
 | `index_pin_distance` | automatic | How far a dowel beyond the part's end sits from it, from the end to the dowel's centre, the blank lengthened where it must be to hold it; every part's, the neck's and fretboard's too. A dowel within the part's length (the body's horn gap, a tail notch) stays where it is. Too close to the cuts (12 mm from a body with the defaults) is refused. Empty places it in the middle of the waste there |

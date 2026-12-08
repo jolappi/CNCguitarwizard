@@ -235,7 +235,8 @@ def profile(
     The tool centre follows the outward tool-radius offset
     counter-clockwise, so the part stays on the tool's left. With
     ``with_tabs`` the passes within ``tab_height`` of the floor lift
-    over ``tab_count`` evenly spaced bridges of ``tab_length``.
+    over ``tab_count`` evenly spaced bridges, each ``tab_length`` long on
+    the part.
     """
     contour = oriented(
         offset_polygon(polygon, parameters.tool_radius, inward=False),
@@ -564,9 +565,15 @@ def _tab_spans(
     contour: Sequence[Point2D],
     parameters: MachiningParameters,
 ) -> list[tuple[float, float]]:
-    """Return ``(start, end)`` arc-length spans of each holding tab."""
+    """Return ``(start, end)`` arc-length spans of each holding tab.
+
+    The spans are along the tool centre's path, and the cutter's edge
+    reaches its radius past its centre either side: it lifts over the
+    tab's length plus its own diameter, so the tab left on the part is
+    ``tab_length`` long whatever the cutter.
+    """
     perimeter = _perimeter(contour)
-    half = parameters.tab_length / 2.0
+    half = (parameters.tab_length + parameters.tool_diameter) / 2.0
     spans = []
     for index in range(parameters.tab_count):
         centre = perimeter * (index + 0.5) / parameters.tab_count

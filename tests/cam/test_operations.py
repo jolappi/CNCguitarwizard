@@ -196,6 +196,31 @@ def test_profile_lifts_over_tabs_on_the_final_passes() -> None:
     )
 
 
+def test_a_tab_is_as_long_on_the_part_as_set_whatever_the_cutter() -> None:
+    # The cutter's edge reaches its radius past its centre either side, so
+    # it lifts over the tab plus its own diameter: a 10 mm tab under a
+    # 12.7 mm cutter stays 10 mm long rather than being cut away.
+    parameters = MachiningParameters(
+        tool_diameter=12.7, tab_count=4, tab_height=4.0, tab_length=10.0
+    )
+    path = profile("Outline", rectangle(200.0, 120.0), 12.0, parameters, with_tabs=True)
+    cut_moves = cuts(path.moves)
+    first_floor = next(index for index, move in enumerate(cut_moves) if move.z == -12.0)
+    final = cut_moves[first_floor:]
+    # How far the cutter runs at the tab top over each tab.
+    lifted: list[float] = []
+    over = False
+    for previous, move in zip(final, final[1:], strict=False):
+        across = previous.z == move.z == -8.0
+        if across and not over:
+            lifted.append(0.0)
+        if across:
+            lifted[-1] += math.hypot(move.x - previous.x, move.y - previous.y)
+        over = across
+
+    assert lifted == pytest.approx([10.0 + 12.7] * 4)
+
+
 def test_profile_without_tabs_stays_at_full_depth() -> None:
     path = profile("Outline", rectangle(50.0, 30.0), 6.0, MachiningParameters())
 
