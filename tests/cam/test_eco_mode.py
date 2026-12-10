@@ -183,7 +183,9 @@ def test_a_program_in_eco_mode_says_so() -> None:
     path = pocket("U", U_SHAPE, 3.0, ECO)
     setup = Setup("Eco", "An eco pocket", (path,))
 
-    assert f"({ECO_MODE_NOTE})" in GRBLWriter().render(setup, ECO).splitlines()
+    program = GRBLWriter().render(setup, ECO).splitlines()
+    # The note is wrapped over comment lines.
+    assert ECO_MODE_NOTE in " ".join(line.strip("()") for line in program)
     assert ECO_MODE_NOTE not in GRBLWriter().render(setup, PLAIN)
 
 

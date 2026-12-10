@@ -196,9 +196,10 @@ def test_setups_render_with_their_own_tool_lines(plan) -> None:  # type: ignore[
     finish = writer.render(plan.back_finish, MachiningParameters())
     rough = writer.render(plan.back_rough, MachiningParameters())
 
-    # The tool line follows the version, the review note and the setup.
-    assert "ball nose" in finish.splitlines()[3]
-    assert "end mill" in rough.splitlines()[3]
+    # The tool line follows the version, the review note (two lines) and
+    # the setup.
+    assert "ball nose" in finish.splitlines()[4]
+    assert "end mill" in rough.splitlines()[4]
     assert finish.rstrip().endswith("M2")
 
 

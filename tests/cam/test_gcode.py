@@ -15,7 +15,7 @@ from cncguitarwizard.cam import (
     program_stem,
 )
 from cncguitarwizard.cam.exceptions import ToolpathError
-from cncguitarwizard.cam.gcode import REVIEW_REQUIRED_NOTE
+from cncguitarwizard.cam.gcode import COMMENT_WIDTH, REVIEW_REQUIRED_NOTE
 from cncguitarwizard.cam.toolpath import Move, PathBuilder
 
 
@@ -36,8 +36,9 @@ def test_writer_emits_a_grbl_program_with_header_and_footer() -> None:
     source = GRBLWriter().render(make_setup(), MachiningParameters())
     lines = source.splitlines()
 
-    assert lines[1] == f"({REVIEW_REQUIRED_NOTE})"
-    assert lines[2] == "(Setup: Test setup [square])"
+    # The review note is long: it is wrapped over two comment lines.
+    assert " ".join(line[1:-1] for line in lines[1:3]) == REVIEW_REQUIRED_NOTE
+    assert lines[3] == "(Setup: Test setup [square])"
     assert "(Note one)" in lines
     assert "G21" in lines and "G90" in lines and "G17" in lines
     assert "M3 S10000" in lines
@@ -322,9 +323,9 @@ def test_a_z_lift_speed_feeds_every_move_straight_up_or_down() -> None:
     lines = writer.render(make_two_pocket_setup(), parameters).splitlines()
     body = lines[lines.index("(-- Two --)") + 1 : lines.index("M5")]
 
-    assert lines[3] == (
-        "(Tool: 6.000 mm end mill, S10000, F1000, plunge F300, "
-        "step-down 3.000 mm, Z lifts F600)"
+    assert " ".join(line[1:-1] for line in lines[4:6]) == (
+        "Tool: 6.000 mm end mill, S10000, F1000, plunge F300, "
+        "step-down 3.000 mm, Z lifts F600"
     )
     # The program's first move up to the safe height is fed too.
     assert lines[lines.index("G0 X0.000 Y0.000") - 2] == "G1 Z5.000 F600"
@@ -499,6 +500,24 @@ def test_a_program_is_named_for_its_tool() -> None:
     # A setup's own tool before the parameters'.
     own = replace(setup, tool=replace(flat, tool_diameter=0.6))
     assert program_stem(own, flat) == "Test_0.6mm_flathead"
+
+
+@pytest.mark.parametrize("dialect", list(POST_PROCESSOR_LABELS))
+def test_a_long_note_is_wrapped_to_fit_grbls_receive_buffer(dialect: str) -> None:
+    # A sender that counts characters (OpenBuilds CONTROL) never sends a
+    # line longer than GRBL's 128-byte buffer: the program stalls there.
+    note = " ".join(["A long note, wrapped over comment lines"] * 6)
+    setup = replace(make_setup(), notes=(note,))
+    parameters = MachiningParameters(post_processor=dialect)  # type: ignore[arg-type]
+
+    lines = GCodeWriter.for_parameters(parameters).render(setup, parameters)
+
+    assert max(len(line) for line in lines.splitlines()) <= COMMENT_WIDTH
+
+    def words(text: str) -> str:
+        return re.sub(r"[\s();]", "", text).upper()
+
+    assert words(note) in words(lines)
 
 
 @pytest.mark.parametrize("dialect", list(POST_PROCESSOR_LABELS))

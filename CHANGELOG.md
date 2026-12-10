@@ -2043,6 +2043,12 @@
 
 ### Fixed
 
+- A program's comments are wrapped over lines of at most 80 characters
+  (`cam.gcode.COMMENT_WIDTH`). A sender that counts characters, such as
+  OpenBuilds CONTROL, only sends a line that fits GRBL's 128-byte receive
+  buffer, and it strips `;` comments but sends `( )` ones on: it stalled
+  on the REVIEW REQUIRED note, the first line past that, so a program
+  never got beyond its first line.
 - `tab_length` is the tab left on the part: an outline's cutter now lifts
   over the tab's length plus its own diameter. It lifted over the tab's
   length along its centre's path, while its edge reaches its radius past

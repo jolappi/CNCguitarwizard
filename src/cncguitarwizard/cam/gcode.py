@@ -3,6 +3,7 @@
 from __future__ import annotations
 
 import math
+import textwrap
 from dataclasses import dataclass
 
 from ..version import PROJECT_NAME, __version__
@@ -13,8 +14,15 @@ REVIEW_REQUIRED_NOTE = (
     "REVIEW REQUIRED: simulate and air-cut this program, checking the "
     "work zero, tool, clamps and machine travel, before cutting stock"
 )
-"""Every program's second header line: generated G-code is never ready to
+"""Every program's note after the version: generated G-code is never ready to
 cut on its own word; the operator checks it and starts the machine."""
+
+COMMENT_WIDTH = 80
+"""The longest comment line, in characters. A sender that counts
+characters (OpenBuilds CONTROL, for one) only sends a line that fits
+GRBL's 128-byte receive buffer, and stalls on a longer one; comments that
+it does not strip go to the controller too, so a long note is wrapped
+over lines this short."""
 
 ECO_MODE_NOTE = (
     "Eco mode: rapids come down to 1 mm over the floor the last pass cut, "
@@ -291,11 +299,20 @@ class GCodeWriter:
         return "\n".join(lines)
 
     def _comment(self, text: str) -> str:
-        """Return ``text`` as a comment line in this dialect."""
-        if self.post_processor in ("marlin", "kosy"):
-            return f"; {text}"
-        cleaned = _comment(text)
-        return f"({cleaned.upper() if self.post_processor == 'fanuc' else cleaned})"
+        """Return ``text`` as comment lines in this dialect.
+
+        A long note is wrapped over lines of at most ``COMMENT_WIDTH``
+        characters, joined by newlines.
+        """
+        semicolon = self.post_processor in ("marlin", "kosy")
+        if not semicolon:
+            text = _comment(text)
+        if self.post_processor == "fanuc":
+            text = text.upper()
+        pieces = textwrap.wrap(text, COMMENT_WIDTH - 2)
+        return "\n".join(
+            f"; {piece}" if semicolon else f"({piece})" for piece in pieces
+        )
 
     def _dwell(self) -> str:
         """Return the spindle spin-up dwell in this dialect's units."""
