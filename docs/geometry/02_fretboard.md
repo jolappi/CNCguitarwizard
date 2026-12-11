@@ -98,6 +98,14 @@ one of `INLAY_STYLES`:
 | `bullet_hole` | Bullet holes: lightning cracks round a hole of wood, turned on at every fret — see below |
 | `yin_yang` | Yin and yang: the light half and a light dot inlaid, the board's wood the dark half, a ring round it where there is room — see below |
 | `x_mark` | X marks the spot: two strokes crossing corner to corner, one piece |
+| `lightning` | Thor's lightning: a zigzag bolt — see Viking symbols below |
+| `mjolnir` | Mjölnir, Thor's hammer as the builder sketched it, its head toward the bass edge: the head rising to a round crown in the middle, its underside curving up into the handle, a knob at the handle's end |
+| `valknut` | The valknut, Odin's knot: three triangles woven together |
+| `yggdrasil` | Yggdrasil, the world tree: a crown of forking branches, its roots spread below |
+| `jormungandr` | Jörmungandr, the world serpent, in a ring biting its tail |
+| `viking_ship` | A longship under sail, its prow and stern curling over, shields along its side |
+| `viking_axe` | A bearded axe |
+| `horn_triskelion` | Odin's three drinking horns, their mouths out, woven together |
 | `custom` | Your own shape (`inlay_points`), drawn once and fitted to every fret space — see below |
 
 `barbed_wire_2` spans `BARBED_WIRE_2_SPAN` (80 %) of the board's width at
@@ -113,7 +121,8 @@ knot whole. The inlay editor starts from a coarser copy of it (43
 corners, `BARBED_WIRE_2_EDITOR_OUTLINE`).
 
 The symbol styles (`SYMBOL_STYLES`: `runes`, `cross`,
-`iron_cross`, `ankh`, `bullet_hole`, `yin_yang`, `x_mark`) set one symbol in every marker fret's space, 12 and 24
+`iron_cross`, `ankh`, `bullet_hole`, `yin_yang`, `x_mark` and the Viking
+symbols) set one symbol in every marker fret's space, 12 and 24
 too, as large as it fits: at most `SYMBOL_SPAN` (60 %) of the board's
 width across it and `CUSTOM_CLEARANCE` (1 mm) from the frets either side.
 Its thinnest part (a rune's stroke, a cross's arm or waist, an ankh's
@@ -124,6 +133,8 @@ are rounded 1 mm as the blocks' are. The round symbols (`ROUND_SYMBOLS`:
 their detail is drawn for the size they are cut at: no part under
 `SYMBOL_THINNEST`, 5 % to spare (`ROUND_SYMBOL_MARGIN`) for their
 outlines' straight chords, so a small one is plainer than a large one.
+The Viking symbols are drawn for their size too (`SIZED_SYMBOLS`, see
+below).
 
 A `bullet_hole` (`geometry.fretboard.bullet_hole`) is a round hole of
 wood left standing in the middle, a shattered ring round it and nine
@@ -176,6 +187,40 @@ half its size or 1.1 mm across is refused. With slanted or fanned frets a symbol
 angle, as barbed wire does. The inlay editor starts from the first
 marker's symbol shrunk whole inside the limits a drawn shape keeps (its
 shape kept).
+
+### Viking symbols
+
+The eight Viking symbols (`geometry.fretboard.viking`, `VIKING_SYMBOLS`)
+are pictures drawn from simple parts (`geometry.fretboard.drawn_symbol`):
+strokes of a round pen, filled polygons and, for the valknut, triangles
+drawn as bands with sharp corners, traced into the inlay's pieces as a
+rune's strokes are, with round dots of the board's wood left standing
+in them (`WoodDot`: the serpent's eye, the ship's four shields).
+Each stands upright as a rune does, its top toward the bass edge, as
+large as its fret space allows: the box its thickest drawing fills,
+a tracing cell to spare all round (`viking_box`), at most `SYMBOL_SPAN`
+of the board's width across and `CUSTOM_CLEARANCE` from the frets.
+
+Each is drawn for the size it is cut at: no stroke thinner than
+`SYMBOL_THINNEST` with `ROUND_SYMBOL_MARGIN` to spare (drawn the
+tracing's tolerance thicker, which its traced outline may take off), a
+piece narrower than that left out, and wood left standing in it — a dot,
+or wood the strokes close in (the serpent's ring) —
+only where it and the inlay round it are as wide, measured on the traced
+outlines as the layout measures them: where two strokes only just touch,
+the wood they close in is filled. The least width is rounded up to a step of 0.02 of the picture
+(`VIKING_STEP`), so a few drawings serve every marker, up to
+`VIKING_LEAST` (0.2): a fret space that would need more is refused.
+
+The valknut follows the Stora Hammars stone's: three like triangles a
+third of a turn apart round the middle, each band passing under the one
+before it, a gap of wood either side of the one on top (`gap` of the
+`DrawnSymbol`, never under the least width); Odin's horns are woven the
+same way, their mouths out and their tips curled in to the middle. Woven,
+each is six pieces. On a smaller marker the gaps would cut the bands away,
+so the layers are merged into one piece: the valknut woven where the
+least width is 0.06 or less (the 3rd and 5th frets of a 24 in scale),
+the horns where it is 0.1 or less (up to the 19th).
 
 ### Runes
 

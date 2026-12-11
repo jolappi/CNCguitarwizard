@@ -1075,8 +1075,13 @@ class Prototype001Parameters:
     # cross, one piece with the wood inside its loop left standing;
     # "bullet_hole", a bullet hole, lightning cracks round a hole of wood,
     # turned on at every marker; "yin_yang", yin and yang, the board's
-    # wood the dark half, a ring round it where there is room; or
-    # "x_mark", a treasure map's X.
+    # wood the dark half, a ring round it where there is room; "x_mark", a
+    # treasure map's X; or a Viking symbol (geometry.fretboard.viking),
+    # upright with its top toward the bass edge and drawn plainer where
+    # small: "lightning", "mjolnir" (Thor's hammer), "valknut" (Odin's
+    # knot), "yggdrasil" (the world tree), "jormungandr" (the world
+    # serpent), "viking_ship", "viking_axe" or "horn_triskelion" (Odin's
+    # three horns).
     inlay_depth: float = 2.0
     inlay_single_marker_frets: tuple[int, ...] = (3, 5, 7, 9, 15, 17, 19, 21)
     inlay_double_marker_frets: tuple[int, ...] = (12, 24)

@@ -222,6 +222,16 @@
 
 ### Added
 
+- Eight Viking fret markers (`inlay_style`): `lightning`, Thor's
+  lightning; `mjolnir`, Thor's hammer; `valknut`,
+  Odin's knot, three triangles woven together; `yggdrasil`, the world
+  tree; `jormungandr`, the world serpent biting its tail; `viking_ship`,
+  a longship under sail; `viking_axe`, a bearded axe; and
+  `horn_triskelion`, Odin's three drinking horns woven together. Each is
+  drawn for the size it is cut at (`geometry.fretboard.drawn_symbol`):
+  no stroke under the 1.1 mm the inlay cutter needs, so the last frets'
+  are plainer (no wood left in them, the valknut and the horns in one
+  piece).
 - Three symbol fret markers (`inlay_style`): `bullet_hole`, a bullet
   hole with lightning cracks round a hole of wood left standing (three
   straight cracks, four zigzagging, two of those forking), turned on at

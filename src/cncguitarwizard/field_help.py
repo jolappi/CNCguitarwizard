@@ -248,7 +248,9 @@ FIELD_HELP: dict[str, str] = {
         "trapezoids, Jackson sharktooth, "
         "parallelograms, diamonds, split blocks, a symbol at every marker "
         "(runes, crosses, iron crosses, ankhs, bullet holes, yin and yang, "
-        "or an X), or your own drawn shape "
+        "an X, or a Viking symbol: Thor's lightning or hammer, the valknut, "
+        "Yggdrasil, Jörmungandr, a longship, an axe or Odin's horns), or "
+        "your own drawn shape "
         "(custom, drawn in the Inlay design window). All but dots are also "
         "cut from sheet to fit (Fretboard_inlay_pieces)."
     ),

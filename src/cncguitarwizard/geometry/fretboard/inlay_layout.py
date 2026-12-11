@@ -22,9 +22,13 @@ pattée, ``ankh``, the Egyptian ankh traced from a photograph
 left standing (``InlayMarker.holes``); ``bullet_hole``, a bullet hole
 with lightning cracks round a hole of wood (``bullet_hole``), turned on
 at every marker; ``yin_yang``, yin and yang, the board's wood the dark
-half (``yin_yang``); and ``x_mark``, a treasure map's X (``x_mark``).
-The round ones (``ROUND_SYMBOLS``) are drawn for their size: no part
-thinner than the inlay cutter needs, so a small one is plainer.
+half (``yin_yang``); ``x_mark``, a treasure map's X (``x_mark``); and
+eight Viking symbols (``viking.VIKING_SYMBOLS``): Thor's lightning and
+hammer, Odin's knot, the world tree, the world serpent, a longship, an
+axe and Odin's three horns, upright with their top toward the bass edge.
+The round ones (``ROUND_SYMBOLS``) and the Viking ones are drawn for
+their size (``SIZED_SYMBOLS``): no part thinner than the inlay cutter
+needs, so a small one is plainer.
 """
 
 from __future__ import annotations
@@ -61,6 +65,7 @@ from .runes import (
 )
 from .skew import FretSkew
 from .surface import FretboardSurface
+from .viking import VIKING_LEAST, VIKING_SYMBOLS, viking_box, viking_symbol
 from .x_mark import X_MARK_STROKE, x_mark
 from .yin_yang import YIN_YANG_LEAST, yin_yang
 
@@ -81,6 +86,14 @@ InlayStyle = Literal[
     "bullet_hole",
     "yin_yang",
     "x_mark",
+    "lightning",
+    "mjolnir",
+    "valknut",
+    "yggdrasil",
+    "jormungandr",
+    "viking_ship",
+    "viking_axe",
+    "horn_triskelion",
     "custom",
 ]
 
@@ -101,12 +114,29 @@ INLAY_STYLES: tuple[str, ...] = (
     "bullet_hole",
     "yin_yang",
     "x_mark",
+    "lightning",
+    "mjolnir",
+    "valknut",
+    "yggdrasil",
+    "jormungandr",
+    "viking_ship",
+    "viking_axe",
+    "horn_triskelion",
     "custom",
 )
 """Every inlay style, in the order the form offers them."""
 
 SYMBOL_STYLES: frozenset[str] = frozenset(
-    {"runes", "cross", "iron_cross", "ankh", "bullet_hole", "yin_yang", "x_mark"}
+    {
+        "runes",
+        "cross",
+        "iron_cross",
+        "ankh",
+        "bullet_hole",
+        "yin_yang",
+        "x_mark",
+        *VIKING_SYMBOLS,
+    }
 )
 """Styles that set one symbol in every marker's fret space, as large as it
 fits, turning with slanted frets as barbed wire does."""
@@ -114,6 +144,10 @@ fits, turning with slanted frets as barbed wire does."""
 ROUND_SYMBOLS: frozenset[str] = frozenset({"bullet_hole", "yin_yang"})
 """Symbols one unit across whichever way they turn, their detail drawn for
 the size they are cut at: no part thinner than ``SYMBOL_THINNEST``."""
+
+SIZED_SYMBOLS: frozenset[str] = ROUND_SYMBOLS | frozenset(VIKING_SYMBOLS)
+"""Symbols drawn for the size they are cut at, the round ones and the
+Viking ones: no part thinner than ``SYMBOL_THINNEST``."""
 
 ROUND_SYMBOL_MARGIN = 1.05
 """How much thicker than ``SYMBOL_THINNEST`` a round symbol's least part
@@ -431,14 +465,17 @@ class InlayLayout:
         a Latin cross, upright as a rune is, its head toward the bass edge;
         an iron cross; an ankh, upright as the cross; a bullet hole, turned
         ``BULLET_HOLE_TURN`` on for each marker; a yin and yang's light half
-        and light dot, the dark half's head toward the bass edge; an X. The
-        wood each leaves standing inside it: ``symbol_holes``.
+        and light dot, the dark half's head toward the bass edge; an X; a
+        Viking symbol, upright as a rune is, about the middle of its box
+        (``viking.viking_box``), in its picture's unit. The wood each
+        leaves standing inside it: ``symbol_holes``.
 
-        ``size`` is the width a round symbol (``ROUND_SYMBOLS``) is cut
-        at, in mm, its detail drawn for it; ``None`` for as designed.
+        ``size`` is how many mm a symbol drawn for its size
+        (``SIZED_SYMBOLS``) has to its unit where it is cut, its detail
+        drawn for it; ``None`` for as designed.
         """
-        if self.style in ROUND_SYMBOLS:
-            return tuple(outline for outline, _ in self._round_symbol(index, size))
+        if self.style in SIZED_SYMBOLS:
+            return tuple(outline for outline, _ in self._sized_symbol(index, size))
         if self.style == "x_mark":
             return (x_mark(),)
         if self.style == "cross":
@@ -495,21 +532,23 @@ class InlayLayout:
         each of its shapes: an ankh's hole, upright as the ankh; a bullet
         hole's own; a yin and yang's dark half with its dot (the ring round
         it holding it in), or the dot alone where there is no ring, and
-        none in the light dot; none in the other symbols.
+        none in the light dot; a Viking symbol's, as large as it is drawn;
+        none in the other symbols.
         """
         if self.style == "ankh":
             return ((self._upright(ANKH_HOLE),),)
-        if self.style in ROUND_SYMBOLS:
-            return tuple(holes for _, holes in self._round_symbol(index, size))
+        if self.style in SIZED_SYMBOLS:
+            return tuple(holes for _, holes in self._sized_symbol(index, size))
         return tuple(() for _ in self.symbol_shapes(index))
 
-    def _round_symbol(
+    def _sized_symbol(
         self, index: int, size: float | None
     ) -> tuple[tuple[tuple[Point2D, ...], tuple[tuple[Point2D, ...], ...]], ...]:
-        """Return a round symbol's pieces and their holes, in its unit.
+        """Return a symbol drawn for its size: its pieces and their holes.
 
-        Drawn for ``size`` mm across (``None`` for as designed): no part
-        under ``SYMBOL_THINNEST``, with ``ROUND_SYMBOL_MARGIN`` to spare.
+        In its unit, drawn for ``size`` mm to the unit (``None`` for as
+        designed): no part under ``SYMBOL_THINNEST``, with
+        ``ROUND_SYMBOL_MARGIN`` to spare.
         """
         least = 0.0 if size is None else SYMBOL_THINNEST * ROUND_SYMBOL_MARGIN / size
         if self.style == "bullet_hole":
@@ -524,16 +563,21 @@ class InlayLayout:
                 )
 
             return ((turned(outline), (turned(hole),)),)
-        # The dark half's head toward the bass edge: turned half round on
-        # the other hand, never mirrored.
+        # The dark half's head, a Viking symbol's top, toward the bass
+        # edge: turned half round on the other hand, never mirrored.
         sign = self.bass_sign
 
         def placed(points: tuple[Point2D, ...]) -> tuple[Point2D, ...]:
             return tuple(Point2D(sign * p.x, sign * p.y) for p in points)
 
+        drawn = (
+            yin_yang(min(least, YIN_YANG_LEAST))
+            if self.style == "yin_yang"
+            else viking_symbol(self.style, min(least, VIKING_LEAST))
+        )
         return tuple(
             (placed(outline), tuple(placed(hole) for hole in holes))
-            for outline, holes in yin_yang(min(least, YIN_YANG_LEAST))
+            for outline, holes in drawn
         )
 
     def _upright(self, points: Sequence[tuple[float, float]]) -> tuple[Point2D, ...]:
@@ -569,6 +613,9 @@ class InlayLayout:
         if self.style in ROUND_SYMBOLS:
             # One unit across however it turns, whatever its detail.
             along = across = 1.0
+        elif self.style in VIKING_SYMBOLS:
+            # The box every drawing of it fits in.
+            along, across = viking_box(self.style)
         else:
             along = max(abs(p.x) for shape in shapes for p in shape) * 2.0
             across = max(abs(p.y) for shape in shapes for p in shape) * 2.0
@@ -579,8 +626,8 @@ class InlayLayout:
         # Its thinnest part, in its own unit: a rune's stroke, a Latin
         # cross's arm, an iron cross's waist, an ankh's stem and arms
         # (its loop is kept as thick by its hole, below), an X's stroke; a
-        # round symbol's detail drawn no thinner than the cutter needs, as
-        # long as it fits.
+        # round or Viking symbol's detail drawn no thinner than the cutter
+        # needs, as long as it fits.
         thinnest = {
             "runes": RUNE_STROKE / (1.0 + RUNE_STROKE),
             "cross": 0.16,
@@ -589,6 +636,7 @@ class InlayLayout:
             "bullet_hole": BULLET_HOLE_LEAST / ROUND_SYMBOL_MARGIN,
             "yin_yang": YIN_YANG_LEAST / ROUND_SYMBOL_MARGIN,
             "x_mark": X_MARK_STROKE,
+            **dict.fromkeys(VIKING_SYMBOLS, VIKING_LEAST / ROUND_SYMBOL_MARGIN),
         }[self.style]
         if scale * thinnest < SYMBOL_THINNEST:
             raise FretboardGeometryError(
@@ -596,7 +644,7 @@ class InlayLayout:
                 f"marker: its thinnest part would be under {SYMBOL_THINNEST:g} mm "
                 "for the inlay cutter."
             )
-        size = scale if self.style in ROUND_SYMBOLS else None
+        size = scale if self.style in SIZED_SYMBOLS else None
         pieces = []
         for shape, shape_holes in zip(
             self.symbol_shapes(index, size=size),
@@ -725,7 +773,13 @@ class InlayLayout:
                 _dot_outline(middle, 0.0, self.dot_diameter / 2.0, samples=12)
             )
         elif self.style in SYMBOL_STYLES:
-            shapes = self.symbol_shapes(0, RUNE_EDITOR_TOLERANCE)
+            # A Viking symbol at its plainest, in one piece.
+            plainest = SYMBOL_THINNEST * ROUND_SYMBOL_MARGIN / VIKING_LEAST
+            shapes = self.symbol_shapes(
+                0,
+                RUNE_EDITOR_TOLERANCE,
+                plainest if self.style in VIKING_SYMBOLS else None,
+            )
             along = max(abs(p.x) for shape in shapes for p in shape) * 2.0
             wide = max(abs(p.y) for shape in shapes for p in shape) * 2.0
             scale = min(
