@@ -314,7 +314,7 @@ cut round where the piece's would stay full, and the piece is
 into its pocket. Glue the pieces in and level them with the radius.
 
 A marker that leaves wood standing inside it (`InlayMarker.holes`, an
-ankh's loop) has that wood as an island in its pocket, the pocket cut
+ankh's loop, a bullet hole, a yin and yang's dark half) has that wood as an island in its pocket, the pocket cut
 round it, and a hole in its piece, cut out first (``Inlay fret … , hole``)
 while the sheet still holds the piece; both follow the hole rounded both
 ways by the tool radius, the piece's hole `INLAY_FIT_CLEARANCE` larger

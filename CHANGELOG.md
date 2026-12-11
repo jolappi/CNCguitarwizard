@@ -222,6 +222,16 @@
 
 ### Added
 
+- Three symbol fret markers (`inlay_style`): `bullet_hole`, a bullet
+  hole with lightning cracks round a hole of wood left standing (three
+  straight cracks, four zigzagging, two of those forking), turned on at
+  every fret; `yin_yang`, yin and yang, the light half and a light dot
+  inlaid and the board's wood the dark half, a ring round it where there
+  is room; and `x_mark`, X marks the spot. The two round ones are drawn
+  for the size they are cut at (`ROUND_SYMBOLS`): no part under the
+  1.1 mm the inlay cutter needs, so the last frets' are plainer. A
+  symbol's pieces now turn together, about its centre, with slanted or
+  fanned frets.
 - `fret_slot_feed_rate` in the machining form: the fret-slot cutter's
   feed along each slot (300 mm/min by default, as it was fixed before).
 - A setting marks where the cuts begin and end on every program's check

@@ -246,7 +246,9 @@ FIELD_HELP: dict[str, str] = {
         "barbed wire, barbed wire 2 (a knot of barbed wire traced from a "
         "drawing, one piece at every marker fret), dots, blocks, Les Paul "
         "trapezoids, Jackson sharktooth, "
-        "parallelograms, diamonds, split blocks, or your own drawn shape "
+        "parallelograms, diamonds, split blocks, a symbol at every marker "
+        "(runes, crosses, iron crosses, ankhs, bullet holes, yin and yang, "
+        "or an X), or your own drawn shape "
         "(custom, drawn in the Inlay design window). All but dots are also "
         "cut from sheet to fit (Fretboard_inlay_pieces)."
     ),

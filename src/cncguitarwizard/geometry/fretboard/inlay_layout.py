@@ -17,9 +17,14 @@ as it fits: ``runes``, a rune of the Elder Futhark each (``runes``, see
 ``runes.RUNES`` for what each stands for), ``cross``, a Latin cross
 upright as the guitar is played (its long arm across the board, its head
 toward the bass edge, as a rune stands), ``iron_cross``, the cross
-pattée, and ``ankh``, the Egyptian ankh traced from a photograph
+pattée, ``ankh``, the Egyptian ankh traced from a photograph
 (``ankh``), upright as the cross is: one piece, the wood inside its loop
-left standing (``InlayMarker.holes``).
+left standing (``InlayMarker.holes``); ``bullet_hole``, a bullet hole
+with lightning cracks round a hole of wood (``bullet_hole``), turned on
+at every marker; ``yin_yang``, yin and yang, the board's wood the dark
+half (``yin_yang``); and ``x_mark``, a treasure map's X (``x_mark``).
+The round ones (``ROUND_SYMBOLS``) are drawn for their size: no part
+thinner than the inlay cutter needs, so a small one is plainer.
 """
 
 from __future__ import annotations
@@ -45,6 +50,7 @@ from .barbed_wire_2 import (
     BARBED_WIRE_2_EDITOR_OUTLINE,
     BARBED_WIRE_2_OUTLINE,
 )
+from .bullet_hole import BULLET_HOLE_LEAST, bullet_hole
 from .runes import (
     DEFAULT_RUNES,
     RUNE_EDITOR_TOLERANCE,
@@ -55,6 +61,8 @@ from .runes import (
 )
 from .skew import FretSkew
 from .surface import FretboardSurface
+from .x_mark import X_MARK_STROKE, x_mark
+from .yin_yang import YIN_YANG_LEAST, yin_yang
 
 InlayStyle = Literal[
     "barbed_wire",
@@ -70,6 +78,9 @@ InlayStyle = Literal[
     "cross",
     "iron_cross",
     "ankh",
+    "bullet_hole",
+    "yin_yang",
+    "x_mark",
     "custom",
 ]
 
@@ -87,13 +98,30 @@ INLAY_STYLES: tuple[str, ...] = (
     "cross",
     "iron_cross",
     "ankh",
+    "bullet_hole",
+    "yin_yang",
+    "x_mark",
     "custom",
 )
 """Every inlay style, in the order the form offers them."""
 
-SYMBOL_STYLES: frozenset[str] = frozenset({"runes", "cross", "iron_cross", "ankh"})
+SYMBOL_STYLES: frozenset[str] = frozenset(
+    {"runes", "cross", "iron_cross", "ankh", "bullet_hole", "yin_yang", "x_mark"}
+)
 """Styles that set one symbol in every marker's fret space, as large as it
 fits, turning with slanted frets as barbed wire does."""
+
+ROUND_SYMBOLS: frozenset[str] = frozenset({"bullet_hole", "yin_yang"})
+"""Symbols one unit across whichever way they turn, their detail drawn for
+the size they are cut at: no part thinner than ``SYMBOL_THINNEST``."""
+
+ROUND_SYMBOL_MARGIN = 1.05
+"""How much thicker than ``SYMBOL_THINNEST`` a round symbol's least part
+is drawn: its outline's straight chords and traced points stay clear."""
+
+BULLET_HOLE_TURN = 137.5
+"""Degrees each marker's bullet hole is turned on from the last, so no
+two frets show the same cracks."""
 
 BOARD_STYLES: frozenset[str] = frozenset(INLAY_STYLES) - {
     "barbed_wire",
@@ -391,7 +419,7 @@ class InlayLayout:
         )
 
     def symbol_shapes(
-        self, index: int, tolerance: float | None = None
+        self, index: int, tolerance: float | None = None, size: float | None = None
     ) -> tuple[tuple[Point2D, ...], ...]:
         """Return a symbol style's shapes in its own unit, for one marker.
 
@@ -401,9 +429,18 @@ class InlayLayout:
         toward the bass edge and read from the front (its outline within
         ``tolerance`` of its height, ``runes.RUNE_TOLERANCE`` by default);
         a Latin cross, upright as a rune is, its head toward the bass edge;
-        an iron cross; an ankh, upright as the cross (its hole:
-        ``symbol_holes``).
+        an iron cross; an ankh, upright as the cross; a bullet hole, turned
+        ``BULLET_HOLE_TURN`` on for each marker; a yin and yang's light half
+        and light dot, the dark half's head toward the bass edge; an X. The
+        wood each leaves standing inside it: ``symbol_holes``.
+
+        ``size`` is the width a round symbol (``ROUND_SYMBOLS``) is cut
+        at, in mm, its detail drawn for it; ``None`` for as designed.
         """
+        if self.style in ROUND_SYMBOLS:
+            return tuple(outline for outline, _ in self._round_symbol(index, size))
+        if self.style == "x_mark":
+            return (x_mark(),)
         if self.style == "cross":
             # Its long arm across the board, one unit, its crossbar along
             # the neck; the head toward the bass edge (-Y on a right-handed
@@ -449,15 +486,55 @@ class InlayLayout:
             for piece in rune_outlines(name, tolerance)
         )
 
-    def symbol_holes(self) -> tuple[tuple[Point2D, ...], ...]:
-        """Return the wood a symbol leaves standing inside it, in its unit.
+    def symbol_holes(
+        self, index: int = 0, size: float | None = None
+    ) -> tuple[tuple[tuple[Point2D, ...], ...], ...]:
+        """Return the wood each of a symbol's shapes leaves standing inside it.
 
-        As ``symbol_shapes`` places the symbol: an ankh's hole, upright as
-        the ankh; none for the other symbols.
+        In its unit, as ``symbol_shapes`` places the symbol, one entry for
+        each of its shapes: an ankh's hole, upright as the ankh; a bullet
+        hole's own; a yin and yang's dark half with its dot (the ring round
+        it holding it in), or the dot alone where there is no ring, and
+        none in the light dot; none in the other symbols.
         """
         if self.style == "ankh":
-            return (self._upright(ANKH_HOLE),)
-        return ()
+            return ((self._upright(ANKH_HOLE),),)
+        if self.style in ROUND_SYMBOLS:
+            return tuple(holes for _, holes in self._round_symbol(index, size))
+        return tuple(() for _ in self.symbol_shapes(index))
+
+    def _round_symbol(
+        self, index: int, size: float | None
+    ) -> tuple[tuple[tuple[Point2D, ...], tuple[tuple[Point2D, ...], ...]], ...]:
+        """Return a round symbol's pieces and their holes, in its unit.
+
+        Drawn for ``size`` mm across (``None`` for as designed): no part
+        under ``SYMBOL_THINNEST``, with ``ROUND_SYMBOL_MARGIN`` to spare.
+        """
+        least = 0.0 if size is None else SYMBOL_THINNEST * ROUND_SYMBOL_MARGIN / size
+        if self.style == "bullet_hole":
+            outline, hole = bullet_hole(min(least, BULLET_HOLE_LEAST))
+            angle = math.radians(BULLET_HOLE_TURN * index)
+            cosine, sine = math.cos(angle), math.sin(angle)
+
+            def turned(points: tuple[Point2D, ...]) -> tuple[Point2D, ...]:
+                return tuple(
+                    Point2D(p.x * cosine - p.y * sine, p.x * sine + p.y * cosine)
+                    for p in points
+                )
+
+            return ((turned(outline), (turned(hole),)),)
+        # The dark half's head toward the bass edge: turned half round on
+        # the other hand, never mirrored.
+        sign = self.bass_sign
+
+        def placed(points: tuple[Point2D, ...]) -> tuple[Point2D, ...]:
+            return tuple(Point2D(sign * p.x, sign * p.y) for p in points)
+
+        return tuple(
+            (placed(outline), tuple(placed(hole) for hole in holes))
+            for outline, holes in yin_yang(min(least, YIN_YANG_LEAST))
+        )
 
     def _upright(self, points: Sequence[tuple[float, float]]) -> tuple[Point2D, ...]:
         """Return ``(along, across)`` points of a symbol one unit long
@@ -489,20 +566,29 @@ class InlayLayout:
                 ``SYMBOL_THINNEST``, or an ankh's hole narrower than that.
         """
         shapes = self.symbol_shapes(index)
-        along = max(abs(p.x) for shape in shapes for p in shape) * 2.0
-        across = max(abs(p.y) for shape in shapes for p in shape) * 2.0
+        if self.style in ROUND_SYMBOLS:
+            # One unit across however it turns, whatever its detail.
+            along = across = 1.0
+        else:
+            along = max(abs(p.x) for shape in shapes for p in shape) * 2.0
+            across = max(abs(p.y) for shape in shapes for p in shape) * 2.0
         scale = min(
             2.0 * half_width * SYMBOL_SPAN / across,
             (spacing - 2.0 * CUSTOM_CLEARANCE) / along,
         )
         # Its thinnest part, in its own unit: a rune's stroke, a Latin
         # cross's arm, an iron cross's waist, an ankh's stem and arms
-        # (its loop is kept as thick by its hole, below).
+        # (its loop is kept as thick by its hole, below), an X's stroke; a
+        # round symbol's detail drawn no thinner than the cutter needs, as
+        # long as it fits.
         thinnest = {
             "runes": RUNE_STROKE / (1.0 + RUNE_STROKE),
             "cross": 0.16,
             "iron_cross": 2.0 * IRON_CROSS_WAIST,
             "ankh": ANKH_THINNEST,
+            "bullet_hole": BULLET_HOLE_LEAST / ROUND_SYMBOL_MARGIN,
+            "yin_yang": YIN_YANG_LEAST / ROUND_SYMBOL_MARGIN,
+            "x_mark": X_MARK_STROKE,
         }[self.style]
         if scale * thinnest < SYMBOL_THINNEST:
             raise FretboardGeometryError(
@@ -510,18 +596,23 @@ class InlayLayout:
                 f"marker: its thinnest part would be under {SYMBOL_THINNEST:g} mm "
                 "for the inlay cutter."
             )
+        size = scale if self.style in ROUND_SYMBOLS else None
         pieces = []
-        for shape in shapes:
+        for shape, shape_holes in zip(
+            self.symbol_shapes(index, size=size),
+            self.symbol_holes(index, size),
+            strict=True,
+        ):
             corners = [Point2D(position + p.x * scale, p.y * scale) for p in shape]
             holes = []
-            for hole in self.symbol_holes():
+            for hole in shape_holes:
                 points = [Point2D(position + p.x * scale, p.y * scale) for p in hole]
                 if _signed_area(points) < 0.0:
                     points.reverse()
                 kept = _hole_kept_clear(tuple(points), tuple(corners))
                 if kept is None:
                     raise FretboardGeometryError(
-                        f"Fret {fret_number}'s space is too short for an "
+                        f"Fret {fret_number}'s space is too short for a "
                         f"{self.style} marker: the wood round the hole in it "
                         f"would be under {SYMBOL_THINNEST:g} mm for the inlay "
                         "cutter."
@@ -529,12 +620,12 @@ class InlayLayout:
                 holes.append(kept)
             if _signed_area(corners) < 0.0:
                 corners.reverse()
-            # The crosses' corners rounded, as the blocks' are; a rune's
-            # and an ankh's are round already.
+            # The crosses' corners rounded, as the blocks' are; the other
+            # symbols' are round already.
             pieces.append(
                 (
                     tuple(corners)
-                    if self.style in ("runes", "ankh")
+                    if self.style not in ("cross", "iron_cross")
                     else rounded_polygon_points(
                         corners,
                         [self.block_corner_radius] * len(corners),
@@ -872,7 +963,9 @@ def _slanted(marker: InlayMarker, skew: FretSkew, style: str) -> InlayMarker:
     A board-spanning shape (a block, a trapezoid...) leans every point
     with the frets there, so its front and back stay parallel to the frets
     either side. Barbed wire turns about its
-    own centre to the frets' angle there, keeping its shape. A dot keeps
+    own centre to the frets' angle there, keeping its shape, and a
+    symbol's pieces about the symbol's centre (a yin and yang's light dot
+    stays in the dark half's head). A dot keeps
     its shape and moves by the lean at its centre, onto the line between
     the two frets. The wood left inside a marker moves with it.
     """
@@ -884,8 +977,12 @@ def _slanted(marker: InlayMarker, skew: FretSkew, style: str) -> InlayMarker:
             return Point2D(p.x + skew.at(p.x) * p.y, p.y)
 
     else:
-        centre_x = sum(p.x for p in outline) / len(outline)
-        centre_y = sum(p.y for p in outline) / len(outline)
+        if style in SYMBOL_STYLES:
+            # A symbol's pieces turn together, about its centre.
+            centre_x, centre_y = marker.position, 0.0
+        else:
+            centre_x = sum(p.x for p in outline) / len(outline)
+            centre_y = sum(p.y for p in outline) / len(outline)
         lean = skew.at(centre_x)
         moved_x = centre_x + lean * centre_y
         # Turn so the marker's across-the-board axis (0, 1) runs along the

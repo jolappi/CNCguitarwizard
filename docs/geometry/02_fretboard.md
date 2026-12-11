@@ -95,6 +95,9 @@ one of `INLAY_STYLES`:
 | `cross` | Latin crosses, upright as the guitar is played (as a rune stands): the long arm across the board, its head toward the bass edge |
 | `iron_cross` | Iron crosses (cross pattée): four arms flaring from a narrow waist |
 | `ankh` | Ankhs traced from a photograph of a cast one, upright as the crosses: the loop toward the bass edge, the stem across the board — one piece, the wood inside its loop left standing (see below) |
+| `bullet_hole` | Bullet holes: lightning cracks round a hole of wood, turned on at every fret — see below |
+| `yin_yang` | Yin and yang: the light half and a light dot inlaid, the board's wood the dark half, a ring round it where there is room — see below |
+| `x_mark` | X marks the spot: two strokes crossing corner to corner, one piece |
 | `custom` | Your own shape (`inlay_points`), drawn once and fitted to every fret space — see below |
 
 `barbed_wire_2` spans `BARBED_WIRE_2_SPAN` (80 %) of the board's width at
@@ -110,13 +113,46 @@ knot whole. The inlay editor starts from a coarser copy of it (43
 corners, `BARBED_WIRE_2_EDITOR_OUTLINE`).
 
 The symbol styles (`SYMBOL_STYLES`: `runes`, `cross`,
-`iron_cross`, `ankh`) set one symbol in every marker fret's space, 12 and 24
+`iron_cross`, `ankh`, `bullet_hole`, `yin_yang`, `x_mark`) set one symbol in every marker fret's space, 12 and 24
 too, as large as it fits: at most `SYMBOL_SPAN` (60 %) of the board's
 width across it and `CUSTOM_CLEARANCE` (1 mm) from the frets either side.
 Its thinnest part (a rune's stroke, a cross's arm or waist, an ankh's
-loop) must stay `SYMBOL_THINNEST` (1.1 mm) wide for the 1 mm inlay
+loop, an X's stroke) must stay `SYMBOL_THINNEST` (1.1 mm) wide for the 1 mm inlay
 cutter; a fret space too short for that is refused. The crosses' corners
-are rounded 1 mm as the blocks' are.
+are rounded 1 mm as the blocks' are. The round symbols (`ROUND_SYMBOLS`:
+`bullet_hole`, `yin_yang`) are one unit across however they turn, and
+their detail is drawn for the size they are cut at: no part under
+`SYMBOL_THINNEST`, 5 % to spare (`ROUND_SYMBOL_MARGIN`) for their
+outlines' straight chords, so a small one is plainer than a large one.
+
+A `bullet_hole` (`geometry.fretboard.bullet_hole`) is a round hole of
+wood left standing in the middle, a shattered ring round it and nine
+cracks out from the ring (`BULLET_HOLE_CRACKS`): three straight, four
+that zigzag like lightning, two of those forking, each tapering from its
+foot (0.107 of the marker) to a round tip (0.075). The cracks and the
+ring are drawn with a round pen and traced as one outline (marching
+squares, as a rune's strokes are), an area they close in filled. On a
+small marker no crack is drawn thinner than the cutter needs: the least
+width is rounded up in steps of 0.02 (`BULLET_HOLE_STEP`), so a few
+outlines serve every fret (0.18 at the 24th fret of a 24 in scale), up
+to `BULLET_HOLE_LEAST` (0.2); a marker under about 5.8 mm across, which
+would need more, is refused. Each marker's is turned `BULLET_HOLE_TURN`
+(137.5°) on from the last, so no two frets show the same cracks.
+
+A `yin_yang` (`geometry.fretboard.yin_yang`) inlays the light half, its
+head holding a dot of the wood, and a light dot as a second piece in the
+dark half's head; the board's wood is the dark half, its head toward
+the bass edge. A ring round the circle (0.06 of it at the least,
+`YIN_YANG_RING`) closes the dark half in so the whole circle shows: the
+ring is part of the light piece, the dark half wood left standing inside
+it, the light dot's pocket cut in that wood. Each half's tail narrows to
+nothing; it ends in a round tip as wide as the least part instead. The
+dots are a sixth of the circle inside the ring (`YIN_YANG_DOT`). Where a
+fret space leaves no room for the ring as well as the dots and the wood
+round them (the last frets: on a 24 in scale the 21st and 24th), the
+ring is left out and the light half is a piece of its own. A symbol's
+pieces turn together with slanted or fanned frets, about its centre, so
+the light dot stays in the dark half's head.
 
 An `ankh` (`geometry.fretboard.ankh`) was traced once from a photograph
 of a cast ankh (the builder's `ankh.jpeg`, not needed to build): its

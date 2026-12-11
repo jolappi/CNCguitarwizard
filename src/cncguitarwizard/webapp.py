@@ -253,6 +253,9 @@ _CHOICE_LABELS: dict[str, dict[str, str]] = {
         "cross": "Crosses (upright Latin crosses)",
         "iron_cross": "Iron crosses (cross pattée)",
         "ankh": "Ankhs (traced from a photograph, the wood in the loop kept)",
+        "bullet_hole": "Bullet holes (lightning cracks round a hole of wood)",
+        "yin_yang": "Yin and yang (the board's wood the dark half)",
+        "x_mark": "X marks the spot",
         "custom": "Custom (drawn in the Inlay design window)",
     },
     "body_jack": {
