@@ -148,6 +148,26 @@ def test_offset_polygon_passes_over_a_point_given_twice() -> None:
     assert all(disc_fits(point, pointed, 3.0, inside=False) for point in contour)
 
 
+def test_offset_polygon_passes_over_an_edge_doubling_back() -> None:
+    # Regression: a side folding back on itself for a hundredth of a
+    # millimetre (a sliver's tip, offset twice already) offset outward to
+    # a corner 130 mm out, hanging an inlay pocket's raster.
+    folded = (
+        Point2D(0.0, 0.0),
+        Point2D(10.0, 0.0),
+        Point2D(10.0, 10.0),
+        Point2D(0.0, 10.0),
+        Point2D(0.0, 6.0),
+        Point2D(0.0026, 6.0081),
+        Point2D(0.0, 5.9998),
+    )
+    contour = offset_polygon(folded, 0.5, inward=False)
+
+    assert min(point.x for point in contour) > -0.5 - 1e-6
+    assert min(point.y for point in contour) > -0.5 - 1e-6
+    assert all(disc_fits(point, folded, 0.5, inside=False) for point in contour)
+
+
 def test_offset_polygon_keeps_every_contour_segment_clear_on_an_l_shape() -> None:
     polygon = l_shape()
     contour = offset_polygon(polygon, 2.5, inward=True)

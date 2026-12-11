@@ -2053,6 +2053,12 @@
 
 ### Fixed
 
+- An offset outline (`cam.planar.offset_polygon`) no longer spikes far
+  out where an edge doubles back on the one before it: the shifted edges
+  of an outline folding back for a hundredth of a millimetre (a narrow
+  inlay tip, offset twice already to fit the cutter) crossed over 100 mm
+  away, and the inlay pocket's raster over that hung the build. Two
+  shifted edges' crossing is now a corner only where it lies on both.
 - A program's comments are wrapped over lines of at most 80 characters
   (`cam.gcode.COMMENT_WIDTH`). A sender that counts characters, such as
   OpenBuilds CONTROL, only sends a line that fits GRBL's 128-byte receive

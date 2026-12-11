@@ -298,7 +298,18 @@ def offset_polygon(
                 gap_x = second.x + mx * distance - end.x
                 gap_y = second.y + my * distance - end.y
                 along = (gap_x * vy - gap_y * vx) / cross
-                raw.append(Point2D(end.x + ux * along, end.y + uy * along))
+                onto = (gap_x * uy - gap_y * ux) / cross
+                # Only where the shifted edges themselves cross: an edge
+                # doubling back on the one before it (a sliver's tip a
+                # hundredth of a millimetre long) has its shifted lines
+                # cross far out, a corner no disc check drops.
+                first_length = math.hypot(second.x - first.x, second.y - first.y)
+                second_length = math.hypot(third.x - second.x, third.y - second.y)
+                if (
+                    -first_length - 1e-9 <= along <= 1e-9
+                    and -1e-9 <= onto <= second_length + 1e-9
+                ):
+                    raw.append(Point2D(end.x + ux * along, end.y + uy * along))
             continue
         start_angle = math.atan2(ny, nx)
         sweep = _signed_sweep(start_angle, math.atan2(my, mx))
