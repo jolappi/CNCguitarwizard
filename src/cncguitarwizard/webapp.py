@@ -77,9 +77,13 @@ from .geometry.fret import FretCalculator
 from .geometry.fretboard.inlay_layout import (
     CUSTOM_ROUND_SAMPLES,
     DEFAULT_CUSTOM_POINTS,
+    DEFAULT_MIXED,
+    INLAY_STYLES,
+    MIXED_CHOICES,
     custom_limits,
 )
 from .geometry.fretboard.runes import DEFAULT_RUNES, RUNES
+from .geometry.fretboard.viking import DEFAULT_VIKINGS, VIKING_SYMBOLS
 from .geometry.lettering import text_lines
 from .geometry.neck import (
     LOCKING_NUT_SPECS,
@@ -256,14 +260,8 @@ _CHOICE_LABELS: dict[str, dict[str, str]] = {
         "bullet_hole": "Bullet holes (lightning cracks round a hole of wood)",
         "yin_yang": "Yin and yang (the board's wood the dark half)",
         "x_mark": "X marks the spot",
-        "lightning": "Lightning (Thor's bolt)",
-        "mjolnir": "Mjölnir (Thor's hammer)",
-        "valknut": "Valknut (Odin's knot, three woven triangles)",
-        "yggdrasil": "Yggdrasil (the world tree)",
-        "jormungandr": "Jörmungandr (the world serpent)",
-        "viking_ship": "Viking longships",
-        "viking_axe": "Viking axes (bearded)",
-        "horn_triskelion": "Horn triskelion (Odin's three horns)",
+        "viking": "Viking symbols (one chosen for each fret)",
+        "mixed": "Mixed (any marker chosen for each fret)",
         "custom": "Custom (drawn in the Inlay design window)",
     },
     "body_jack": {
@@ -317,6 +315,18 @@ _CHOICE_LABELS: dict[str, dict[str, str]] = {
         "no": "Keep square",
     },
 }
+
+VIKING_LABELS: dict[str, str] = {
+    "lightning": "Lightning (Thor's bolt)",
+    "mjolnir": "Mjölnir (Thor's hammer)",
+    "valknut": "Valknut (Odin's knot, three woven triangles)",
+    "yggdrasil": "Yggdrasil (the world tree)",
+    "jormungandr": "Jörmungandr (the world serpent)",
+    "viking_ship": "Viking longship",
+    "viking_axe": "Viking axe (bearded)",
+    "horn_triskelion": "Horn triskelion (Odin's three horns)",
+}
+"""Each Viking symbol's name on the page."""
 
 INSTRUMENT_LABELS: dict[str, str] = {
     "electric_guitar": "Electric guitar",
@@ -572,11 +582,14 @@ def parameter_schema() -> dict[str, Any]:
         (``NECK_TEMPLATE_RESETS`` the template does not set);
         ``pickup_configurations`` each named pickup layout to its
         ``[neck, middle, bridge]`` types (the body editor turns a layout
-        into "custom" to remove one pickup); ``runes`` the Elder Futhark's
-        runes in order, each ``{"name", "glyph", "meaning"}``, for
-        ``inlay_runes``; ``styles`` each instrument style (``STYLES``) to
-        ``{"label", "instruments"}``, the instruments it is offered for
-        (``style_design`` gives its settings).
+        into "custom" to remove one pickup); ``inlay_choices`` what each
+        marker fret can have in ``inlay_runes`` (the Elder Futhark's runes
+        in order, each named with its glyph and what it stands for),
+        ``inlay_vikings`` (the Viking symbols) and ``inlay_mixed`` (any
+        other style's marker, a Viking symbol or a rune, each in its
+        ``group``), each ``{"name", "label"}``; ``styles`` each instrument
+        style (``STYLES``) to ``{"label", "instruments"}``, the instruments
+        it is offered for (``style_design`` gives its settings).
     """
     return {
         "instruments": {
@@ -601,10 +614,7 @@ def parameter_schema() -> dict[str, Any]:
         "locking_nut_widths": {
             kind: spec.width for kind, spec in LOCKING_NUT_SPECS.items()
         },
-        "runes": [
-            {"name": rune.name, "glyph": rune.glyph, "meaning": rune.meaning}
-            for rune in RUNES.values()
-        ],
+        "inlay_choices": _inlay_choices(),
         "export_formats": dict(EXPORT_FORMATS),
         "model_formats": dict(MODEL_FORMATS),
         "setting_pictures": {
@@ -633,6 +643,33 @@ def parameter_schema() -> dict[str, Any]:
     }
 
 
+def _inlay_choices() -> dict[str, list[dict[str, str]]]:
+    """Return what each marker fret can have, by setting (see
+    ``parameter_schema``)."""
+    runes = [
+        {
+            "name": rune.name,
+            "label": f"{rune.glyph} {rune.name.capitalize()} — {rune.meaning}",
+        }
+        for rune in RUNES.values()
+    ]
+    vikings = [{"name": name, "label": VIKING_LABELS[name]} for name in VIKING_SYMBOLS]
+    styles = [
+        {"name": name, "label": _CHOICE_LABELS["inlay_style"][name]}
+        for name in MIXED_CHOICES
+        if name in INLAY_STYLES
+    ]
+    return {
+        "inlay_runes": runes,
+        "inlay_vikings": vikings,
+        "inlay_mixed": [
+            *({**choice, "group": "Markers"} for choice in styles),
+            *({**choice, "group": "Viking symbols"} for choice in vikings),
+            *({**choice, "group": "Runes"} for choice in runes),
+        ],
+    }
+
+
 def upgrade_design(design: dict[str, Any]) -> dict[str, Any]:
     """Bring a saved design's values up to this version's before it loads.
 
@@ -650,6 +687,10 @@ def upgrade_design(design: dict[str, Any]) -> dict[str, Any]:
 
     Designs saved before the Latin cross markers were renamed have
     ``inlay_style`` "iommi_cross": they load as "cross".
+
+    Designs saved before the Viking markers were chosen fret by fret have
+    one Viking symbol as their ``inlay_style``: they load as "viking"
+    with that symbol at every marker fret (``inlay_vikings``).
 
     Designs saved before an epoxy tray's walls took its rim's width have
     a ``body_epoxy_tray_wall`` of their own: it is dropped, so the design
@@ -680,6 +721,9 @@ def upgrade_design(design: dict[str, Any]) -> dict[str, Any]:
         prototype["headstock_outline"] = "drawn"
     if prototype.get("inlay_style") == "iommi_cross":
         prototype["inlay_style"] = "cross"
+    if prototype.get("inlay_style") in VIKING_SYMBOLS:
+        prototype["inlay_vikings"] = [prototype["inlay_style"]]
+        prototype["inlay_style"] = "viking"
     prototype.pop("body_epoxy_tray_wall", None)
     bridge = prototype.get("body_bridge")
     if (
@@ -1584,7 +1628,7 @@ def inlay_editor_layout(payload: dict[str, Any]) -> dict[str, Any]:
     Returns:
         ``{"fret", "front", "back", "nut_half", "final_half",
         "final_position", "bass_sign", "mirrored", "custom", "points",
-        "limits", "markers", "holes", "frets", "runes", "problem"}`` or
+        "limits", "markers", "holes", "frets", "choices", "problem"}`` or
         ``{"error": message}``: the
         first marker's fret, its fret space from ``front`` to ``back`` (mm
         from the nut), the board's half-width at the nut and at the last
@@ -1594,10 +1638,13 @@ def inlay_editor_layout(payload: dict[str, Any]) -> dict[str, Any]:
         side: ``custom_limits``) inside which a drawn corner fits every
         marker, every marker's outline, the wood left inside any (``holes``,
         an ankh's loop) and every fret's line for the board's preview,
-        ``runes`` each marker fret's rune
-        ``{"fret", "rune"}`` (nut first, ``inlay_runes`` starting over; empty
-        but for the ``runes`` style), and ``problem``, why the markers cannot
-        be cut as drawn (``None`` when they can).
+        ``choices`` each marker fret's rune, Viking symbol or marker for the
+        ``runes``, ``viking`` and ``mixed`` styles (``None`` for the
+        others), ``{"setting", "frets"}``: the setting that holds them
+        (``inlay_runes``, ``inlay_vikings`` or ``inlay_mixed``) and each
+        ``{"fret", "name"}``, nut first, the setting's names starting
+        over; and ``problem``, why the markers cannot be cut as drawn
+        (``None`` when they can).
     """
     try:
         built = Prototype001Parameters(**_coerce(payload.get("prototype", {})))
@@ -1647,17 +1694,23 @@ def inlay_editor_layout(payload: dict[str, Any]) -> dict[str, Any]:
     half_at = surface.half_width_at
 
     (low, high), across = custom_limits(surface, frets)
-    # Each marker fret's rune, nut first (inlay_runes, starting over), for
-    # the editor to change them.
-    names = parameters.inlay_runes or DEFAULT_RUNES
-    runes = (
-        [
-            {"fret": fret, "rune": names[index % len(names)]}
-            for index, fret in enumerate(frets)
-        ]
-        if parameters.inlay_style == "runes"
-        else []
-    )
+    # Each marker fret's rune, Viking symbol or marker, nut first (the
+    # setting's names starting over), for the editor to change them.
+    choices: dict[str, Any] | None = None
+    chosen = {
+        "runes": ("inlay_runes", parameters.inlay_runes or DEFAULT_RUNES),
+        "viking": ("inlay_vikings", parameters.inlay_vikings or DEFAULT_VIKINGS),
+        "mixed": ("inlay_mixed", parameters.inlay_mixed or DEFAULT_MIXED),
+    }.get(parameters.inlay_style)
+    if chosen:
+        setting, names = chosen
+        choices = {
+            "setting": setting,
+            "frets": [
+                {"fret": fret, "name": names[index % len(names)]}
+                for index, fret in enumerate(frets)
+            ],
+        }
 
     def fret_line(position: float) -> list[list[float]]:
         half = half_at(position)
@@ -1682,7 +1735,7 @@ def inlay_editor_layout(payload: dict[str, Any]) -> dict[str, Any]:
         "holes": holes,
         "frets": [fret_line(0.0)]
         + [fret_line(positions[n]) for n in range(1, surface.fret_count + 1)],
-        "runes": runes,
+        "choices": choices,
         "problem": problem,
     }
 

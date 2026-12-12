@@ -248,9 +248,9 @@ FIELD_HELP: dict[str, str] = {
         "trapezoids, Jackson sharktooth, "
         "parallelograms, diamonds, split blocks, a symbol at every marker "
         "(runes, crosses, iron crosses, ankhs, bullet holes, yin and yang, "
-        "an X, or a Viking symbol: Thor's lightning or hammer, the valknut, "
-        "Yggdrasil, Jörmungandr, a longship, an axe or Odin's horns), or "
-        "your own drawn shape "
+        "an X, or Viking symbols: Thor's lightning or hammer, the valknut, "
+        "Yggdrasil, Jörmungandr, a longship, an axe or Odin's horns), mixed "
+        "(any marker chosen for each fret), or your own drawn shape "
         "(custom, drawn in the Inlay design window). All but dots are also "
         "cut from sheet to fit (Fretboard_inlay_pieces)."
     ),
@@ -752,6 +752,18 @@ FIELD_HELP: dict[str, str] = {
         "With rune markers: which runes, by name (fehu, uruz, thurisaz…), "
         "one per marker from the nut, starting over when there are more "
         "markers. Empty: the default set."
+    ),
+    "inlay_vikings": (
+        "With Viking markers: which symbols, by name (lightning, mjolnir, "
+        "valknut, yggdrasil, jormungandr, viking_ship, viking_axe, "
+        "horn_triskelion), one per marker from the nut, starting over when "
+        "there are more markers. Empty: all eight in that order."
+    ),
+    "inlay_mixed": (
+        "With mixed markers: each marker fret's own marker, by name (a style "
+        "such as dot, block or cross, a Viking symbol such as mjolnir, or a "
+        "rune such as fehu), one per marker from the nut, starting over when "
+        "there are more markers. Empty: a dot at every marker fret."
     ),
     "fret_height": (
         "How high the frets stand above the fretboard, in mm. A locking "

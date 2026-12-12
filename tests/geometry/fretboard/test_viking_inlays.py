@@ -15,6 +15,7 @@ from cncguitarwizard.geometry.fretboard.drawn_symbol import (
     trace,
 )
 from cncguitarwizard.geometry.fretboard.viking import (
+    DEFAULT_VIKINGS,
     VIKING_CELL,
     VIKING_LEAST,
     VIKING_STEP,
@@ -23,6 +24,11 @@ from cncguitarwizard.geometry.fretboard.viking import (
     viking_symbol,
 )
 from cncguitarwizard.geometry.primitives import Point2D, point_in_polygon
+from cncguitarwizard.webapp import (
+    inlay_editor_layout,
+    parameter_schema,
+    upgrade_design,
+)
 
 CELL, TOLERANCE = 0.008, 0.003
 STEPS = [
@@ -170,7 +176,9 @@ def test_an_unknown_viking_symbol_or_least_is_refused() -> None:
 
 @pytest.mark.parametrize("bass_sign", [-1.0, 1.0])
 def test_mjolnir_has_its_head_toward_the_bass_edge(bass_sign: float) -> None:
-    layout = InlayLayout(surface(), 2.0, style="mjolnir", bass_sign=bass_sign)
+    layout = InlayLayout(
+        surface(), 2.0, style="viking", vikings=("mjolnir",), bass_sign=bass_sign
+    )
     marker = layout.markers[0]
     # Its head, toward the bass edge, many times wider along the neck than
     # its handle's end toward the treble edge.
@@ -185,7 +193,7 @@ def test_mjolnir_has_its_head_toward_the_bass_edge(bass_sign: float) -> None:
 
 
 def test_every_viking_marker_is_cut_round_its_wood() -> None:
-    layout = InlayLayout(surface(), 2.0, style="viking_ship")
+    layout = InlayLayout(surface(), 2.0, style="viking", vikings=("viking_ship",))
     for marker in layout.markers:
         for hole in marker.holes:
             assert all(point_in_polygon(p, marker.outline) for p in hole)
@@ -197,11 +205,57 @@ def test_every_viking_marker_is_cut_round_its_wood() -> None:
 
 def test_a_viking_symbol_too_small_for_the_cutter_is_refused() -> None:
     short = FretboardSurface(330.0, 24, 42.0, 56.0, 430.0, 6.0, 9)
-    with pytest.raises(FretboardGeometryError, match="too short for a valknut"):
-        InlayLayout(short, 2.0, style="valknut")
+    with pytest.raises(FretboardGeometryError, match="too short for a viking"):
+        InlayLayout(short, 2.0, style="viking", vikings=("valknut",))
 
 
 def test_the_viking_symbols_are_drawn_the_same_every_time() -> None:
     first = viking_symbol("yggdrasil", 0.1)
     again = viking_symbol("yggdrasil", 0.09)
     assert first == again
+
+
+def test_each_marker_fret_has_the_viking_symbol_chosen_for_it() -> None:
+    def outlines(layout: InlayLayout, fret: int) -> list[tuple[Point2D, ...]]:
+        return [m.outline for m in layout.markers if m.fret_number == fret]
+
+    chosen = InlayLayout(surface(), 2.0, style="viking", vikings=("valknut", "mjolnir"))
+    # Nut first, starting over: the valknut at the 3rd, 7th, 12th...
+    for index, fret in enumerate((3, 5, 7, 9, 12)):
+        name = ("valknut", "mjolnir")[index % 2]
+        alone = InlayLayout(surface(), 2.0, style="viking", vikings=(name,))
+        assert outlines(chosen, fret) == outlines(alone, fret)
+    # None chosen, all eight in order.
+    every = InlayLayout(surface(), 2.0, style="viking")
+    ship = InlayLayout(surface(), 2.0, style="viking", vikings=("viking_ship",))
+    assert DEFAULT_VIKINGS == tuple(VIKING_SYMBOLS)
+    assert DEFAULT_VIKINGS[5] == "viking_ship"
+    assert outlines(every, 15) == outlines(ship, 15)
+
+
+def test_an_unknown_viking_symbol_in_the_layout_is_refused() -> None:
+    with pytest.raises(FretboardGeometryError, match="Unknown Viking symbol 'thor'"):
+        InlayLayout(surface(), 2.0, style="viking", vikings=("mjolnir", "thor"))
+
+
+def test_the_page_offers_each_fret_a_viking_symbol() -> None:
+    vikings = parameter_schema()["inlay_choices"]["inlay_vikings"]
+    assert [viking["name"] for viking in vikings] == list(VIKING_SYMBOLS)
+    assert vikings[1] == {"name": "mjolnir", "label": "Mjölnir (Thor's hammer)"}
+
+    layout = inlay_editor_layout({"prototype": {"inlay_style": "viking"}})
+    assert layout["problem"] is None
+    assert layout["choices"]["setting"] == "inlay_vikings"
+    assert layout["choices"]["frets"][:2] == [
+        {"fret": 3, "name": "lightning"},
+        {"fret": 5, "name": "mjolnir"},
+    ]
+
+
+def test_a_design_saved_with_one_viking_symbol_loads_with_it_at_every_fret() -> None:
+    old = {"instrument": "electric_guitar", "prototype": {"inlay_style": "mjolnir"}}
+    assert upgrade_design(old)["prototype"] == {
+        "inlay_style": "viking",
+        "inlay_vikings": ["mjolnir"],
+    }
+    assert old["prototype"] == {"inlay_style": "mjolnir"}

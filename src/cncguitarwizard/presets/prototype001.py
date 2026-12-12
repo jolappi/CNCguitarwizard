@@ -1076,12 +1076,16 @@ class Prototype001Parameters:
     # "bullet_hole", a bullet hole, lightning cracks round a hole of wood,
     # turned on at every marker; "yin_yang", yin and yang, the board's
     # wood the dark half, a ring round it where there is room; "x_mark", a
-    # treasure map's X; or a Viking symbol (geometry.fretboard.viking),
-    # upright with its top toward the bass edge and drawn plainer where
-    # small: "lightning", "mjolnir" (Thor's hammer), "valknut" (Odin's
-    # knot), "yggdrasil" (the world tree), "jormungandr" (the world
-    # serpent), "viking_ship", "viking_axe" or "horn_triskelion" (Odin's
-    # three horns).
+    # treasure map's X; "viking", a Viking symbol each
+    # (geometry.fretboard.viking), inlay_vikings' names one per marker fret
+    # as inlay_runes' (empty for all eight in order: "lightning",
+    # "mjolnir" Thor's hammer, "valknut" Odin's knot, "yggdrasil" the
+    # world tree, "jormungandr" the world serpent, "viking_ship",
+    # "viking_axe", "horn_triskelion" Odin's three horns), upright with its
+    # top toward the bass edge and drawn plainer where small; or "mixed",
+    # inlay_mixed's markers one per marker fret as inlay_runes' (any
+    # style's, a Viking symbol or a rune, each as its style makes it
+    # there; empty for a dot at every fret).
     inlay_depth: float = 2.0
     inlay_single_marker_frets: tuple[int, ...] = (3, 5, 7, 9, 15, 17, 19, 21)
     inlay_double_marker_frets: tuple[int, ...] = (12, 24)
@@ -1091,6 +1095,8 @@ class Prototype001Parameters:
     inlay_block_edge_margin: float = 5.0
     inlay_points: tuple[DrawnPoint, ...] = ()
     inlay_runes: tuple[str, ...] = ()
+    inlay_vikings: tuple[str, ...] = ()
+    inlay_mixed: tuple[str, ...] = ()
     # Solid body (right-handed, as drawn): outline, pickup routes, bridge baseplate
     # cutout, and the rear control and switch cavities (each with its
     # cover recess) are all digitised directly from the user's own
@@ -6525,6 +6531,8 @@ class Prototype001Parameters:
                 cast(DrawnPoint, tuple(point)) for point in self.inlay_points
             ),
             runes=tuple(self.inlay_runes),
+            vikings=tuple(self.inlay_vikings),
+            mixed=tuple(self.inlay_mixed),
         )
 
     def _check_bridge_strings(self) -> None:

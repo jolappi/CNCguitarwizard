@@ -7,7 +7,7 @@
 <meta name="viewport" content="width=device-width, initial-scale=1">
 <meta http-equiv="Cache-Control" content="no-cache">
 <!-- This page's stamp, set by tools/build_site.py (see the loader below). -->
-<meta name="cgw-page" content="f8b428b889d0">
+<meta name="cgw-page" content="61355e3c6482">
 <title>CNCguitarwizard</title>
 <!-- three.js for the quick 3D model's viewer (quick3d.js), loaded only
      when it is first shown. -->
@@ -249,11 +249,11 @@
     border-radius: 6px; background: var(--paper); touch-action: none; user-select: none; }
   .body-editor .actions { margin: 6px 0; flex-wrap: wrap; }
   .editor-options { display: grid; grid-template-columns: auto minmax(0, 1fr); gap: 4px 10px; align-items: center; margin: 8px 0; max-width: 520px; }
-  .rune-choices { display: grid; grid-template-columns: repeat(auto-fill, minmax(220px, 1fr)); gap: 4px 12px; margin: 8px 0; }
-  .rune-choices[hidden] { display: none; }
-  .rune-choices label { display: flex; flex-direction: column; gap: 2px; font-size: 0.85em; }
-  .rune-choices select { min-width: 0; }
-  .rune-choices > button { justify-self: start; align-self: end; }
+  .marker-choices { display: grid; grid-template-columns: repeat(auto-fill, minmax(220px, 1fr)); gap: 4px 12px; margin: 8px 0; }
+  .marker-choices[hidden] { display: none; }
+  .marker-choices label { display: flex; flex-direction: column; gap: 2px; font-size: 0.85em; }
+  .marker-choices select { min-width: 0; }
+  .marker-choices > button { justify-self: start; align-self: end; }
   .editor-options label { font-size: 13px; }
   .editor-options select, .editor-options input[type=number] { max-width: 100%; }
   .editor-options input[type=checkbox] { justify-self: start; }
@@ -980,7 +980,7 @@
         <button class="secondary undo-button" type="button" disabled>Undo</button>
         <button class="secondary redo-button" type="button" disabled>Redo</button>
       </div>
-      <div id="inlay-editor-runes" class="rune-choices" hidden></div>
+      <div id="inlay-editor-choices" class="marker-choices" hidden></div>
       <p id="inlay-editor-status" class="note"></p>
       <svg id="inlay-editor-svg" xmlns="http://www.w3.org/2000/svg"></svg>
       <svg id="inlay-editor-board" xmlns="http://www.w3.org/2000/svg"></svg>

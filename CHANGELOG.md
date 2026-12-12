@@ -222,16 +222,23 @@
 
 ### Added
 
-- Eight Viking fret markers (`inlay_style`): `lightning`, Thor's
-  lightning; `mjolnir`, Thor's hammer; `valknut`,
-  Odin's knot, three triangles woven together; `yggdrasil`, the world
-  tree; `jormungandr`, the world serpent biting its tail; `viking_ship`,
-  a longship under sail; `viking_axe`, a bearded axe; and
+- Viking fret markers (`inlay_style` `viking`), one of eight symbols
+  chosen for each fret as a rune is (`inlay_vikings`, in the inlay
+  editor or at random; all eight in order by default): `lightning`,
+  Thor's lightning; `mjolnir`, Thor's hammer; `valknut`, Odin's knot,
+  three triangles woven together; `yggdrasil`, the world tree;
+  `jormungandr`, the world serpent biting its tail; `viking_ship`, a
+  longship under sail; `viking_axe`, a bearded axe; and
   `horn_triskelion`, Odin's three drinking horns woven together. Each is
   drawn for the size it is cut at (`geometry.fretboard.drawn_symbol`):
   no stroke under the 1.1 mm the inlay cutter needs, so the last frets'
   are plainer (no wood left in them, the valknut and the horns in one
-  piece).
+  piece). A design saved with one Viking symbol as its style loads with
+  that symbol at every fret.
+- Mixed fret markers (`inlay_style` `mixed`): any marker chosen for each
+  fret (`inlay_mixed`, in the inlay editor or at random; a dot at every
+  fret by default): any other style's, a Viking symbol or a rune, each
+  made as its own style makes it at that fret.
 - Three symbol fret markers (`inlay_style`): `bullet_hole`, a bullet
   hole with lightning cracks round a hole of wood left standing (three
   straight cracks, four zigzagging, two of those forking), turned on at

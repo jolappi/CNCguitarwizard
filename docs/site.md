@@ -450,12 +450,15 @@ Python.
    its corners are read back, a curve as corners within 0.05 mm of it,
    each held inside the dashed line, and the import's note stays at the
    head of the status line until the next change. `inlay_style`, `inlay_depth` and
-   `inlay_block_edge_margin` sit in its pane. With the `runes` style each
-   marker fret gets its own choice of rune above the drawing (`showRunes`,
-   from the schema's `runes` and the layout's), each named with its glyph
-   and what it stands for; a change writes them all to `inlay_runes`.
-   *Random runes* picks one for every fret at random, no two the same
-   (24 runes to choose from), and writes them there too.
+   `inlay_block_edge_margin` sit in its pane. With the `runes`, `viking`
+   or `mixed` style each marker fret gets its own choice above the
+   drawing (`showChoices`, from the schema's `inlay_choices` and the
+   layout's `choices`): a rune, named with its glyph and what it stands
+   for; a Viking symbol; or any marker, grouped as markers, Viking
+   symbols and runes. A change writes them all to the setting that holds
+   them (`inlay_runes`, `inlay_vikings` or `inlay_mixed`). *Random*
+   picks one for every fret at random, no two the same while there are
+   enough to choose from, and writes them there too.
    In every editor a drawn line can be made straight and a sharp drawing
    round. The curved lines — the body's outline, the pickguard, the
    humbucker frames, the arm contour, belly cut and heel relief lines and

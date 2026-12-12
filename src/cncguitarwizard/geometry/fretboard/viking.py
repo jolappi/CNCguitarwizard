@@ -1,6 +1,8 @@
 """The Viking fret markers: eight Norse symbols, drawn for their size.
 
-Each is a picture (``drawn_symbol``), upright as the guitar is played:
+The ``viking`` inlay style sets one at every marker fret, chosen for each
+(``InlayLayout.vikings``; ``DEFAULT_VIKINGS`` when none are). Each is a
+picture (``drawn_symbol``), upright as the guitar is played:
 
 - ``lightning``: Thor's lightning, a zigzag bolt.
 - ``mjolnir``: Thor's hammer, its head up, as the builder sketched it:
@@ -352,7 +354,11 @@ VIKING_SYMBOLS: dict[str, DrawnSymbol] = {
     "viking_axe": _viking_axe(),
     "horn_triskelion": _horn_triskelion(),
 }
-"""Each Viking symbol's picture, by style name."""
+"""Each Viking symbol's picture, by name."""
+
+DEFAULT_VIKINGS: tuple[str, ...] = tuple(VIKING_SYMBOLS)
+"""The ``viking`` style's symbols when none are chosen: all eight, in
+order, starting over."""
 
 
 def viking_symbol(name: str, least: float) -> tuple[Piece, ...]:

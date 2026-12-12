@@ -78,7 +78,8 @@ SETTING_PICTURES: dict[str, SettingPicture] = {
         "fretboard",
         "inlay_depth inlay_single_marker_frets inlay_double_marker_frets "
         "inlay_style inlay_dot_diameter inlay_block_length_fraction "
-        "inlay_block_edge_margin inlay_points inlay_runes",
+        "inlay_block_edge_margin inlay_points inlay_runes inlay_vikings "
+        "inlay_mixed",
         _MARKERS,
     ),
     # Neck

@@ -23,12 +23,15 @@ left standing (``InlayMarker.holes``); ``bullet_hole``, a bullet hole
 with lightning cracks round a hole of wood (``bullet_hole``), turned on
 at every marker; ``yin_yang``, yin and yang, the board's wood the dark
 half (``yin_yang``); ``x_mark``, a treasure map's X (``x_mark``); and
-eight Viking symbols (``viking.VIKING_SYMBOLS``): Thor's lightning and
-hammer, Odin's knot, the world tree, the world serpent, a longship, an
-axe and Odin's three horns, upright with their top toward the bass edge.
-The round ones (``ROUND_SYMBOLS``) and the Viking ones are drawn for
-their size (``SIZED_SYMBOLS``): no part thinner than the inlay cutter
-needs, so a small one is plainer.
+``viking``, a Viking symbol each (``vikings``, see
+``viking.VIKING_SYMBOLS``): Thor's lightning or hammer, Odin's knot, the
+world tree, the world serpent, a longship, an axe or Odin's three horns,
+upright with their top toward the bass edge. The round ones
+(``ROUND_SYMBOLS``) and the Viking ones are drawn for their size
+(``SIZED_SYMBOLS``): no part thinner than the inlay cutter needs, so a
+small one is plainer. ``mixed`` gives every marker fret a marker of its
+own (``mixed``): any style's, a Viking symbol or a rune, each as its
+style makes it at that fret.
 """
 
 from __future__ import annotations
@@ -36,7 +39,7 @@ from __future__ import annotations
 import math
 from collections.abc import Callable, Sequence
 from dataclasses import dataclass, field, replace
-from typing import Literal
+from typing import Literal, cast
 
 from ..exceptions import FretboardGeometryError, GeometryException
 from ..fret import FretCalculator
@@ -65,7 +68,13 @@ from .runes import (
 )
 from .skew import FretSkew
 from .surface import FretboardSurface
-from .viking import VIKING_LEAST, VIKING_SYMBOLS, viking_box, viking_symbol
+from .viking import (
+    DEFAULT_VIKINGS,
+    VIKING_LEAST,
+    VIKING_SYMBOLS,
+    viking_box,
+    viking_symbol,
+)
 from .x_mark import X_MARK_STROKE, x_mark
 from .yin_yang import YIN_YANG_LEAST, yin_yang
 
@@ -86,14 +95,8 @@ InlayStyle = Literal[
     "bullet_hole",
     "yin_yang",
     "x_mark",
-    "lightning",
-    "mjolnir",
-    "valknut",
-    "yggdrasil",
-    "jormungandr",
-    "viking_ship",
-    "viking_axe",
-    "horn_triskelion",
+    "viking",
+    "mixed",
     "custom",
 ]
 
@@ -114,14 +117,8 @@ INLAY_STYLES: tuple[str, ...] = (
     "bullet_hole",
     "yin_yang",
     "x_mark",
-    "lightning",
-    "mjolnir",
-    "valknut",
-    "yggdrasil",
-    "jormungandr",
-    "viking_ship",
-    "viking_axe",
-    "horn_triskelion",
+    "viking",
+    "mixed",
     "custom",
 )
 """Every inlay style, in the order the form offers them."""
@@ -135,7 +132,7 @@ SYMBOL_STYLES: frozenset[str] = frozenset(
         "bullet_hole",
         "yin_yang",
         "x_mark",
-        *VIKING_SYMBOLS,
+        "viking",
     }
 )
 """Styles that set one symbol in every marker's fret space, as large as it
@@ -145,7 +142,7 @@ ROUND_SYMBOLS: frozenset[str] = frozenset({"bullet_hole", "yin_yang"})
 """Symbols one unit across whichever way they turn, their detail drawn for
 the size they are cut at: no part thinner than ``SYMBOL_THINNEST``."""
 
-SIZED_SYMBOLS: frozenset[str] = ROUND_SYMBOLS | frozenset(VIKING_SYMBOLS)
+SIZED_SYMBOLS: frozenset[str] = ROUND_SYMBOLS | {"viking"}
 """Symbols drawn for the size they are cut at, the round ones and the
 Viking ones: no part thinner than ``SYMBOL_THINNEST``."""
 
@@ -161,10 +158,23 @@ BOARD_STYLES: frozenset[str] = frozenset(INLAY_STYLES) - {
     "barbed_wire",
     "barbed_wire_2",
     "dot",
+    "mixed",
     *SYMBOL_STYLES,
 }
 """Styles that span the board between two frets, one per fret, leaning
 point by point with slanted frets."""
+
+MIXED_CHOICES: tuple[str, ...] = (
+    *(style for style in INLAY_STYLES if style not in {"runes", "viking", "mixed"}),
+    *VIKING_SYMBOLS,
+    *RUNES,
+)
+"""What a ``mixed`` layout's marker fret can have: any other style's
+marker, a Viking symbol or a rune, by name."""
+
+DEFAULT_MIXED: tuple[str, ...] = ("dot",)
+"""A ``mixed`` layout's markers when none are chosen: a dot at every
+marker fret, to choose from."""
 
 TRAPEZOID_SHORT_SIDE = 0.55
 """A trapezoid's treble edge as a share of its bass edge."""
@@ -299,6 +309,13 @@ class InlayLayout:
         runes: The ``runes`` style's runes (``runes.RUNES`` names), one per
             marker fret from the nut, starting over when there are more
             frets; empty for ``DEFAULT_RUNES``.
+        vikings: The ``viking`` style's symbols (``viking.VIKING_SYMBOLS``
+            names), one per marker fret from the nut, as ``runes``; empty
+            for ``DEFAULT_VIKINGS``.
+        mixed: The ``mixed`` style's markers (``MIXED_CHOICES``: a style,
+            a Viking symbol or a rune), one per marker fret from the nut,
+            as ``runes``; empty for ``DEFAULT_MIXED``. Each fret's marker
+            is made as its own style makes it there.
 
     Raises:
         FretboardGeometryError: If the depth cannot fit the fretboard
@@ -318,11 +335,22 @@ class InlayLayout:
     bass_sign: float = -1.0
     custom_points: tuple[DrawnPoint, ...] = ()
     runes: tuple[str, ...] = ()
+    vikings: tuple[str, ...] = ()
+    mixed: tuple[str, ...] = ()
     markers: tuple[InlayMarker, ...] = field(init=False)
 
     def __post_init__(self) -> None:
         """Validate parameters and build every marker outline."""
         self._validate()
+        if self.style == "mixed":
+            frets = sorted((*self.single_marker_frets, *self.double_marker_frets))
+            mixed = [
+                marker
+                for index, fret_number in enumerate(frets)
+                for marker in self._chosen(index, (fret_number,)).markers
+            ]
+            object.__setattr__(self, "markers", tuple(mixed))
+            return
 
         fret_positions = {
             fret.number: fret.distance_from_nut
@@ -465,8 +493,9 @@ class InlayLayout:
         a Latin cross, upright as a rune is, its head toward the bass edge;
         an iron cross; an ankh, upright as the cross; a bullet hole, turned
         ``BULLET_HOLE_TURN`` on for each marker; a yin and yang's light half
-        and light dot, the dark half's head toward the bass edge; an X; a
-        Viking symbol, upright as a rune is, about the middle of its box
+        and light dot, the dark half's head toward the bass edge; an X; the
+        ``index``-th marker's Viking symbol (``vikings``, starting over),
+        upright as a rune is, about the middle of its box
         (``viking.viking_box``), in its picture's unit. The wood each
         leaves standing inside it: ``symbol_holes``.
 
@@ -573,12 +602,42 @@ class InlayLayout:
         drawn = (
             yin_yang(min(least, YIN_YANG_LEAST))
             if self.style == "yin_yang"
-            else viking_symbol(self.style, min(least, VIKING_LEAST))
+            else viking_symbol(self._viking(index), min(least, VIKING_LEAST))
         )
         return tuple(
             (placed(outline), tuple(placed(hole) for hole in holes))
             for outline, holes in drawn
         )
+
+    def _chosen(self, index: int, frets: Sequence[int]) -> InlayLayout:
+        """Return the ``index``-th marker of a ``mixed`` layout (``mixed``,
+        starting over) as a layout of its own style at ``frets``."""
+        names = self.mixed or DEFAULT_MIXED
+        name = names[index % len(names)]
+        style = name
+        if name in RUNES:
+            style = "runes"
+        elif name in VIKING_SYMBOLS:
+            style = "viking"
+        return replace(
+            self,
+            single_marker_frets=tuple(
+                f for f in self.single_marker_frets if f in frets
+            ),
+            double_marker_frets=tuple(
+                f for f in self.double_marker_frets if f in frets
+            ),
+            style=cast(InlayStyle, style),
+            runes=(name,) if style == "runes" else (),
+            vikings=(name,) if style == "viking" else (),
+            mixed=(),
+        )
+
+    def _viking(self, index: int) -> str:
+        """Return the ``index``-th marker's Viking symbol (``vikings``,
+        starting over)."""
+        names = self.vikings or DEFAULT_VIKINGS
+        return names[index % len(names)]
 
     def _upright(self, points: Sequence[tuple[float, float]]) -> tuple[Point2D, ...]:
         """Return ``(along, across)`` points of a symbol one unit long
@@ -613,9 +672,9 @@ class InlayLayout:
         if self.style in ROUND_SYMBOLS:
             # One unit across however it turns, whatever its detail.
             along = across = 1.0
-        elif self.style in VIKING_SYMBOLS:
+        elif self.style == "viking":
             # The box every drawing of it fits in.
-            along, across = viking_box(self.style)
+            along, across = viking_box(self._viking(index))
         else:
             along = max(abs(p.x) for shape in shapes for p in shape) * 2.0
             across = max(abs(p.y) for shape in shapes for p in shape) * 2.0
@@ -636,7 +695,7 @@ class InlayLayout:
             "bullet_hole": BULLET_HOLE_LEAST / ROUND_SYMBOL_MARGIN,
             "yin_yang": YIN_YANG_LEAST / ROUND_SYMBOL_MARGIN,
             "x_mark": X_MARK_STROKE,
-            **dict.fromkeys(VIKING_SYMBOLS, VIKING_LEAST / ROUND_SYMBOL_MARGIN),
+            "viking": VIKING_LEAST / ROUND_SYMBOL_MARGIN,
         }[self.style]
         if scale * thinnest < SYMBOL_THINNEST:
             raise FretboardGeometryError(
@@ -740,6 +799,9 @@ class InlayLayout:
         frets = sorted((*self.single_marker_frets, *self.double_marker_frets))
         if not frets:
             return DEFAULT_CUSTOM_POINTS
+        if self.style == "mixed":
+            # The first marker's, held inside the limits of every fret.
+            return self._chosen(0, frets).editable_points()
         fret_number = frets[0]
         positions = {
             fret.number: fret.distance_from_nut
@@ -778,7 +840,7 @@ class InlayLayout:
             shapes = self.symbol_shapes(
                 0,
                 RUNE_EDITOR_TOLERANCE,
-                plainest if self.style in VIKING_SYMBOLS else None,
+                plainest if self.style == "viking" else None,
             )
             along = max(abs(p.x) for shape in shapes for p in shape) * 2.0
             wide = max(abs(p.y) for shape in shapes for p in shape) * 2.0
@@ -859,6 +921,18 @@ class InlayLayout:
         if unknown:
             raise FretboardGeometryError(
                 f"Unknown rune {unknown[0]!r}; use one of {', '.join(RUNES)}."
+            )
+        unknown = [name for name in self.vikings if name not in VIKING_SYMBOLS]
+        if unknown:
+            raise FretboardGeometryError(
+                f"Unknown Viking symbol {unknown[0]!r}; use one of "
+                f"{', '.join(VIKING_SYMBOLS)}."
+            )
+        unknown = [name for name in self.mixed if name not in MIXED_CHOICES]
+        if unknown:
+            raise FretboardGeometryError(
+                f"Unknown marker {unknown[0]!r}; use a style, a Viking symbol "
+                f"or a rune: {', '.join(MIXED_CHOICES)}."
             )
         if not math.isfinite(self.depth) or self.depth <= 0.0:
             raise FretboardGeometryError(

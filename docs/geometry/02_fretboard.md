@@ -98,14 +98,8 @@ one of `INLAY_STYLES`:
 | `bullet_hole` | Bullet holes: lightning cracks round a hole of wood, turned on at every fret — see below |
 | `yin_yang` | Yin and yang: the light half and a light dot inlaid, the board's wood the dark half, a ring round it where there is room — see below |
 | `x_mark` | X marks the spot: two strokes crossing corner to corner, one piece |
-| `lightning` | Thor's lightning: a zigzag bolt — see Viking symbols below |
-| `mjolnir` | Mjölnir, Thor's hammer as the builder sketched it, its head toward the bass edge: the head rising to a round crown in the middle, its underside curving up into the handle, a knob at the handle's end |
-| `valknut` | The valknut, Odin's knot: three triangles woven together |
-| `yggdrasil` | Yggdrasil, the world tree: a crown of forking branches, its roots spread below |
-| `jormungandr` | Jörmungandr, the world serpent, in a ring biting its tail |
-| `viking_ship` | A longship under sail, its prow and stern curling over, shields along its side |
-| `viking_axe` | A bearded axe |
-| `horn_triskelion` | Odin's three drinking horns, their mouths out, woven together |
+| `viking` | A Viking symbol at every marker fret, chosen for each (`inlay_vikings`) — see Viking symbols below |
+| `mixed` | Any marker at every marker fret, chosen for each (`inlay_mixed`) — see Mixed markers below |
 | `custom` | Your own shape (`inlay_points`), drawn once and fitted to every fret space — see below |
 
 `barbed_wire_2` spans `BARBED_WIRE_2_SPAN` (80 %) of the board's width at
@@ -190,6 +184,26 @@ shape kept).
 
 ### Viking symbols
 
+`viking` sets a Viking symbol in every marker fret: `inlay_vikings` names
+them nut first, starting over when there are more frets, as
+`inlay_runes` does; empty, all eight in order (`DEFAULT_VIKINGS`). In the
+inlay editor each marker fret has its own choice. The symbols:
+
+| Name | Symbol |
+|---|---|
+| `lightning` | Thor's lightning: a zigzag bolt |
+| `mjolnir` | Mjölnir, Thor's hammer as the builder sketched it, its head toward the bass edge: the head rising to a round crown in the middle, its underside curving up into the handle, a knob at the handle's end |
+| `valknut` | The valknut, Odin's knot: three triangles woven together |
+| `yggdrasil` | Yggdrasil, the world tree: a crown of forking branches, its roots spread below |
+| `jormungandr` | Jörmungandr, the world serpent, in a ring biting its tail |
+| `viking_ship` | A longship under sail, its prow and stern curling over, shields along its side |
+| `viking_axe` | A bearded axe |
+| `horn_triskelion` | Odin's three drinking horns, their mouths out, woven together |
+
+A design saved when each symbol was a style of its own (`inlay_style`
+`mjolnir`, say) loads as `viking` with that symbol at every fret
+(`upgrade_design`).
+
 The eight Viking symbols (`geometry.fretboard.viking`, `VIKING_SYMBOLS`)
 are pictures drawn from simple parts (`geometry.fretboard.drawn_symbol`):
 strokes of a round pen, filled polygons and, for the valknut, triangles
@@ -221,6 +235,18 @@ each is six pieces. On a smaller marker the gaps would cut the bands away,
 so the layers are merged into one piece: the valknut woven where the
 least width is 0.06 or less (the 3rd and 5th frets of a 24 in scale),
 the horns where it is 0.1 or less (up to the 19th).
+
+### Mixed markers
+
+`mixed` gives every marker fret a marker of its own: `inlay_mixed` names
+them nut first, starting over when there are more frets, each any other
+style (`dot`, `block`, `cross`, `custom`…), a Viking symbol (`mjolnir`…)
+or a rune (`fehu`…) (`MIXED_CHOICES`); empty, a dot at every fret
+(`DEFAULT_MIXED`). Each fret's marker is made as its own style makes it
+there, two dots or barbed wires at a double-marker fret and one of
+anything else; a `custom` one is the drawn shape (`inlay_points`). The
+inlay editor gives each marker fret its own choice, grouped as markers,
+Viking symbols and runes, and starts a drawing from the first fret's.
 
 ### Runes
 

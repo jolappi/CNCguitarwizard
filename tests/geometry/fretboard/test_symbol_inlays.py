@@ -364,20 +364,21 @@ def test_an_unknown_rune_is_refused() -> None:
 
 
 def test_the_page_offers_the_runes_and_each_frets_choice() -> None:
-    runes = parameter_schema()["runes"]
+    runes = parameter_schema()["inlay_choices"]["inlay_runes"]
     assert [rune["name"] for rune in runes] == list(RUNES)
-    assert runes[0] == {"name": "fehu", "glyph": "ᚠ", "meaning": "wealth, cattle"}
+    assert runes[0] == {"name": "fehu", "label": "ᚠ Fehu — wealth, cattle"}
 
     layout = inlay_editor_layout(
         {"prototype": {"inlay_style": "runes", "inlay_runes": ["algiz", "tiwaz"]}}
     )
     assert layout["problem"] is None
-    assert layout["runes"][:3] == [
-        {"fret": 3, "rune": "algiz"},
-        {"fret": 5, "rune": "tiwaz"},
-        {"fret": 7, "rune": "algiz"},
+    assert layout["choices"]["setting"] == "inlay_runes"
+    assert layout["choices"]["frets"][:3] == [
+        {"fret": 3, "name": "algiz"},
+        {"fret": 5, "name": "tiwaz"},
+        {"fret": 7, "name": "algiz"},
     ]
-    assert inlay_editor_layout({"prototype": {}})["runes"] == []
+    assert inlay_editor_layout({"prototype": {}})["choices"] is None
 
 
 @pytest.mark.parametrize("style", sorted(SYMBOL_STYLES))

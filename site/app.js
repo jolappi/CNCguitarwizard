@@ -7259,7 +7259,7 @@ function resetJoint(styleField, lineFields) {
 
 const inlayEditor = {
   panel: document.getElementById("inlay-editor"),
-  runeChoices: document.getElementById("inlay-editor-runes"),
+  markerChoices: document.getElementById("inlay-editor-choices"),
   svg: document.getElementById("inlay-editor-svg"),
   boardSvg: document.getElementById("inlay-editor-board"),
   status: document.getElementById("inlay-editor-status"),
@@ -7302,52 +7302,67 @@ const inlayEditor = {
       this.layout = layout;
       this.points = layout.points.map((p) => [...p]);
       this.draw();
-      this.showRunes();
+      this.showChoices();
     } catch (error) {
       this.setStatus(`Cannot draw the markers: ${error.message}`, "bad");
     }
   },
 
-  // With the runes style, a choice of rune for every marker fret, each
-  // with what it stands for; a change writes them all (inlay_runes, nut
-  // first).
-  showRunes() {
-    const choices = this.layout.runes || [];
-    this.runeChoices.hidden = choices.length === 0;
-    this.runeChoices.replaceChildren();
+  // With the runes, Viking or mixed style, a choice for every marker
+  // fret: a rune (named with its glyph and what it stands for), a Viking
+  // symbol, or any marker. A change writes them all, nut first, to the
+  // setting that holds them (inlay_runes, inlay_vikings, inlay_mixed).
+  showChoices() {
+    const choices = this.layout.choices;
+    this.markerChoices.hidden = !choices;
+    this.markerChoices.replaceChildren();
+    if (!choices) return;
+    const options = schema.inlay_choices[choices.setting];
     const write = (names) => setControlValue(
-      form.querySelector('[data-set="prototype"][data-name="inlay_runes"]'), names,
+      form.querySelector(`[data-set="prototype"][data-name="${choices.setting}"]`), names,
     );
-    // A rune for every fret at random, no two the same while there are
-    // runes enough (24): kept in inlay_runes, so Undo takes it back.
+    // One for every fret at random, no two the same while there are
+    // enough to choose from: kept in the setting, so Undo takes it back.
     const random = document.createElement("button");
     random.type = "button";
     random.className = "secondary";
-    random.textContent = "Random runes";
-    random.title = "A rune for every marker fret at random, no two the same (Undo takes it back)";
+    random.textContent = "Random";
+    random.title = "One for every marker fret at random, no two the same while there are enough (Undo takes it back)";
     random.addEventListener("click", () => {
-      const names = schema.runes.map(({ name }) => name);
+      const names = options.map(({ name }) => name);
       for (let i = names.length - 1; i > 0; i--) {
         const j = Math.floor(Math.random() * (i + 1));
         [names[i], names[j]] = [names[j], names[i]];
       }
-      write(choices.map((_, index) => names[index % names.length]));
+      write(choices.frets.map((_, index) => names[index % names.length]));
     });
-    this.runeChoices.appendChild(random);
-    const selects = choices.map(({ fret, rune }) => {
+    this.markerChoices.appendChild(random);
+    const selects = choices.frets.map(({ fret, name }) => {
       const label = document.createElement("label");
       label.textContent = `Fret ${fret}`;
       const select = document.createElement("select");
-      for (const { name, glyph, meaning } of schema.runes) {
-        const option = document.createElement("option");
-        option.value = name;
-        option.textContent = `${glyph} ${name[0].toUpperCase()}${name.slice(1)} — ${meaning}`;
-        select.appendChild(option);
+      const groups = new Map();
+      for (const option of options) {
+        // The mixed style's choices under their group's heading.
+        let parent = select;
+        if (option.group) {
+          if (!groups.has(option.group)) {
+            const group = document.createElement("optgroup");
+            group.label = option.group;
+            select.appendChild(group);
+            groups.set(option.group, group);
+          }
+          parent = groups.get(option.group);
+        }
+        const element = document.createElement("option");
+        element.value = option.name;
+        element.textContent = option.label;
+        parent.appendChild(element);
       }
-      select.value = rune;
-      select.title = `The rune at fret ${fret}`;
+      select.value = name;
+      select.title = `The marker at fret ${fret}`;
       label.appendChild(select);
-      this.runeChoices.appendChild(label);
+      this.markerChoices.appendChild(label);
       return select;
     });
     for (const select of selects) {
