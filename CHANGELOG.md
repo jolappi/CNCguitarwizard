@@ -222,6 +222,18 @@
 
 ### Added
 
+- Fret markers of your own, fret by fret, in the mixed style: under each
+  marker fret's choice in the inlay editor, *SVG* and *DXF* save that
+  fret's marker as it is cut, as a template to draw on in another
+  program (`webapp.marker_template`), and *Import* reads a drawing back
+  as that fret's marker (`webapp.import_marker`, `inlay_imported`, chosen
+  as `imported_1`, `imported_2`... in `inlay_mixed`). Every closed shape
+  drawn counts (`drawings.read_template_shapes`): one inside another is
+  wood left standing in it, one inside that a piece again. An imported
+  marker keeps the size it was drawn at any fret it fits and is shrunk
+  evenly where a fret space is too small, so it can go to any fret;
+  *Random* puts every imported marker at a fret of its own and picks the
+  others at random.
 - A scarf-jointed neck blank (`neck_blank` / `NeckMachiningParameters.blank`
   = `"scarf"`): the angled headstock is glued on first and the glued
   blank cut from its break line (`NeckMachiningPlan.scarf`, a

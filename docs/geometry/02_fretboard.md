@@ -248,6 +248,23 @@ anything else; a `custom` one is the drawn shape (`inlay_points`). The
 inlay editor gives each marker fret its own choice, grouped as markers,
 Viking symbols and runes, and starts a drawing from the first fret's.
 
+A fret can also have a marker imported from a drawing (`inlay_imported`,
+named `imported_1`, `imported_2`... in `inlay_mixed`; see
+[Outline templates](../render/03_svg_templates.md)). Each is its pieces
+(`ImportedMarker`), every piece an outline and the wood left standing
+inside it, closed rings of `(x, y)` points in mm: `x` along the neck from
+the middle of its fret space, `y` across, as on a board whose bass edge
+is at -Y. It is set round its fret space's middle as drawn, at the size
+drawn, and shrunk evenly about that middle (never stretched) where it
+would come within `CUSTOM_CLEARANCE` (1 mm) of a fret or the board's
+edge, so it can go to any fret; on a board whose bass edge is at +Y it is
+turned half round, as a rune is, never mirrored. Its pieces turn together
+with slanted frets, about the middle. The wood inside it keeps
+`SYMBOL_THINNEST` (1.1 mm) from its edge as an ankh's does: a hole is
+drawn smaller where it would not, and a marker refused where none would
+be left. Nothing else limits a drawing: the inlay cutter rounds what it
+cannot reach, the pocket and the piece alike (`cam.inlays.inlay_fit_outline`).
+
 ### Runes
 
 `runes` sets a rune of the Elder Futhark (`geometry.fretboard.runes`) in

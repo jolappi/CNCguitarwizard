@@ -2232,17 +2232,24 @@ async function exportOutline(part, kind = "svg") {
     editor.setStatus(`Cannot export the outline: ${result.error}`, "bad");
     return;
   }
+  const name = saveTemplate(result[kind], `${part}-outline`, kind);
+  editor.setStatus(kind === "dxf"
+    ? `Saved ${name}: edit the outline on layer cgwOutline, keep the red marks (cgwMarkA–C), then Import DXF.`
+    : `Saved ${name}: edit the black outline, keep the red marks, then Import SVG.`, "ok");
+}
+
+// Download a template (SVG or DXF) named after the guitar; return its
+// file name.
+function saveTemplate(text, what, kind) {
   const link = document.createElement("a");
   const type = kind === "dxf" ? "application/dxf" : "image/svg+xml";
-  link.href = URL.createObjectURL(new Blob([result[kind]], { type }));
-  link.download = `${fileStem(guitarName.value) || "cncguitarwizard"}-${part}-outline.${kind}`;
+  link.href = URL.createObjectURL(new Blob([text], { type }));
+  link.download = `${fileStem(guitarName.value) || "cncguitarwizard"}-${what}.${kind}`;
   document.body.appendChild(link);
   link.click();
   link.remove();
   setTimeout(() => URL.revokeObjectURL(link.href), 1000);
-  editor.setStatus(kind === "dxf"
-    ? `Saved ${link.download}: edit the outline on layer cgwOutline, keep the red marks (cgwMarkA–C), then Import DXF.`
-    : `Saved ${link.download}: edit the black outline, keep the red marks, then Import SVG.`, "ok");
+  return link.download;
 }
 
 async function importOutline(part, file) {
@@ -7317,32 +7324,52 @@ const inlayEditor = {
   // fret: a rune (named with its glyph and what it stands for), a Viking
   // symbol, or any marker. A change writes them all, nut first, to the
   // setting that holds them (inlay_runes, inlay_vikings, inlay_mixed).
+  // With mixed, each fret's marker can be saved as a template and a
+  // drawing imported for it (markerFiles): one more marker to choose,
+  // imported_1, imported_2..., which Random keeps on the board.
   showChoices() {
     const choices = this.layout.choices;
     this.markerChoices.hidden = !choices;
     this.markerChoices.replaceChildren();
     if (!choices) return;
-    const options = schema.inlay_choices[choices.setting];
-    const write = (names) => setControlValue(
-      form.querySelector(`[data-set="prototype"][data-name="${choices.setting}"]`), names,
-    );
+    const imported = Array.from({ length: choices.imported || 0 }, (_, index) => ({
+      name: `imported_${index + 1}`, label: `Imported ${index + 1}`, group: "Imported",
+    }));
+    const options = [...schema.inlay_choices[choices.setting], ...imported];
+    // A change here (an import's notice let go of).
+    const write = (names) => {
+      this.notice = "";
+      setControlValue(form.querySelector(`[data-set="prototype"][data-name="${choices.setting}"]`), names);
+    };
+    const shuffled = (list) => {
+      const items = [...list];
+      for (let i = items.length - 1; i > 0; i--) {
+        const j = Math.floor(Math.random() * (i + 1));
+        [items[i], items[j]] = [items[j], items[i]];
+      }
+      return items;
+    };
     // One for every fret at random, no two the same while there are
-    // enough to choose from: kept in the setting, so Undo takes it back.
+    // enough to choose from, every imported marker kept at a fret of its
+    // own: kept in the setting, so Undo takes it back.
     const random = document.createElement("button");
     random.type = "button";
     random.className = "secondary";
     random.textContent = "Random";
-    random.title = "One for every marker fret at random, no two the same while there are enough (Undo takes it back)";
+    random.title = imported.length
+      ? "Every imported marker at a fret of its own at random, the other frets one marker each at random (Undo takes it back)"
+      : "One for every marker fret at random, no two the same while there are enough (Undo takes it back)";
     random.addEventListener("click", () => {
-      const names = options.map(({ name }) => name);
-      for (let i = names.length - 1; i > 0; i--) {
-        const j = Math.floor(Math.random() * (i + 1));
-        [names[i], names[j]] = [names[j], names[i]];
-      }
-      write(choices.frets.map((_, index) => names[index % names.length]));
+      const count = choices.frets.length;
+      const kept = shuffled(imported.map(({ name }) => name)).slice(0, count);
+      const names = shuffled(schema.inlay_choices[choices.setting].map(({ name }) => name));
+      const rest = Array.from({ length: count - kept.length }, (_, index) => names[index % names.length]);
+      write(shuffled([...kept, ...rest]));
     });
     this.markerChoices.appendChild(random);
     const selects = choices.frets.map(({ fret, name }) => {
+      const row = document.createElement("div");
+      row.className = "marker-choice";
       const label = document.createElement("label");
       label.textContent = `Fret ${fret}`;
       const select = document.createElement("select");
@@ -7367,12 +7394,101 @@ const inlayEditor = {
       select.value = name;
       select.title = `The marker at fret ${fret}`;
       label.appendChild(select);
-      this.markerChoices.appendChild(label);
+      row.appendChild(label);
+      if (choices.setting === "inlay_mixed") row.appendChild(this.markerFiles(fret));
+      this.markerChoices.appendChild(row);
       return select;
     });
     for (const select of selects) {
       select.addEventListener("change", () => write(selects.map((each) => each.value)));
     }
+  },
+
+  // A fret's marker saved as an SVG or DXF template to draw on in another
+  // program, and a drawing read back as that fret's own marker.
+  markerFiles(fret) {
+    const bar = document.createElement("div");
+    bar.className = "marker-file";
+    const button = (text, title, action) => {
+      const element = document.createElement("button");
+      element.type = "button";
+      element.className = "secondary";
+      element.textContent = text;
+      element.title = title;
+      element.addEventListener("click", action);
+      bar.appendChild(element);
+    };
+    for (const kind of ["svg", "dxf"]) {
+      button(kind.toUpperCase(),
+        `Save fret ${fret}'s marker as ${kind === "svg" ? "an SVG" : "a DXF"} template, 1:1 in millimetres, to draw on in another program`,
+        () => this.exportMarker(fret, kind));
+    }
+    button("Import",
+      `Read fret ${fret}'s marker back from an SVG or DXF drawing: its closed shapes, one inside another the wood left standing in it`,
+      () => {
+        const input = document.createElement("input");
+        input.type = "file";
+        input.accept = ".svg,.dxf,image/svg+xml";
+        input.addEventListener("change", () => {
+          if (input.files[0]) this.importMarker(fret, input.files[0]);
+        });
+        input.click();
+      });
+    return bar;
+  },
+
+  async exportMarker(fret, kind) {
+    if (!pyodide) return;
+    let payload;
+    try {
+      payload = collectValues();
+    } catch (error) {
+      this.setStatus(`Cannot export fret ${fret}'s marker: ${error.message}`, "bad");
+      return;
+    }
+    pyodide.globals.set("payload_json", JSON.stringify(payload));
+    pyodide.globals.set("marker_fret", fret);
+    pyodide.globals.set("marker_kind", kind);
+    const result = await runPython(
+      "import json\nfrom cncguitarwizard.webapp import marker_template\n" +
+      "json.dumps(marker_template(json.loads(payload_json), marker_fret, marker_kind))"
+    );
+    if (result.error) {
+      this.setStatus(`Cannot export fret ${fret}'s marker: ${result.error}`, "bad");
+      return;
+    }
+    const name = saveTemplate(result[kind], `fret-${fret}-marker`, kind);
+    this.setStatus(`Saved ${name}: draw the marker as closed shapes in the Outline layer, keep the red marks, then Import on fret ${fret}.`, "ok");
+  },
+
+  // The imported marker set at its fret, the mixed style's markers and
+  // the imported ones written as one change to undo.
+  async importMarker(fret, file) {
+    if (!pyodide) return;
+    let payload;
+    try {
+      payload = collectValues();
+    } catch (error) {
+      this.setStatus(`Cannot import ${file.name}: ${error.message}`, "bad");
+      return;
+    }
+    pyodide.globals.set("payload_json", JSON.stringify(payload));
+    pyodide.globals.set("marker_fret", fret);
+    pyodide.globals.set("marker_svg", await file.text());
+    const result = await runPython(
+      "import json\nfrom cncguitarwizard.webapp import import_marker\n" +
+      "json.dumps(import_marker(json.loads(payload_json), marker_fret, marker_svg))"
+    );
+    if (result.error) {
+      this.setStatus(`Cannot import ${file.name}: ${result.error}`, "bad");
+      return;
+    }
+    for (const [name, value] of Object.entries(result.values)) {
+      setControlValue(form.querySelector(`[data-set="prototype"][data-name="${name}"]`), value);
+    }
+    syncMirrors();
+    this.notice = result.message;
+    this.refresh();
   },
 
   scheduleRefresh() {

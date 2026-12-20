@@ -2,6 +2,7 @@
 
 import dataclasses
 import math
+from collections.abc import Callable
 
 import pytest
 
@@ -12,6 +13,7 @@ from cncguitarwizard.drawings import (
     fit_headstock,
     read_template_outline,
     read_template_pattern,
+    read_template_shapes,
     template_dxf,
     template_svg,
 )
@@ -364,3 +366,36 @@ def test_an_outline_drawn_anew_in_a_cad_program_and_its_pattern() -> None:
     assert [[(p.x, p.y) for p in line] for line in pattern.lines] == [
         [(20.0, 0.0), (60.0, 0.0)]
     ]
+
+
+@pytest.mark.parametrize("render", [template_svg, template_dxf])
+def test_every_closed_shape_drawn_is_written_and_read_back(
+    render: Callable[..., str],
+) -> None:
+    square = [Point2D(0, 0), Point2D(40, 0), Point2D(40, 40), Point2D(0, 40)]
+    inner = (Point2D(10, 10), Point2D(30, 10), Point2D(30, 30), Point2D(10, 30))
+    apart = (Point2D(60, 0), Point2D(70, 0), Point2D(65, 9))
+    spans = tuple((a, a, b, b) for a, b in zip(square, square[1:] + square[:1]))
+    text = render("marker", BODY, spans, [], others=[inner, apart])
+
+    read = read_template_shapes(text, BODY)
+    assert read.scale == pytest.approx(1.0) and read.open == 0
+    assert sorted(len(ring) for ring in read.rings) == [3, 4, 4]
+    assert {(round(p.x, 3), round(p.y, 3)) for ring in read.rings for p in ring} == {
+        (p.x, p.y) for p in (*square, *inner, *apart)
+    }
+    # The outline is still the one read as the outline.
+    assert max(p.x for p in read_template_outline(text, BODY).points) == 40
+
+
+def test_open_lines_are_left_out_of_the_closed_shapes() -> None:
+    svg = _body_svg([Point2D(0, 0), Point2D(10, 0), Point2D(10, 10), Point2D(0, 10)])
+    svg = svg.replace(
+        "  </g>\n</svg>", '    <path d="M0 0 L50 0 L50 50"/>\n  </g>\n</svg>'
+    )
+    read = read_template_shapes(svg, BODY)
+    assert len(read.rings) == 1 and read.open == 1
+    start = svg.index('<path id="cgwOutline"')
+    end = svg.index("/>", start) + 2
+    with pytest.raises(DrawingError, match="no closed shape"):
+        read_template_shapes(svg[:start] + svg[end:], BODY)

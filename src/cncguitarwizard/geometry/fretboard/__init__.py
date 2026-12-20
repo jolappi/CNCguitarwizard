@@ -2,7 +2,7 @@
 
 from .fret_layout import FretLayout, shortened
 from .fretboard import Fretboard
-from .inlay_layout import InlayLayout, InlayMarker, InlayStyle
+from .inlay_layout import ImportedMarker, InlayLayout, InlayMarker, InlayStyle
 from .profiles import FretboardCrossSection, FretboardSideProfile
 from .scallops import FretboardScallops
 from .skew import FretSkew
@@ -16,6 +16,7 @@ __all__ = [
     "FretboardSurface",
     "FretLayout",
     "FretSkew",
+    "ImportedMarker",
     "InlayLayout",
     "InlayMarker",
     "InlayStyle",

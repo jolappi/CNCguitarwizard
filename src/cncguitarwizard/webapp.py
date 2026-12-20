@@ -55,6 +55,7 @@ from .drawings import (
     fit_headstock,
     read_template_outline,
     read_template_pattern,
+    read_template_shapes,
     template_dxf,
     template_svg,
 )
@@ -75,12 +76,15 @@ from .geometry.body import (
 from .geometry.exceptions import GeometryException
 from .geometry.fret import FretCalculator
 from .geometry.fretboard.inlay_layout import (
+    CUSTOM_CLEARANCE,
     CUSTOM_ROUND_SAMPLES,
     DEFAULT_CUSTOM_POINTS,
     DEFAULT_MIXED,
     INLAY_STYLES,
     MIXED_CHOICES,
     custom_limits,
+    imported_name,
+    imported_number,
 )
 from .geometry.fretboard.runes import DEFAULT_RUNES, RUNES
 from .geometry.fretboard.viking import DEFAULT_VIKINGS, VIKING_SYMBOLS
@@ -1641,11 +1645,13 @@ def inlay_editor_layout(payload: dict[str, Any]) -> dict[str, Any]:
         an ankh's loop) and every fret's line for the board's preview,
         ``choices`` each marker fret's rune, Viking symbol or marker for the
         ``runes``, ``viking`` and ``mixed`` styles (``None`` for the
-        others), ``{"setting", "frets"}``: the setting that holds them
-        (``inlay_runes``, ``inlay_vikings`` or ``inlay_mixed``) and each
-        ``{"fret", "name"}``, nut first, the setting's names starting
-        over; and ``problem``, why the markers cannot be cut as drawn
-        (``None`` when they can).
+        others), ``{"setting", "frets", "imported"}``: the setting that
+        holds them (``inlay_runes``, ``inlay_vikings`` or ``inlay_mixed``),
+        each ``{"fret", "name"}``, nut first, the setting's names starting
+        over, and how many imported markers there are to choose from
+        (``inlay_imported``, ``imported_1``...; for ``mixed``, else 0);
+        and ``problem``, why the markers cannot be cut as drawn (``None``
+        when they can).
     """
     try:
         built = Prototype001Parameters(**_coerce(payload.get("prototype", {})))
@@ -1711,6 +1717,9 @@ def inlay_editor_layout(payload: dict[str, Any]) -> dict[str, Any]:
                 {"fret": fret, "name": names[index % len(names)]}
                 for index, fret in enumerate(frets)
             ],
+            "imported": (
+                len(parameters.inlay_imported) if setting == "inlay_mixed" else 0
+            ),
         }
 
     def fret_line(position: float) -> list[list[float]]:
@@ -3023,6 +3032,269 @@ def _import_inlay(payload: dict[str, Any], svg: str) -> dict[str, Any]:
         )
     return {
         "values": {"inlay_style": "custom", "inlay_points": points},
+        "message": message + ".",
+    }
+
+
+def marker_template(
+    payload: dict[str, Any], fret: int, kind: str = "svg"
+) -> dict[str, Any]:
+    """Return one fret's marker as a template, to draw on in another program.
+
+    As ``outline_template`` draws the inlay editor's (``_INLAY_MARKS``,
+    X from the fret toward the nut): the marker as it is cut at that
+    fret, 1:1 in millimetres, each of its pieces and the wood left inside
+    it a closed path in the *Outline* layer; on the *Reference* layer the
+    fret space, the board's edges, the centreline and where the marker
+    keeps ``CUSTOM_CLEARANCE`` from them. ``import_marker`` reads it back.
+
+    Args:
+        payload: ``{"prototype": {...}}`` as for ``start_build``.
+        fret: A marker fret.
+        kind: ``"svg"`` or ``"dxf"``.
+
+    Returns:
+        ``{kind: text}`` or ``{"error": message}``.
+    """
+    renders = {"svg": template_svg, "dxf": template_dxf}
+    if kind not in renders:
+        return {"error": f"There is no {kind!r} template."}
+    try:
+        return {kind: _marker_template(payload, fret, renders[kind])}
+    except _LaidOutError as error:
+        return {"error": str(error)}
+    except (CNCGuitarWizardError, TypeError, ValueError) as error:
+        return {"error": f"{type(error).__name__}: {error}"}
+
+
+def import_marker(payload: dict[str, Any], fret: int, svg: str) -> dict[str, Any]:
+    """Read a fret's marker back from a template drawn in another program.
+
+    Every closed shape drawn outside the reference layer, placed by the
+    registration marks (``read_template_shapes``) and thinned to within
+    ``INLAY_IMPORT_TOLERANCE`` of itself: a shape inside another is wood
+    left standing in it, one inside that a piece again. The marker is
+    kept as drawn round the fret space's middle (``inlay_imported``, see
+    ``InlayLayout.imported``) and set at that fret in the mixed style:
+    in place of the fret's own imported marker, or as a new one.
+
+    Args:
+        payload: ``{"prototype": {...}}`` as for ``start_build``.
+        fret: A marker fret.
+        svg: The SVG or DXF file's text.
+
+    Returns:
+        ``{"values": {"inlay_style", "inlay_mixed", "inlay_imported"},
+        "message": text}`` or ``{"error": message}``.
+    """
+    try:
+        return _import_marker(payload, fret, svg)
+    except _LaidOutError as error:
+        return {"error": str(error)}
+    except (CNCGuitarWizardError, TypeError, ValueError) as error:
+        return {"error": f"{type(error).__name__}: {error}"}
+
+
+@dataclasses.dataclass(frozen=True, slots=True)
+class _MarkerSpace:
+    """A marker fret's space on the board, as built right-handed.
+
+    Attributes:
+        parameters: The design, right-handed (the editor's view; a
+            left-handed one is shown mirrored).
+        frets: Every marker fret, from the nut.
+        fret: The marker's fret.
+        front: Where its fret space starts, mm from the nut.
+        back: Where it ends, at the fret.
+        mirrored: Whether the design is left-handed.
+    """
+
+    parameters: Prototype001Parameters
+    frets: tuple[int, ...]
+    fret: int
+    front: float
+    back: float
+    mirrored: bool
+
+
+def _marker_space(payload: dict[str, Any], fret: int) -> _MarkerSpace:
+    """Return a marker fret's space, or raise why it has none."""
+    built = Prototype001Parameters(**_coerce(payload.get("prototype", {})))
+    parameters = dataclasses.replace(built, handedness="right")
+    surface = parameters.fretboard_surface()
+    single, double = parameters.marker_frets()
+    frets = tuple(sorted((*single, *double)))
+    if fret not in frets:
+        raise _LaidOutError(f"Fret {fret} has no marker.")
+    positions = {
+        each.number: each.distance_from_nut
+        for each in FretCalculator.calculate(
+            surface.scale_length, surface.fret_count, surface.frets_per_octave
+        )
+    }
+    return _MarkerSpace(
+        parameters,
+        frets,
+        fret,
+        0.0 if fret == 1 else positions[fret - 1],
+        positions[fret],
+        built.left_handed,
+    )
+
+
+def _marker_template(
+    payload: dict[str, Any], fret: int, render: Callable[..., str]
+) -> str:
+    space = _marker_space(payload, fret)
+    surface = space.parameters.fretboard_surface()
+    markers = [
+        marker
+        for marker in space.parameters.inlay_design(surface).markers
+        if marker.fret_number == fret
+    ]
+    length = space.back - space.front
+    pad = 6.0
+    clear = CUSTOM_CLEARANCE
+
+    def local(points: Sequence[Point2D]) -> tuple[Point2D, ...]:
+        return tuple(Point2D(p.x - space.front, p.y) for p in points)
+
+    def edge(x: float, side: float) -> Point2D:
+        return Point2D(x, side * surface.half_width_at(space.front + x))
+
+    def kept(x: float, side: float) -> Point2D:
+        return Point2D(x, side * (surface.half_width_at(space.front + x) - clear))
+
+    first, *rest = (local(marker.outline) for marker in markers)
+    others = [*rest, *(local(hole) for marker in markers for hole in marker.holes)]
+    references = [
+        ReferenceShape(
+            "Fretboard",
+            (
+                edge(-pad, -1.0),
+                edge(length + pad, -1.0),
+                edge(length + pad, 1.0),
+                edge(-pad, 1.0),
+            ),
+            colour="#8a6a3a",
+        ),
+        ReferenceShape(
+            "The nut" if fret == 1 else f"Fret {fret - 1}",
+            (edge(0.0, -1.0), edge(0.0, 1.0)),
+            closed=False,
+            colour="#999999",
+        ),
+        ReferenceShape(
+            f"Fret {fret}",
+            (edge(length, -1.0), edge(length, 1.0)),
+            closed=False,
+            colour="#999999",
+        ),
+        ReferenceShape(
+            "Centreline",
+            (Point2D(-pad, 0.0), Point2D(length + pad, 0.0)),
+            closed=False,
+            colour="#999999",
+            dashed=True,
+        ),
+        ReferenceShape(
+            f"Keep the marker inside: {clear:g} mm from the frets and the "
+            "board's edges",
+            (
+                kept(clear, -1.0),
+                kept(length - clear, -1.0),
+                kept(length - clear, 1.0),
+                kept(clear, 1.0),
+            ),
+            colour="#d9902a",
+            dashed=True,
+        ),
+    ]
+    return render(
+        f"CNCguitarwizard fret {fret} marker",
+        TemplateFrame(_INLAY_MARKS, space.mirrored),
+        tuple((a, a, b, b) for a, b in zip(first, first[1:] + first[:1])),
+        references,
+        (
+            f"CNCguitarwizard fret {fret} marker, 1:1 in millimetres: its fret "
+            "space, the nut to the left.",
+            "Draw it as closed paths in layer Outline: a shape inside another is "
+            "wood left standing, one inside that a piece again.",
+            "It keeps this size at any fret it fits, shrunk evenly where a fret "
+            "space is too small. Keep layer Reference and its red marks; read it "
+            f"back with Import on fret {fret}'s row.",
+        ),
+        others=others,
+    )
+
+
+def _import_marker(payload: dict[str, Any], fret: int, svg: str) -> dict[str, Any]:
+    space = _marker_space(payload, fret)
+    read = read_template_shapes(svg, TemplateFrame(_INLAY_MARKS, space.mirrored))
+    rings = [
+        thinned([*ring, ring[0]], INLAY_IMPORT_TOLERANCE)[:-1] for ring in read.rings
+    ]
+    rings = [ring for ring in rings if len(ring) >= 3]
+    # How many shapes each lies inside: a piece inside none (or two...),
+    # the wood left in one inside one (or three...).
+    depth = [
+        sum(point_in_polygon(ring[0], other) for other in rings if other is not ring)
+        for ring in rings
+    ]
+    pieces = [index for index, level in enumerate(depth) if level % 2 == 0]
+    holes = [index for index, level in enumerate(depth) if level % 2 == 1]
+    # As drawn round the fret space's middle, on a board whose bass edge
+    # is at -Y (half round on one with it at +Y).
+    middle = (space.back - space.front) / 2.0
+    turn = -space.parameters.bass_sign
+
+    def kept(ring: Sequence[Point2D]) -> list[list[float]]:
+        return [[round(turn * (p.x - middle), 3), round(turn * p.y, 3)] for p in ring]
+
+    marker = [
+        [
+            kept(rings[piece]),
+            *(
+                kept(rings[hole])
+                for hole in holes
+                if depth[hole] == depth[piece] + 1
+                and point_in_polygon(rings[hole][0], rings[piece])
+            ),
+        ]
+        for piece in pieces
+    ]
+    names = list(space.parameters.inlay_mixed or DEFAULT_MIXED)
+    names = [names[index % len(names)] for index in range(len(space.frets))]
+    imported: list[Any] = _jsonable(space.parameters.inlay_imported)
+    at = space.frets.index(fret)
+    number = imported_number(names[at])
+    if number is not None and 1 <= number <= len(imported):
+        imported[number - 1] = marker
+    else:
+        imported.append(marker)
+        number = len(imported)
+    names[at] = imported_name(number)
+    message = (
+        f"Imported fret {fret}'s marker as Imported {number}: "
+        f"{_count(len(pieces), 'piece')}"
+    )
+    if holes:
+        message += f" with {_count(len(holes), 'hole')} of wood left standing"
+    if abs(read.scale - 1.0) > 0.005:
+        message += (
+            f" (its program had scaled it by {read.scale:.3g}; the registration "
+            "marks set it right)"
+        )
+    if read.open:
+        message += (
+            f"; {_count(read.open, 'open line')} left out: only closed shapes are cut"
+        )
+    return {
+        "values": {
+            "inlay_style": "mixed",
+            "inlay_mixed": names,
+            "inlay_imported": imported,
+        },
         "message": message + ".",
     }
 

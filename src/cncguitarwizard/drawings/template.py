@@ -109,6 +109,7 @@ def template_svg(
     references: Sequence[ReferenceShape],
     notes: Sequence[str] = (),
     pattern: Sequence[Sequence[Point2D]] | None = None,
+    others: Sequence[Sequence[Point2D]] = (),
 ) -> str:
     """Return the template: the reference layer and the outline to edit.
 
@@ -122,6 +123,9 @@ def template_svg(
         pattern: Lines engraved into the top, written in their own layer
             *Pattern* to be drawn on (empty for none yet); ``None`` for no
             such layer.
+        others: More closed shapes drawn in the *Outline* layer beside the
+            outline, each a polygon (a marker's other pieces and the wood
+            left inside it).
     """
 
     def xy(point: Point2D) -> str:
@@ -129,7 +133,7 @@ def template_svg(
         return f"{x:.3f},{y:.3f}"
 
     corners: list[tuple[float, float]] = [frame.to_svg(p) for s in outline for p in s]
-    corners += [frame.to_svg(p) for line in pattern or () for p in line]
+    corners += [frame.to_svg(p) for line in (*(pattern or ()), *others) for p in line]
     for shape in references:
         for point in shape.points:
             x, y = frame.to_svg(point)
@@ -228,6 +232,12 @@ def template_svg(
             'inkscape:label="Outline">',
             f'    <path id="{OUTLINE_ID}" style="fill:none;stroke:#000;'
             f'stroke-width:0.5" d={quoteattr(d)}/>',
+            *(
+                '    <path style="fill:none;stroke:#000;stroke-width:0.5" d="M'
+                + " L".join(xy(point) for point in shape)
+                + ' Z"/>'
+                for shape in others
+            ),
             "  </g>",
             "</svg>",
             "",
@@ -242,6 +252,7 @@ def template_dxf(
     references: Sequence[ReferenceShape],
     notes: Sequence[str] = (),
     pattern: Sequence[Sequence[Point2D]] | None = None,
+    others: Sequence[Sequence[Point2D]] = (),
 ) -> str:
     """Return the template as DXF for a CAD program, as ``template_svg``
     draws it (the same view, mirrored or not), in millimetres, Y up.
@@ -252,8 +263,8 @@ def template_dxf(
     ``cgwOutline``: the outline as one closed polyline within 0.005 mm of
     its curves, at every node a point on ``cgwHandles`` (the editor's
     handles, read back as its nodes) and at every sharp node one on
-    ``cgwCorners`` too (read back as its corners). AutoCAD R12 (AC1009)
-    ASCII.
+    ``cgwCorners`` too (read back as its corners), and ``others`` beside
+    it, each a closed polyline. AutoCAD R12 (AC1009) ASCII.
     """
 
     def at(point: Point2D) -> Point2D:
@@ -286,7 +297,10 @@ def template_dxf(
     points = [outline[0][0]]
     for span in outline:
         points += flatten_span(span, 0.005)
-    dxf.polyline([at(p) for p in points], dxf.layer(OUTLINE_ID, 7))
+    outline_layer = dxf.layer(OUTLINE_ID, 7)
+    dxf.polyline([at(p) for p in points], outline_layer)
+    for other in others:
+        dxf.polyline([at(p) for p in other], outline_layer, closed=True)
     handles = dxf.layer(HANDLES_LAYER, 3)
     for span in outline:
         dxf.point(at(span[0]), handles)
@@ -406,6 +420,68 @@ Choice = tuple[int, int, tuple[Point2D, ...], tuple[int, ...], tuple[int, ...]]
 """The outline's shape and piece (indices), its points, nodes and corners."""
 
 
+@dataclass(frozen=True, slots=True)
+class ReadShapes:
+    """Every closed shape drawn in a template.
+
+    Attributes:
+        rings: Each closed shape in the model frame (its last point not
+            repeating its first).
+        scale: How much the other program had scaled the drawing (see
+            ``ReadOutline``).
+        open: How many open lines were left out.
+    """
+
+    rings: tuple[tuple[Point2D, ...], ...]
+    scale: float
+    open: int = 0
+
+
+def read_template_shapes(text: str, frame: TemplateFrame) -> ReadShapes:
+    """Return every closed shape drawn in a template, in the model frame.
+
+    The shapes outside the reference and pattern layers, as
+    ``read_template_outline`` finds its outline among them: each piece of
+    each path closed, or with its ends up to ``CLOSE_GAP`` apart.
+
+    Raises:
+        DrawingError: If it is neither an SVG nor a DXF file, a
+            registration mark is missing, or there is no closed shape.
+    """
+    shapes, _ = _drawing(text)
+    matrix = _affine(_mark_centres(shapes), frame.marks)
+    a, b, c, d, _, _ = matrix
+    rings = []
+    left_open = 0
+    for index in _drawn(shapes):
+        shape = shapes[index]
+        for points, closed in zip(shape.subpaths, shape.closed, strict=True):
+            ring = _closed(points, closed, matrix)
+            if ring is not None:
+                rings.append(ring)
+            elif len(points) > 1:
+                left_open += 1
+    if not rings:
+        raise DrawingError(
+            "There is no closed shape in the drawing: draw the marker as closed "
+            "paths in the Outline layer."
+        )
+    return ReadShapes(tuple(rings), 1.0 / math.sqrt(abs(a * d - b * c)), left_open)
+
+
+def _closed(
+    points: Sequence[Point2D], closed: bool, matrix: Affine
+) -> tuple[Point2D, ...] | None:
+    """Return a drawn piece in the model frame as a closed shape (its last
+    point not repeating its first), or ``None`` where it is not one."""
+    mapped = [_apply(matrix, point) for point in points]
+    if len(mapped) > 1 and _gap(mapped) < 1e-6:
+        mapped.pop()
+    if len(mapped) < 3 or (not closed and _gap(mapped) > CLOSE_GAP):
+        return None
+    return tuple(mapped)
+
+
 def _drawn(shapes: Sequence[SvgShape]) -> list[int]:
     """Return the shapes outside the reference and pattern layers (indices)."""
     return [
@@ -434,16 +510,14 @@ def _outline_choice(shapes: Sequence[SvgShape], matrix: Affine) -> Choice | None
                 strict=True,
             )
         ):
-            mapped = [_apply(matrix, point) for point in points]
-            if len(mapped) > 1 and _gap(mapped) < 1e-6:
-                mapped.pop()
-            if len(mapped) < 3 or (not closed and _gap(mapped) > CLOSE_GAP):
+            ring = _closed(points, closed, matrix)
+            if ring is None:
                 continue
-            kept = tuple(sorted({node % len(mapped) for node in nodes}))
-            sharp = tuple(sorted({node % len(mapped) for node in corners}))
-            area = abs(_area(mapped))
+            kept = tuple(sorted({node % len(ring) for node in nodes}))
+            sharp = tuple(sorted({node % len(ring) for node in corners}))
+            area = abs(_area(ring))
             if best is None or area > best[0]:
-                best = (area, (index, piece, tuple(mapped), kept, sharp))
+                best = (area, (index, piece, ring, kept, sharp))
     return best[1] if best is not None else None
 
 

@@ -31,7 +31,9 @@ upright with their top toward the bass edge. The round ones
 (``SIZED_SYMBOLS``): no part thinner than the inlay cutter needs, so a
 small one is plainer. ``mixed`` gives every marker fret a marker of its
 own (``mixed``): any style's, a Viking symbol or a rune, each as its
-style makes it at that fret.
+style makes it at that fret, or one imported from a drawing
+(``imported``): kept at the size it was drawn, shrunk evenly where a fret
+space is too small for it.
 """
 
 from __future__ import annotations
@@ -176,6 +178,34 @@ DEFAULT_MIXED: tuple[str, ...] = ("dot",)
 """A ``mixed`` layout's markers when none are chosen: a dot at every
 marker fret, to choose from."""
 
+ImportedPiece = tuple[tuple[tuple[float, float], ...], ...]
+"""One piece of an imported marker: its outline, then the wood left
+standing inside it, each a closed ring of ``(x, y)`` points in mm: ``x``
+along the neck from the middle of its fret space toward the bridge, ``y``
+across from the centreline, as on a board whose bass edge is at -Y."""
+
+ImportedMarker = tuple[ImportedPiece, ...]
+"""A marker imported from a drawing: its pieces."""
+
+IMPORTED_PREFIX = "imported_"
+"""A ``mixed`` layout's name for an imported marker: ``imported_1`` is
+``imported``'s first."""
+
+
+def imported_name(number: int) -> str:
+    """Return the ``mixed`` name of the ``number``-th imported marker."""
+    return f"{IMPORTED_PREFIX}{number}"
+
+
+def imported_number(name: str) -> int | None:
+    """Return which imported marker a ``mixed`` name is (from 1), or
+    ``None`` for any other marker."""
+    number = name.removeprefix(IMPORTED_PREFIX)
+    if number == name or not number.isdigit():
+        return None
+    return int(number)
+
+
 TRAPEZOID_SHORT_SIDE = 0.55
 """A trapezoid's treble edge as a share of its bass edge."""
 
@@ -313,9 +343,17 @@ class InlayLayout:
             names), one per marker fret from the nut, as ``runes``; empty
             for ``DEFAULT_VIKINGS``.
         mixed: The ``mixed`` style's markers (``MIXED_CHOICES``: a style,
-            a Viking symbol or a rune), one per marker fret from the nut,
-            as ``runes``; empty for ``DEFAULT_MIXED``. Each fret's marker
-            is made as its own style makes it there.
+            a Viking symbol or a rune; or ``imported_1``, ``imported_2``...
+            for ``imported``'s), one per marker fret from the nut, as
+            ``runes``; empty for ``DEFAULT_MIXED``. Each fret's marker is
+            made as its own style makes it there.
+        imported: Markers imported from drawings, for ``mixed``. Each is
+            set at its fret's middle as drawn, at the size drawn, and
+            shrunk evenly about it where it would come within
+            ``CUSTOM_CLEARANCE`` of a fret or the board's edge; turned half
+            round (never mirrored) on a board whose bass edge is at +Y, as
+            a rune is. The wood inside it keeps ``SYMBOL_THINNEST`` from its
+            edge (``_hole_kept_clear``).
 
     Raises:
         FretboardGeometryError: If the depth cannot fit the fretboard
@@ -337,6 +375,7 @@ class InlayLayout:
     runes: tuple[str, ...] = ()
     vikings: tuple[str, ...] = ()
     mixed: tuple[str, ...] = ()
+    imported: tuple[ImportedMarker, ...] = ()
     markers: tuple[InlayMarker, ...] = field(init=False)
 
     def __post_init__(self) -> None:
@@ -347,7 +386,11 @@ class InlayLayout:
             mixed = [
                 marker
                 for index, fret_number in enumerate(frets)
-                for marker in self._chosen(index, (fret_number,)).markers
+                for marker in (
+                    self._chosen(index, (fret_number,)).markers
+                    if imported_number(self._mixed_name(index)) is None
+                    else self._imported_markers(index, fret_number)
+                )
             ]
             object.__setattr__(self, "markers", tuple(mixed))
             return
@@ -609,11 +652,16 @@ class InlayLayout:
             for outline, holes in drawn
         )
 
+    def _mixed_name(self, index: int) -> str:
+        """Return the ``index``-th marker's name in a ``mixed`` layout
+        (``mixed``, starting over)."""
+        names = self.mixed or DEFAULT_MIXED
+        return names[index % len(names)]
+
     def _chosen(self, index: int, frets: Sequence[int]) -> InlayLayout:
         """Return the ``index``-th marker of a ``mixed`` layout (``mixed``,
         starting over) as a layout of its own style at ``frets``."""
-        names = self.mixed or DEFAULT_MIXED
-        name = names[index % len(names)]
+        name = self._mixed_name(index)
         style = name
         if name in RUNES:
             style = "runes"
@@ -632,6 +680,82 @@ class InlayLayout:
             vikings=(name,) if style == "viking" else (),
             mixed=(),
         )
+
+    def _imported_markers(self, index: int, fret_number: int) -> list[InlayMarker]:
+        """Return the ``index``-th marker of a ``mixed`` layout, an imported
+        one, at its fret (see ``imported``): each piece a marker.
+
+        Raises:
+            FretboardGeometryError: If the wood inside it would come within
+                ``SYMBOL_THINNEST`` of its edge however small it is drawn.
+        """
+        number = cast(int, imported_number(self._mixed_name(index)))
+        positions = {
+            fret.number: fret.distance_from_nut
+            for fret in FretCalculator.calculate(
+                self.fretboard_surface.scale_length,
+                self.fretboard_surface.fret_count,
+                self.fretboard_surface.frets_per_octave,
+            )
+        }
+        front = 0.0 if fret_number == 1 else positions[fret_number - 1]
+        back = positions[fret_number]
+        middle = (front + back) / 2.0
+        half_width_at = self.fretboard_surface.half_width_at
+        # As drawn on a board with its bass edge at -Y; half round on one
+        # with it at +Y.
+        turn = -self.bass_sign
+        pieces = self.imported[number - 1]
+
+        def placed(
+            ring: tuple[tuple[float, float], ...], scale: float
+        ) -> list[Point2D]:
+            return [
+                Point2D(middle + turn * x * scale, turn * y * scale) for x, y in ring
+            ]
+
+        def fits(scale: float) -> bool:
+            return all(
+                p.x - front >= CUSTOM_CLEARANCE
+                and back - p.x >= CUSTOM_CLEARANCE
+                and abs(p.y) <= half_width_at(p.x) - CUSTOM_CLEARANCE
+                for piece in pieces
+                for p in placed(piece[0], scale)
+            )
+
+        # As drawn where it fits, else as large as it fits (halving the
+        # gap down to a micrometre or so).
+        scale = 1.0
+        if not fits(scale):
+            low, high = 0.0, 1.0
+            for _ in range(40):
+                scale = (low + high) / 2.0
+                low, high = (scale, high) if fits(scale) else (low, scale)
+            scale = low
+        markers = []
+        for piece in pieces:
+            outline = placed(piece[0], scale)
+            if _signed_area(outline) < 0.0:
+                outline.reverse()
+            holes = []
+            for ring in piece[1:]:
+                hole = placed(ring, scale)
+                if _signed_area(hole) < 0.0:
+                    hole.reverse()
+                kept = _hole_kept_clear(tuple(hole), tuple(outline))
+                if kept is None:
+                    raise FretboardGeometryError(
+                        f"Fret {fret_number}'s space is too short for imported "
+                        f"marker {number}: the wood inside it would come within "
+                        f"{SYMBOL_THINNEST:g} mm of its edge for the inlay cutter."
+                    )
+                holes.append(kept)
+            marker = InlayMarker(fret_number, middle, tuple(outline), tuple(holes))
+            skew = self.fretboard_surface.skew
+            if not skew.is_square:
+                marker = _slanted(marker, skew, "imported")
+            markers.append(marker)
+        return markers
 
     def _viking(self, index: int) -> str:
         """Return the ``index``-th marker's Viking symbol (``vikings``,
@@ -799,7 +923,7 @@ class InlayLayout:
         frets = sorted((*self.single_marker_frets, *self.double_marker_frets))
         if not frets:
             return DEFAULT_CUSTOM_POINTS
-        if self.style == "mixed":
+        if self.style == "mixed" and imported_number(self._mixed_name(0)) is None:
             # The first marker's, held inside the limits of every fret.
             return self._chosen(0, frets).editable_points()
         fret_number = frets[0]
@@ -819,7 +943,10 @@ class InlayLayout:
         back = positions[fret_number]
         middle = (front + back) / 2.0
         (low, high), across = custom_limits(surface, frets)
-        if self.style in BOARD_STYLES:
+        if self.style == "mixed":
+            # An imported marker: its first piece's outline.
+            corners = list(self.markers[0].outline)
+        elif self.style in BOARD_STYLES:
             half_length = (back - front) * self.block_length_fraction / 2.0
             start, end = middle - half_length, middle + half_length
             corners = _board_shape(
@@ -928,12 +1055,40 @@ class InlayLayout:
                 f"Unknown Viking symbol {unknown[0]!r}; use one of "
                 f"{', '.join(VIKING_SYMBOLS)}."
             )
-        unknown = [name for name in self.mixed if name not in MIXED_CHOICES]
+        unknown = [
+            name
+            for name in self.mixed
+            if name not in MIXED_CHOICES and imported_number(name) is None
+        ]
         if unknown:
             raise FretboardGeometryError(
-                f"Unknown marker {unknown[0]!r}; use a style, a Viking symbol "
-                f"or a rune: {', '.join(MIXED_CHOICES)}."
+                f"Unknown marker {unknown[0]!r}; use a style, a Viking symbol, "
+                f"a rune or an imported marker: {', '.join(MIXED_CHOICES)}."
             )
+        for name in self.mixed:
+            number = imported_number(name)
+            if number is not None and not 1 <= number <= len(self.imported):
+                raise FretboardGeometryError(
+                    f"There is no marker {name!r}: {len(self.imported)} imported."
+                )
+        for marker in self.imported:
+            rings = [ring for piece in marker for ring in piece]
+            if not marker or not all(piece for piece in marker):
+                raise FretboardGeometryError(
+                    "An imported marker needs at least one piece, with an outline."
+                )
+            if any(
+                len(ring) < 3
+                or any(
+                    len(point) != 2 or not all(math.isfinite(v) for v in point)
+                    for point in ring
+                )
+                for ring in rings
+            ):
+                raise FretboardGeometryError(
+                    "An imported marker's outlines need three or more (x, y) "
+                    "points each."
+                )
         if not math.isfinite(self.depth) or self.depth <= 0.0:
             raise FretboardGeometryError(
                 "Inlay depth must be a finite, positive number."
@@ -1105,8 +1260,9 @@ def _slanted(marker: InlayMarker, skew: FretSkew, style: str) -> InlayMarker:
             return Point2D(p.x + skew.at(p.x) * p.y, p.y)
 
     else:
-        if style in SYMBOL_STYLES:
-            # A symbol's pieces turn together, about its centre.
+        if style in SYMBOL_STYLES or style == "imported":
+            # A symbol's pieces turn together, about its centre (an
+            # imported marker's, its fret space's middle).
             centre_x, centre_y = marker.position, 0.0
         else:
             centre_x = sum(p.x for p in outline) / len(outline)

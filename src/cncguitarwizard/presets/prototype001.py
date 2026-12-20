@@ -77,6 +77,7 @@ from ..geometry.fretboard import (
     FretboardSurface,
     FretLayout,
     FretSkew,
+    ImportedMarker,
     InlayLayout,
     InlayStyle,
 )
@@ -1085,7 +1086,12 @@ class Prototype001Parameters:
     # top toward the bass edge and drawn plainer where small; or "mixed",
     # inlay_mixed's markers one per marker fret as inlay_runes' (any
     # style's, a Viking symbol or a rune, each as its style makes it
-    # there; empty for a dot at every fret).
+    # there; empty for a dot at every fret), or one imported from a
+    # drawing, "imported_1" for inlay_imported's first: its pieces, each
+    # an outline and the wood left inside it as (x, y) points in mm about
+    # its fret space's middle, as on a right-handed board (the web app's
+    # inlay editor imports them fret by fret), kept at the size drawn and
+    # shrunk evenly where a fret space is too small for it.
     inlay_depth: float = 2.0
     inlay_single_marker_frets: tuple[int, ...] = (3, 5, 7, 9, 15, 17, 19, 21)
     inlay_double_marker_frets: tuple[int, ...] = (12, 24)
@@ -1097,6 +1103,7 @@ class Prototype001Parameters:
     inlay_runes: tuple[str, ...] = ()
     inlay_vikings: tuple[str, ...] = ()
     inlay_mixed: tuple[str, ...] = ()
+    inlay_imported: tuple[ImportedMarker, ...] = ()
     # Solid body (right-handed, as drawn): outline, pickup routes, bridge baseplate
     # cutout, and the rear control and switch cavities (each with its
     # cover recess) are all digitised directly from the user's own
@@ -6533,6 +6540,7 @@ class Prototype001Parameters:
             runes=tuple(self.inlay_runes),
             vikings=tuple(self.inlay_vikings),
             mixed=tuple(self.inlay_mixed),
+            imported=tuple(self.inlay_imported),
         )
 
     def _check_bridge_strings(self) -> None:

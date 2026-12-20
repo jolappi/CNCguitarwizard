@@ -458,7 +458,15 @@ Python.
    symbols and runes. A change writes them all to the setting that holds
    them (`inlay_runes`, `inlay_vikings` or `inlay_mixed`). *Random*
    picks one for every fret at random, no two the same while there are
-   enough to choose from, and writes them there too.
+   enough to choose from, and writes them there too. With `mixed` each
+   fret has *SVG*, *DXF* and *Import* under its choice (`markerFiles`):
+   the first two save that fret's marker as it is cut, as a template to
+   draw on (`webapp.marker_template`), and *Import* reads a drawing back
+   as that fret's marker (`webapp.import_marker`), the import's note at
+   the head of the status line until the next change. An imported marker
+   is one more choice for every fret, under *Imported*; *Random* then puts
+   every imported one at a fret of its own (as many as there are frets)
+   and picks the rest at random.
    In every editor a drawn line can be made straight and a sharp drawing
    round. The curved lines — the body's outline, the pickguard, the
    humbucker frames, the arm contour, belly cut and heel relief lines and

@@ -762,8 +762,16 @@ FIELD_HELP: dict[str, str] = {
     "inlay_mixed": (
         "With mixed markers: each marker fret's own marker, by name (a style "
         "such as dot, block or cross, a Viking symbol such as mjolnir, or a "
-        "rune such as fehu), one per marker from the nut, starting over when "
-        "there are more markers. Empty: a dot at every marker fret."
+        "rune such as fehu, or imported_1, imported_2… for your imported "
+        "ones), one per marker from the nut, starting over when there are more "
+        "markers. Empty: a dot at every marker fret."
+    ),
+    "inlay_imported": (
+        "With mixed markers: the markers imported from drawings, fret by fret "
+        "in the Inlay design window (Import beside a fret's marker). Each is "
+        "its pieces, an outline and the wood left inside it as [x, y] points "
+        "in mm from its fret space's middle, kept at the size drawn and shrunk "
+        "evenly where a fret space is too small for it."
     ),
     "fret_height": (
         "How high the frets stand above the fretboard, in mm. A locking "

@@ -178,3 +178,19 @@ marker fits, the import saying how many it moved; read back unchanged
 (the same corners as the editor's own marker reads back as), the
 editor's own corners come back exactly, round ones still marked. The marker is a drawn one
 (`inlay_style` custom) from then on.
+
+One fret's marker in the mixed style goes out on its own
+(`webapp.marker_template`): as it is cut at that fret, in that fret's
+space (X from the fret toward the nut, as the inlay editor's template),
+its first piece the outline and its other pieces and the wood left in it
+more closed paths in the *Outline* layer (`template_svg`'s and
+`template_dxf`'s `others`); the reference layer has the fret space, the
+board's edges, the centreline and the dashed line 1 mm inside them.
+Read back (`webapp.import_marker`), every closed shape drawn outside the
+reference and pattern layers counts (`read_template_shapes`; open lines
+are left out and counted), each thinned to within
+`INLAY_IMPORT_TOLERANCE`. A shape inside an odd number of others is wood
+left standing in the one round it, inside an even number a piece. The
+marker is kept as drawn round the fret space's middle
+(`inlay_imported`), in place of that fret's own imported marker or as a
+new one, and set at that fret (`inlay_style` mixed).
