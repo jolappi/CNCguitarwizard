@@ -327,11 +327,11 @@ class Prototype001Build:
     def _neck_plan(self, *, coarse: bool) -> NeckMachiningPlan:
         assert self.geometry is not None
         # The machining form's cutters cut it; its neck_blank picks a
-        # laminated blank, its neck_back_cut the ball nose alone for the
-        # back.
+        # laminated or scarf blank, its neck_back_cut the ball nose alone
+        # for the back.
         neck = self.neck_machining.with_form_settings(self.machining)
-        if self.machining.neck_blank == "laminated":
-            neck = replace(neck, blank="laminated")
+        if self.machining.neck_blank != "solid":
+            neck = replace(neck, blank=self.machining.neck_blank)
         if self.machining.neck_back_cut == "ball":
             neck = replace(neck, back_cut="ball")
         # A one-piece neck's board is cut into it, as the fretboard's would
@@ -463,8 +463,27 @@ class Prototype001Build:
                 # The same blank laminated: the neck's own plank with a block
                 # glued under the headstock end (none needed when flat).
                 block = plan.headstock_block
+                scarf = plan.scarf
                 self._stock_report[part]["blank"] = (
-                    "laminated" if plan.headstock_setups else "solid"
+                    "scarf"
+                    if scarf is not None
+                    else "laminated"
+                    if plan.headstock_setups
+                    else "solid"
+                )
+                # A scarf blank: one plank sawn across and glued up, its
+                # cut sheet in Neck_index_pins' notes.
+                self._stock_report[part]["scarf"] = (
+                    None
+                    if scarf is None
+                    else {
+                        "angle_deg": scarf.angle_degrees,
+                        "plank_thickness_mm": scarf.plank,
+                        "headstock_piece_thickness_mm": scarf.piece_thickness,
+                        "riser_mm": scarf.riser,
+                        "break_from_nut_mm": round(-scarf.break_x, 1),
+                        "joint_from_nut_mm": round(scarf.slope_top_x, 1),
+                    }
                 )
                 self._stock_report[part]["laminated"] = {
                     "plank_thickness_mm": plan.plank_thickness,

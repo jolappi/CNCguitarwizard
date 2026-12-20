@@ -363,6 +363,35 @@ def test_build_writes_the_laminated_neck_programs(tmp_path: Path) -> None:
     assert report["gcode"]["Headstock_top"]["part"] == "Neck"
 
 
+def test_build_writes_the_scarf_neck_programs(tmp_path: Path) -> None:
+    result = build_prototype001(
+        tmp_path / "output",
+        run_freecad=False,
+        machining=MachiningParameters(neck_blank="scarf"),
+    )
+    names = [path.name for path in result.gcode_paths]
+    report = json.loads(result.report_path.read_text(encoding="utf-8"))
+    neck = report["stock"]["Neck"]
+
+    assert names.index("Neck_back_finish_6mm_ballnose.nc") < names.index(
+        "Headstock_back_rough_6mm_flathead.nc"
+    )
+    assert names.index("Headstock_back_finish_6mm_ballnose.nc") < names.index(
+        "Neck_back_outline_6mm_flathead.nc"
+    )
+    assert "Headstock_top_6mm_flathead.nc" not in names
+    assert neck["blank"] == "scarf"
+    assert neck["scarf"]["plank_thickness_mm"] == 20.0
+    assert neck["scarf"]["angle_deg"] == 8.0
+    assert neck["scarf"]["riser_mm"] == 23
+    # Every program starts over the break line and checks all three dowels.
+    pins = (tmp_path / "output" / "Neck_index_pins_6mm_flathead.nc").read_text(
+        encoding="utf-8"
+    )
+    assert "break line" in pins and "(Check dowel 3)" in pins
+    assert "(Back over the work zero)" in pins
+
+
 def test_build_reports_a_fretboard_blank_on_its_carrier(tmp_path: Path) -> None:
     result = build_prototype001(
         tmp_path / "output",

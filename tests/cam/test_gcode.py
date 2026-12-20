@@ -84,6 +84,30 @@ def test_writer_visits_reference_points_before_starting_the_spindle() -> None:
     assert lines[start + 5] == "M3 S10000"
 
 
+def test_a_work_zero_off_the_dowels_has_every_dowel_checked() -> None:
+    # A scarf neck's zero is its break line: dowel 1 is checked too.
+    setup = replace(
+        make_setup(),
+        reference_points=((7.0, 46.0), (7.0, -46.0)),
+        work_zero="X/Y on the break line at the blank's centreline, Z on the face",
+    )
+    lines = GRBLWriter().render(setup, MachiningParameters()).splitlines()
+    start = lines.index("G0 X0.000 Y0.000")
+
+    assert (
+        "(Work zero: X/Y on the break line at the blank's centreline, Z on the face)"
+        in lines
+    )
+    assert lines[start + 1 : start + 7] == [
+        "(Check dowel 1)",
+        "G0 X7.000 Y46.000",
+        "(Check dowel 2)",
+        "G0 X7.000 Y-46.000",
+        "(Back over the work zero)",
+        "G0 X0.000 Y0.000",
+    ]
+
+
 def test_writer_dips_over_where_the_cuts_begin_and_end() -> None:
     setup = replace(make_setup(), reference_points=((426.0, 0.0),))
     machining = MachiningParameters(cut_ends_dip_height=2.0)

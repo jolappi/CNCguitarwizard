@@ -1855,7 +1855,12 @@ function showResult(result) {
     // A neck blank can be the neck's own plank with a block glued under
     // the headstock end once the neck is cut (neck_blank "laminated").
     const block = stock.laminated && stock.laminated.headstock_block_mm;
-    if (block) {
+    // A scarf blank: the headstock glued on at its angle first
+    // (neck_blank "scarf"), the work zero on its break line.
+    const scarf = stock.scarf;
+    if (scarf) {
+      rows.push([`${part} blank (scarf)`, `${scarf.plank_thickness_mm} mm plank sawn across at ${scarf.angle_deg}°, the ${scarf.headstock_piece_thickness_mm} mm headstock piece glued on at its angle (the joint ${scarf.joint_from_nut_mm} mm from the nut, under the fretboard); on a ${scarf.riser_mm} mm riser, work zero on the break line ${scarf.break_from_nut_mm} mm behind the nut. Neck_index_pins says how`]);
+    } else if (block) {
       const glued = `${block.length} × ${block.width} × ${block.thickness} mm block under the headstock, from ${block.from_nut} mm behind the nut to past the tip`;
       rows.push(stock.blank === "laminated"
         ? [`${part} blank (laminated)`, `${stock.length_mm} × ${stock.width_mm} × ${stock.laminated.plank_thickness_mm} mm plank first; after ${report.gcode.Neck_back ? "Neck_back" : "Neck_back_finish"} glue a ${glued}, then the Headstock_ programs and the outline`]

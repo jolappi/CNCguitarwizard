@@ -222,6 +222,24 @@
 
 ### Added
 
+- A scarf-jointed neck blank (`neck_blank` / `NeckMachiningParameters.blank`
+  = `"scarf"`): the angled headstock is glued on first and the glued
+  blank cut from its break line (`NeckMachiningPlan.scarf`, a
+  `ScarfJoint`). The neck's plank is sawn across at the headstock's
+  angle and the offcut, turned over, glued onto the slope as the
+  headstock piece, the joint under the fretboard (132 mm from the nut on
+  the default 8 degree neck): `Neck_index_pins`' notes give the cut, the
+  glue-up and a riser (23 mm) that lifts the neck piece so the headstock
+  hangs clear. The work zero is the break line on the centreline
+  (`Setup.work_zero`; every program checks all its dowels): two dowels
+  beside the break, one beyond the heel, held in the riser for both
+  faces. `Neck_top` mills the face only through its 1 mm allowance
+  (`SCARF_ALLOWANCE`), so the break falls exactly behind the nut's seat;
+  flipped, with an 8 degree wedge under the headstock, `Neck_back_*`
+  carves the neck from the plank's back and `Headstock_back_*` the
+  headstock with Z zero raised to the piece's far end, cutting only
+  where the piece stands, the waste beside it down to a skin on its
+  face.
 - Viking fret markers (`inlay_style` `viking`), one of eight symbols
   chosen for each fret as a rune is (`inlay_vikings`, in the inlay
   editor or at random; all eight in order by default): `lightning`,

@@ -33,6 +33,7 @@ from .neck import (
     HeadstockBlock,
     NeckMachiningParameters,
     NeckMachiningPlan,
+    ScarfJoint,
     neck_plan_polygon,
     plan_neck_machining,
 )
@@ -69,6 +70,7 @@ __all__ = [
     "Move",
     "NeckMachiningParameters",
     "NeckMachiningPlan",
+    "ScarfJoint",
     "NutJigMachiningPlan",
     "OffsetGrid",
     "PathBuilder",

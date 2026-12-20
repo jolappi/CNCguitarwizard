@@ -3,7 +3,8 @@
 The neck blank is planed to ``blank_thickness`` with its top face the
 fretboard glue plane (model ``Z = 0``). Two dowels in the waste beyond
 the headstock tip and beyond the heel, on the centerline, locate it in
-both setups:
+both setups (a scarf blank, its headstock glued on at its angle first,
+three: two beside its break line, the work zero, and the heel's):
 
 * **top** — truss-rod channel, the 8-degree headstock face as a Z-limited
   raster with the flat end mill, and shallow centre marks for the tuner
@@ -36,7 +37,7 @@ from ..geometry.primitives import Point2D, point_in_polygon
 from .body import plan_body_machining
 from .engraving import engraving_path, engraving_tool
 from .exceptions import ToolpathError
-from .fixturing import StockBounds, resolve_index_pins
+from .fixturing import StockBounds, pin_fits, resolve_index_pins
 from .fretboard import (
     INLAID_FIXTURE,
     FretboardMachiningParameters,
@@ -87,8 +88,10 @@ class NeckMachiningParameters:
         blank: ``"solid"`` for one plank as thick as the headstock needs;
             ``"laminated"`` to machine the neck from its own plank first
             and glue a block under the headstock end afterwards, the
-            headstock then cut in programs of its own (see
-            ``plan_neck_machining``).
+            headstock then cut in programs of its own; ``"scarf"`` to
+            glue the headstock on at its angle first with a scarf joint
+            (``ScarfJoint``), then machine the glued blank from its break
+            line (see ``plan_neck_machining``).
         skin: Wood left under the part (at the glue-plane side) outside
             the outline and along the back's edges, so the neck stays in
             its waste frame until the tabbed outline cut.
@@ -115,7 +118,7 @@ class NeckMachiningParameters:
     flat: MachiningParameters = field(default_factory=_flat_tool)
     ball: MachiningParameters = field(default_factory=_ball_tool)
     blank_thickness: float | None = None
-    blank: Literal["solid", "laminated"] = "solid"
+    blank: Literal["solid", "laminated", "scarf"] = "solid"
     skin: float = 2.0
     roughing_step_over: float = 0.6
     back_cut: Literal["rough_and_finish", "ball"] = "rough_and_finish"
@@ -140,8 +143,8 @@ class NeckMachiningParameters:
         ):
             if not math.isfinite(value) or value <= 0.0:
                 raise ToolpathError(f"{name} must be finite and positive.")
-        if self.blank not in ("solid", "laminated"):
-            raise ToolpathError('blank must be "solid" or "laminated".')
+        if self.blank not in ("solid", "laminated", "scarf"):
+            raise ToolpathError('blank must be "solid", "laminated" or "scarf".')
         if self.back_cut not in ("rough_and_finish", "ball"):
             raise ToolpathError('back_cut must be "rough_and_finish" or "ball".')
         if not 0.0 < self.roughing_step_over <= 1.0:
@@ -199,6 +202,214 @@ class HeadstockBlock:
         return self.start_x - self.end_x
 
 
+SCARF_ALLOWANCE = 1.0
+"""Wood, in mm, a scarf blank's headstock piece carries on each face: its
+face is milled that deep, setting the break exactly behind the nut's
+seat, and its back at least that deep, so a hand-sawn slope's error does
+not thin the headstock."""
+
+RISER_CLEARANCE = 2.0
+"""How far, in mm, at least, a scarf blank's headstock piece hangs clear
+of the spoilboard while its face is milled, the neck piece on a riser."""
+
+PIN_SOCKET_DEPTH = 10.0
+"""How deep, in mm, a scarf blank's dowel holes run on into the riser,
+which holds the dowels for both faces."""
+
+WEDGE_TIP_INSET = 10.0
+"""How far, in mm, the wedge under a scarf blank's headstock face stops
+short of the tip, inside the outline the cutter runs round."""
+
+SAW_KERF = 3.0
+"""What the scarf cut's saw takes, in mm, allowed for in the plank's
+length."""
+
+
+@dataclass(frozen=True, slots=True)
+class ScarfJoint:
+    """How a scarf blank's headstock piece is glued on at its angle.
+
+    The neck piece's end is sawn into a slope at the headstock's angle,
+    and the headstock piece — the offcut of the same cut, turned over —
+    is glued onto it by its longer face, its sawn face then level with
+    the neck's face. Its other face is the headstock's, ``SCARF_ALLOWANCE``
+    proud, and meets the neck's planed face at the break line: the work
+    zero. Model frame: X from the nut (the headstock at negative X), the
+    glue face at Z 0.
+
+    Args:
+        angle_degrees: The slope's angle to the faces: the headstock's.
+        plank: The neck piece's thickness.
+        piece_thickness: The headstock piece's: the plank's, or more where
+            the headstock and its allowances need it.
+        break_x: Where the glued blank's face turns down onto the
+            headstock piece's face: the work zero's X.
+        slope_top_x: Where the slope (the glue joint) meets the neck's
+            face, under the fretboard.
+        slope_bottom_x: Where it meets the plank's back.
+        piece_end_x: Where the headstock piece ends, just past the tip,
+            room for the outline cut.
+        depth: How far the piece's far end reaches below the neck's face:
+            the glued blank's depth.
+        riser: How thick a board, at least, lifts the neck piece while
+            its face is milled, the headstock piece hanging clear.
+    """
+
+    angle_degrees: float
+    plank: float
+    piece_thickness: float
+    break_x: float
+    slope_top_x: float
+    slope_bottom_x: float
+    piece_end_x: float
+    depth: float
+    riser: float
+
+    def back_z(self, x: float) -> float:
+        """Return the glued blank's underside at ``x``, a model Z: the
+        plank's back, past the slope's foot the headstock piece's glued
+        face, and past the piece's end 0 (no wood)."""
+        if x >= self.slope_bottom_x:
+            return -self.plank
+        if x < self.piece_end_x:
+            return 0.0
+        return (x - self.slope_top_x) * math.tan(math.radians(self.angle_degrees))
+
+
+def _scarf_joint(
+    headstock: HeadstockSolid, plank: float, tool_diameter: float
+) -> ScarfJoint:
+    """Return the scarf joint that glues an angled headstock on a
+    ``plank``-thick neck piece.
+
+    The headstock piece carries ``SCARF_ALLOWANCE`` on both faces, so it
+    is the plank's own thickness unless the headstock needs more; the
+    slope is its glued face, falling at the angle. It runs just past the
+    tip, room for the outline cut, as a laminated blank's block does.
+    """
+    radians = math.radians(headstock.angle.angle_degrees)
+    tangent = math.tan(radians)
+    piece = max(plank, headstock.thickness + 2.0 * SCARF_ALLOWANCE)
+    # How far, straight down, the piece's face lies above the headstock's
+    # face plane, and its glued face below it.
+    proud = SCARF_ALLOWANCE / math.cos(radians)
+    glued = (piece - SCARF_ALLOWANCE) / math.cos(radians)
+
+    def crossing(z: float, above_face: float) -> float:
+        # Where the plane above_face over the face plane is at height z.
+        return headstock.face_pivot_x + (z + headstock.face_drop - above_face) / tangent
+
+    end = math.floor(-headstock.plan.reach - (tool_diameter + 2.0))
+    depth = _round_up(glued - headstock.face_z(end))
+    return ScarfJoint(
+        angle_degrees=headstock.angle.angle_degrees,
+        plank=plank,
+        piece_thickness=piece,
+        break_x=crossing(0.0, proud),
+        slope_top_x=crossing(0.0, -glued),
+        slope_bottom_x=crossing(-plank, -glued),
+        piece_end_x=end,
+        depth=depth,
+        riser=math.ceil(depth - plank + RISER_CLEARANCE),
+    )
+
+
+def _scarf_pins(
+    scarf: ScarfJoint,
+    outline: Sequence[Point2D],
+    sweep: Sequence[Point2D],
+    tool: MachiningParameters,
+    stock: StockBounds,
+    heel_pin: tuple[float, float],
+) -> tuple[tuple[tuple[float, float], ...], StockBounds]:
+    """Return a scarf blank's dowels and the blank that holds them.
+
+    Two stand beside the break line, one either side of the neck, clear
+    of the back's carve, where the neck's face and the plank's back are
+    both flat (each lies on the riser in turn); the third is the heel's.
+    The blank runs from the headstock piece's end and is widened where
+    the side dowels need it.
+    """
+    radius = tool.pin_diameter / 2.0
+    x = max(scarf.break_x, scarf.slope_bottom_x) + radius + tool.index_pin_wall
+    open_sides = StockBounds(stock.min_x, -math.inf, stock.max_x, math.inf)
+    y = 0.0
+    while not all(
+        pin_fits(Point2D(x, side * y), outline, [sweep], tool, open_sides)
+        for side in (1.0, -1.0)
+    ):
+        y += 0.5
+    edge = radius + tool.stock_edge_margin
+    blank = StockBounds(
+        scarf.piece_end_x,
+        min(stock.min_y, -y - edge),
+        stock.max_x,
+        max(stock.max_y, y + edge),
+    )
+    return ((x, y), (x, -y), heel_pin), blank
+
+
+def _scarf_notes(
+    scarf: ScarfJoint,
+    headstock: HeadstockSolid,
+    stock: StockBounds,
+    tool: MachiningParameters,
+) -> tuple[str, ...]:
+    """Return how to make and fix a scarf blank: the cut, the glue-up,
+    the riser and the work zero (``Neck_index_pins``' notes)."""
+    radians = math.radians(scarf.angle_degrees)
+    # From the plank's heel end: where the cut leaves its top and its back.
+    top = stock.max_x - scarf.slope_top_x
+    back = stock.max_x - scarf.slope_bottom_x
+    # The piece's glued face, from the slope's top down to its far end.
+    far = scarf.piece_end_x + scarf.piece_thickness * math.sin(radians)
+    glued = (scarf.slope_top_x - far) / math.cos(radians)
+    width = stock.width
+    offcut = math.isclose(scarf.piece_thickness, scarf.plank)
+    hang = scarf.riser - (scarf.depth - scarf.plank)
+    return (
+        (
+            f"Scarf blank: one {scarf.plank:g} x {width:.0f} mm plank, at least "
+            f"{top + glued + SAW_KERF:.0f} mm long. Saw it across at "
+            f"{scarf.angle_degrees:g} degrees to its faces, from its top "
+            f"{top:.0f} mm from the heel end to its back {back:.0f} mm from "
+            "it, and plane both sawn faces flat."
+            if offcut
+            else f"Scarf blank: a {scarf.plank:g} x {width:.0f} mm neck plank, "
+            f"at least {top:.0f} mm long on its top, its end sawn at "
+            f"{scarf.angle_degrees:g} degrees down to its back {back:.0f} mm "
+            f"from the heel end; and a {scarf.piece_thickness:g} x "
+            f"{width:.0f} mm headstock piece, its longer face at least "
+            f"{glued:.0f} mm, its end sawn at the same angle. Plane the "
+            "sawn faces flat."
+        ),
+        (
+            "Turn the offcut over"
+            if offcut
+            else "Turn the headstock piece so its sawn end faces up"
+        )
+        + " and glue its longer face onto the neck piece's slope, its thin "
+        "edge at the slope's top end (a hair past it is fine), its sawn face "
+        "level with the neck's face. When it has cured, plane the neck's "
+        "face flat across both.",
+        f"Screw a riser at least {scarf.riser:g} mm thick to the spoilboard "
+        "under the neck piece, from the heel end to the slope's foot, "
+        f"{scarf.slope_bottom_x - scarf.break_x:.0f} mm short of the break "
+        f"line: the headstock piece hangs clear of the spoilboard by "
+        f"{hang:.1f} mm at its far end; pack that gap so it does not spring. "
+        "The riser stays for every program.",
+        "Set X zero on the break line, where the planed face turns down onto "
+        "the headstock piece (within a few millimetres: the face is milled "
+        f"{SCARF_ALLOWANCE:g} mm deep, so the break falls exactly behind the "
+        f"nut's {headstock.nut_seat_length:g} mm seat), Y zero on the blank's "
+        "centreline and Z zero on the neck's face.",
+        f"Three {tool.pin_diameter:g} mm dowels: one either side of the neck "
+        "beside the break line and one beyond the heel, their holes "
+        f"{PIN_SOCKET_DEPTH:g} mm on into the riser, which holds them for "
+        "both faces.",
+    )
+
+
 @dataclass(frozen=True, slots=True)
 class NeckMachiningPlan:
     """The setups that machine one neck, in running order.
@@ -217,7 +428,9 @@ class NeckMachiningPlan:
     finished. A drilled bullet's hole start gets its round floor with the
     ball nose after the top (``bullet_floor``). A one-piece neck's board
     is cut into its top first (``fretboard_setups``: its radius, markers,
-    fret slots, scallops).
+    fret slots, scallops). A scarf blank (``scarf``) is glued up first:
+    its work zero is the break line, and its headstock's back, standing
+    above the plank's, is carved in ``headstock_setups`` after the neck's.
     """
 
     index_pins: Setup
@@ -244,6 +457,7 @@ class NeckMachiningPlan:
     back_truss_rod: Setup | None = None
     back_truss_rod_after_rough: bool = False
     fretboard_setups: tuple[Setup, ...] = ()
+    scarf: ScarfJoint | None = None
 
     @property
     def setups(self) -> tuple[Setup, ...]:
@@ -844,6 +1058,19 @@ def plan_neck_machining(
     stock = StockBounds.around(outline, flat.stock_margin)
     block = _headstock_block(headstock, plank, needed, flat.tool_diameter)
     laminated = parameters.blank == "laminated" and block is not None
+    # A scarf blank, where the headstock needs more than the plank: glued
+    # up first, as deep as its headstock piece's far end.
+    scarf: ScarfJoint | None = None
+    # (A one-piece neck and a rod laid in from the back come only with a
+    # flat headstock: never a scarf.)
+    if parameters.blank == "scarf" and block is not None and tangent > 0.0:
+        if through is not None:
+            raise ToolpathError(
+                "A neck-through blank is the body's own thickness: glue a block "
+                "under its headstock (neck_blank 'laminated') instead of a scarf."
+            )
+        scarf = _scarf_joint(headstock, plank, flat.tool_diameter)
+        thickness = scarf.depth
     if laminated:
         assert block is not None
         thickness = plank + block.thickness
@@ -854,10 +1081,17 @@ def plan_neck_machining(
             "(neck_blank 'laminated') or set the headstock flatter."
         )
     pins, stock = resolve_index_pins(outline, [sweep], flat, stock)
+    # Work zero at index pin 1, the others checked from there; a scarf
+    # blank's on its break line, every dowel checked.
     origin_x, origin_y = pins[0]
+    checked = pins[1:]
+    if scarf is not None:
+        pins, stock = _scarf_pins(scarf, outline, sweep, flat, stock, pins[-1])
+        origin_x, origin_y = scarf.break_x, 0.0
+        checked = pins
     top_frame = _Frame(origin_x, origin_y, mirror_y=False)
     back_frame = _Frame(origin_x, origin_y, mirror_y=True)
-    reference_points = tuple((x - origin_x, y - origin_y) for x, y in pins[1:])
+    reference_points = tuple((x - origin_x, y - origin_y) for x, y in checked)
     size = f"{stock.length:.0f} x {stock.width:.0f}"
     # The back's programs: one with the ball nose alone, else two.
     first_back = "Neck_back" if parameters.back_cut == "ball" else "Neck_back_rough"
@@ -902,21 +1136,29 @@ def plan_neck_machining(
                 else ()
             ),
         )
+    # A scarf blank's dowels go through the plank on into the riser.
+    pin_depth = (
+        plank + PIN_SOCKET_DEPTH
+        if scarf is not None
+        else (plank if laminated else thickness) + board + flat.through_overshoot
+    )
     index_pins = Setup(
         "Neck_index_pins",
-        f"Neck index pins - drill both {flat.pin_diameter:g} mm dowel holes "
-        "through the blank",
+        f"Neck index pins - drill {'the three' if scarf else 'both'} "
+        f"{flat.pin_diameter:g} mm dowel holes through the blank",
         tuple(
             drill(
                 f"Index pin {index}",
                 top_frame.point(Point2D(x, y)),
                 flat.pin_diameter,
-                (plank if laminated else thickness) + board + flat.through_overshoot,
+                pin_depth,
                 flat,
             )
             for index, (x, y) in enumerate(pins, start=1)
         ),
-        (
+        _scarf_notes(scarf, headstock, stock, flat)
+        if scarf is not None
+        else (
             "Clamp the planed blank "
             + ("its top" if board > 0.0 else "glue-face")
             + " up on a spoilboard.",
@@ -1051,16 +1293,19 @@ def plan_neck_machining(
             spacing_x=parameters.grid_spacing_x,
             spacing_y=parameters.grid_spacing_y,
         )
-        face_paths.append(
-            raster_rough(
-                "Headstock face roughing",
-                face_grid,
-                flat,
-                x_range=cutter_x,
-                y_range=top_frame.y_range(face_y),
-                step_over=flat.tool_diameter * parameters.roughing_step_over,
+        # A scarf blank's headstock piece stands only its allowance above
+        # the face: the finishing pass takes it, no roughing.
+        if scarf is None:
+            face_paths.append(
+                raster_rough(
+                    "Headstock face roughing",
+                    face_grid,
+                    flat,
+                    x_range=cutter_x,
+                    y_range=top_frame.y_range(face_y),
+                    step_over=flat.tool_diameter * parameters.roughing_step_over,
+                )
             )
-        )
         face_paths.append(
             raster_finish(
                 "Headstock face finishing",
@@ -1130,7 +1375,11 @@ def plan_neck_machining(
         )
     # A one-piece neck's top is its board's, not a glue face.
     on_the_pins = (
-        "Blank on the two index pins, "
+        "Blank on the three index pins on the riser, glue face up, same work "
+        f"zero; the headstock face is milled {SCARF_ALLOWANCE:g} mm into the "
+        "headstock piece's own, falling exactly from behind the nut's seat."
+        if scarf is not None
+        else "Blank on the two index pins, "
         + ("its top" if board > 0.0 else "glue face")
         + " up, same work zero."
     )
@@ -1527,15 +1776,20 @@ def plan_neck_machining(
         x_from: float,
         x_to: float,
         notes: tuple[str, ...],
+        wood: Callable[[float, float], float] | None = None,
     ) -> tuple[Setup, ...]:
         """Rough and finish the back between x_from and x_to (model X).
 
         Two programs, the flat end mill roughing and the ball nose
         finishing, or with ``back_cut`` "ball" one, the ball nose doing
         both. The surface is sampled a little past both ends so the tool
-        never overlooks a neighbouring rise.
+        never overlooks a neighbouring rise. With ``wood``, the blank's own
+        top where it lies below Z zero (a machine-frame height function),
+        the roughing cuts only where wood stands.
         """
-        surface = _BackSurface(geometry, blank, parameters.skin, back_frame)
+        surface = _BackSurface(
+            geometry, blank, parameters.skin, back_frame, on_face=scarf is not None
+        )
         back_fixture = f"{what} back face up on the index pins"
         margin = 3.0 * max(flat.tool_diameter, ball.tool_diameter)
         cut_x = back_frame.x_range((x_from, x_to))
@@ -1556,9 +1810,25 @@ def plan_neck_machining(
         # Where the planed back's edge alone holds the ball up (beside the
         # heel), it finishes nothing: the edge is left as roughed.
         face = face_tips(sampled, ball, 0.0)
+        stock_top = (
+            None
+            if wood is None
+            else sample_surface(
+                wood,
+                sample_x,
+                carve_y,
+                spacing_x=parameters.grid_spacing_x,
+                spacing_y=parameters.grid_spacing_y,
+            )
+        )
         skin_note = (
             f"Roughing stops {parameters.skin:g} mm short of the glue plane "
-            "everywhere, so the neck stays attached to its waste frame."
+            + (
+                "(beside the headstock, of its face)"
+                if scarf is not None
+                else "everywhere"
+            )
+            + ", so the neck stays attached to its waste frame."
         )
         scallop = (
             f"Scallop height about "
@@ -1581,6 +1851,9 @@ def plan_neck_machining(
                             x_range=cut_x,
                             y_range=carve_y,
                             step_over=rough_step,
+                            stock=None
+                            if stock_top is None
+                            else offset_sampled_surface(stock_top, ball),
                         ),
                         raster_finish(
                             f"{what} back finishing",
@@ -1619,6 +1892,9 @@ def plan_neck_machining(
                     x_range=cut_x,
                     y_range=carve_y,
                     step_over=flat.tool_diameter * parameters.roughing_step_over,
+                    stock=None
+                    if stock_top is None
+                    else offset_sampled_surface(stock_top, flat),
                 ),
             ),
             (*notes, skin_note),
@@ -1666,7 +1942,12 @@ def plan_neck_machining(
         )
         return rough, finish
 
-    flip = "Flip the blank about the neck centerline onto the same two index pins."
+    flip = (
+        "Flip the blank about the neck centerline onto the same three dowels, "
+        "its face down on the riser: the headstock now rises off it."
+        if scarf is not None
+        else "Flip the blank about the neck centerline onto the same two index pins."
+    )
     back_truss_rod: Setup | None = None
     rod = geometry.vintage_truss_rod
     # A bullet rod's channel lies on the straight back alone: it is routed
@@ -1792,6 +2073,53 @@ def plan_neck_machining(
             *((lettering,) if lettering is not None else ()),
             *headstock_back,
         )
+    elif scarf is not None:
+        # The plank's back is flat to the slope's foot; past it the
+        # headstock piece stands above it, carved with Z zero raised to
+        # its far end, where it stands highest.
+        split = scarf.slope_bottom_x
+        wedge_x = tip_x + WEDGE_TIP_INSET
+        neck_back = back_setups(
+            "Neck",
+            "Neck",
+            plank,
+            split,
+            back_end,
+            (
+                flip,
+                f"Stand an {scarf.angle_degrees:g} degree wedge "
+                f"{split - wedge_x:.0f} mm long on the spoilboard under the "
+                "headstock's face, from the riser's end "
+                f"({scarf.riser - headstock.face_z(split):.1f} mm high) to "
+                f"{WEDGE_TIP_INSET:g} mm short of the tip "
+                f"({scarf.riser - headstock.face_z(wedge_x):.1f} mm high), "
+                "inside its outline, so it does not spring.",
+                "Keep X/Y zero on the break line; set Z zero on the plank's back.",
+                f"Only the neck back from {-split:.0f} mm behind the nut to the "
+                "heel: the headstock piece stands above the plank's back, so "
+                "its back follows in Headstock_back.",
+            ),
+        )
+        raised = scarf.depth - plank
+        headstock_back = back_setups(
+            "Headstock",
+            "Headstock",
+            thickness,
+            min_x - radius,
+            split + flat.tool_diameter,
+            (
+                "Same fixture and X/Y zero; touch Z on the plank's back and set "
+                f"it to -{raised:g} there: Z zero {raised:g} mm above it, level "
+                "with the headstock piece's far end.",
+                "Only the headstock and its root: the neck's back is cut "
+                "already. The passes cut only where the headstock piece "
+                "stands.",
+            ),
+            wood=lambda xm, ym: (
+                -(thickness + scarf.back_z(back_frame.model_point(Point2D(xm, ym)).x))
+            ),
+        )
+        headstock_setups = headstock_back
     else:
         neck_back = back_setups(
             "Neck",
@@ -1806,8 +2134,14 @@ def plan_neck_machining(
         )
     # The outline is cut last, the blank as the last back program held it.
     outline_fixture = (
-        f"{'Headstock' if laminated else 'Neck'} back face up on the index pins"
+        f"{'Headstock' if laminated or scarf else 'Neck'} back face up on the "
+        "index pins"
     )
+    # Down from the skin: on a scarf blank's headstock it lies on the face,
+    # highest past the tip, where the cutter's far side reaches.
+    skin_top = thickness - parameters.skin
+    if scarf is not None:
+        skin_top += headstock.face_z(min_x - 2.0 * radius)
     back_outline = Setup(
         "Neck_back_outline",
         (
@@ -1828,15 +2162,20 @@ def plan_neck_machining(
                 thickness + board + flat.through_overshoot,
                 flat,
                 # Round a neck-through block the waste is still whole.
-                start_depth=(
-                    0.0 if through is not None else thickness - parameters.skin - 0.5
-                ),
+                start_depth=0.0 if through is not None else skin_top - 0.5,
                 with_tabs=True,
             ),
         ),
         (
             "Same fixture and X/Y zero; back to the flat end mill, re-touch Z"
-            + (" on the block's underside." if laminated else "."),
+            + (
+                " on the block's underside."
+                if laminated
+                else f" {scarf.depth - plank:g} mm above the plank's back, as "
+                "for Headstock_back."
+                if scarf is not None
+                else "."
+            ),
             (
                 "Cuts the whole outline of the neck and its body block, the "
                 f"waste beside the block from the top, leaving {flat.tab_count} "
@@ -1851,6 +2190,16 @@ def plan_neck_machining(
                 else f"Cuts the {parameters.skin:g} mm skin around the outline, "
                 f"leaving {flat.tab_count} tabs; saw and sand them off, then "
                 "fair the back edges into the sides by hand."
+            ),
+            *(
+                (
+                    "Round the headstock the skin lies on its face, and the "
+                    "cutter runs on below it down to the riser's top: keep the "
+                    "wedge inside the outline. The tabs there hold nothing; "
+                    "the neck's hold it.",
+                )
+                if scarf is not None
+                else ()
             ),
         ),
         reference_points,
@@ -1913,14 +2262,37 @@ def plan_neck_machining(
                 block_back += (setup,)
                 block_back_previews += (preview,)
 
+    if scarf is not None:
+        # Every program's work zero on the break line, Z as its notes say.
+        def at_break(setup: Setup, z: str) -> Setup:
+            return replace(
+                setup,
+                work_zero=f"X/Y on the break line at the blank's centreline, Z {z}",
+            )
+
+        neck_face = "on the neck's face"
+        index_pins, top = at_break(index_pins, neck_face), at_break(top, neck_face)
+        if small_holes is not None:
+            small_holes = at_break(small_holes, neck_face)
+        if bullet_floor is not None:
+            bullet_floor = at_break(bullet_floor, neck_face)
+        if carbon_rods is not None:
+            carbon_rods = at_break(carbon_rods, neck_face)
+        if lettering is not None:
+            lettering = at_break(lettering, neck_face)
+        neck_back = tuple(at_break(setup, "on the plank's back") for setup in neck_back)
+        above = f"{scarf.depth - plank:g} mm above the plank's back"
+        headstock_setups = tuple(at_break(setup, above) for setup in headstock_back)
+        back_outline = at_break(back_outline, above)
     top_outline = top_frame.polygon(outline)
     back_outline_polygon = back_frame.polygon(outline)
     back_rough = neck_back[0]
     back_finish = neck_back[1] if len(neck_back) > 1 else None
     headstock_previews = (
         (
-            top_outline,
-            *((top_outline,) if lettering is not None else ()),
+            # A laminated blank's face after its block is glued on.
+            *(() if scarf is not None else (top_outline,)),
+            *((top_outline,) if lettering is not None and laminated else ()),
             *((back_outline_polygon,) * len(headstock_back)),
         )
         if headstock_setups
@@ -1951,6 +2323,7 @@ def plan_neck_machining(
         back_truss_rod=back_truss_rod,
         back_truss_rod_after_rough=after_rough,
         fretboard_setups=board_setups,
+        scarf=scarf,
         preview_outlines=(
             top_outline,
             *((top_outline,) * len(board_setups)),
@@ -2037,7 +2410,9 @@ class _BackSurface:
     deeper wins, and a volute behind the nut lies under that
     (``Volute.extra``). Outside the plan outline, and anywhere the true surface
     comes closer than ``skin`` to the glue plane, the height is clamped
-    so a skin of wood remains.
+    so a skin of wood remains. ``on_face`` (a scarf blank, its headstock
+    piece in the air beside the headstock) keeps the skin on the
+    headstock's face where that lies below the glue plane.
     """
 
     def __init__(
@@ -2046,10 +2421,13 @@ class _BackSurface:
         thickness: float,
         skin: float,
         frame: _Frame,
+        *,
+        on_face: bool = False,
     ) -> None:
         self._thickness = thickness
         self._skin = skin
         self._frame = frame
+        self._on_face = on_face
         rows = geometry.neck_surface.mesh.rows
         self._stations = [row[0].x for row in rows]
         self._rows = [
@@ -2067,9 +2445,12 @@ class _BackSurface:
 
     def model_z(self, x: float, y: float) -> float:
         """Return the part's back height in the model frame (glue plane = 0)."""
+        floor = -self._skin
+        if self._on_face:
+            floor += min(0.0, self._headstock.face_z(x))
         plain = self._plain_z(x, y)
         if plain is None:
-            return -self._skin
+            return floor
         volute = 0.0
         if self._volute is not None:
             volute = self._volute.extra(x, y)
@@ -2080,7 +2461,7 @@ class _BackSurface:
                 volute *= side_share(
                     face - plain, face - (plain if middle is None else middle)
                 )
-        return min(plain - volute, -self._skin)
+        return min(plain - volute, floor)
 
     def _plain_z(self, x: float, y: float) -> float | None:
         """Return the plain back's height there, the deeper of the neck's

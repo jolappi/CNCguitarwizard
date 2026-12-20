@@ -182,6 +182,7 @@ _CHOICE_LABELS: dict[str, dict[str, str]] = {
     "neck_blank": {
         "solid": "One plank as thick as the headstock needs",
         "laminated": "Neck plank first, headstock block glued on after",
+        "scarf": "Scarf joint: headstock glued on at its angle first",
     },
     "truss_rod_profile": {
         "standard": "Standard two-way rod (11 mm pocket at its adjusting end)",

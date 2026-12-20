@@ -26,7 +26,7 @@ changer, so after each change the operator re-touches Z on the blank top;
 X/Y zero stays at index pin 1 and every program still starts with the
 pin 1 → pin 2 → pin 1 check.
 
-## Neck (`NeckMachiningParameters`, five programs, or eight laminated)
+## Neck (`NeckMachiningParameters`, five programs, eight laminated, seven scarf)
 
 The blank's top face is the fretboard glue plane, and it is as thick as the
 neck and headstock need — their deepest point below that plane — unless
@@ -56,8 +56,35 @@ six-in-line at 8 degrees: 42.9 mm), and the blank is chosen with
    | 6–7 | `Headstock_back_rough.nc`, `Headstock_back_finish.nc` | flipped, Z zero on the block's underside | The headstock's back and root through the full thickness |
    | 8 | `Neck_back_outline.nc` | same | The whole outline, through both layers |
 
+3. `"scarf"`: the headstock is glued on at its angle first with a scarf
+   joint (`NeckMachiningPlan.scarf`, a `ScarfJoint`), and the glued blank
+   is cut from its break line. The neck's plank is sawn across at the
+   headstock's angle; the offcut, turned over, is glued by its longer
+   face onto the slope as the headstock piece, its sawn face level with
+   the neck's face, which is planed flat once it has cured. The piece
+   carries `SCARF_ALLOWANCE` (1 mm) on both faces, so it is the plank's
+   own thickness unless the headstock needs more. With the defaults that
+   is one 20 mm plank: the slope runs from 132 mm in front of the nut
+   (under the fretboard) to 11 mm behind it, and the piece ends 8 mm
+   past the tip, 40.7 mm below the neck's face. `Neck_index_pins`' notes
+   give the cut (measured from the plank's heel end), the glue-up and the
+   riser:
+
+   | Order | Program | Setup | Contents |
+   | --- | --- | --- | --- |
+   | 1 | `Neck_index_pins.nc` | Neck face up, the neck piece on a riser (23 mm) so the headstock piece hangs clear, the gap under its far end packed | X zero on the break line, where the planed face turns down onto the piece; Y zero on the centreline; Z zero on the face. Three dowels: one either side of the neck beside the break (clear of the back's carve, mirrored about the centreline) and one beyond the heel, through the plank and `PIN_SOCKET_DEPTH` (10 mm) into the riser, which holds them for both faces |
+   | 2 | `Neck_top.nc` (and its companions) | same | As a solid blank's, but the face gets only its finishing pass, 1 mm into the piece, so the break falls exactly behind the nut's seat |
+   | 3–4 | `Neck_back_rough.nc`, `Neck_back_finish.nc` | Flipped onto the riser, an 8° wedge under the headstock's face; Z zero on the plank's back | The neck's back from the slope's foot to the heel |
+   | 5–6 | `Headstock_back_rough.nc`, `Headstock_back_finish.nc` | Same fixture, Z zero 20.7 mm above the plank's back (level with the piece's far end) | The headstock's back and root. The roughing cuts only where the piece stands (`raster_rough`'s `stock`). The waste beside the headstock comes down to a skin on its face, not on the glue plane |
+   | 7 | `Neck_back_outline.nc` | Same Z zero | The outline, from the skin on the headstock's face down to the riser |
+
+   Every program's work zero is the break line (`Setup.work_zero`), so
+   each one checks all three dowels before the spindle starts. A
+   neck-through blank is refused: glue a block under its headstock
+   instead. A flat headstock needs no scarf.
+
 The index-pin program's notes, `build.json` (`stock.Neck.blank`,
-`stock.Neck.laminated`) and the web app's summary give the blank; a solid
+`stock.Neck.laminated`, `stock.Neck.scarf`) and the web app's summary give the blank; a solid
 blank's notes also offer the laminated way. Two dowels sit in the waste
 beyond the headstock tip and beyond the heel, on the centerline;
 `index_pin_distance` in the machining form sets how far past each end

@@ -213,9 +213,11 @@ class MachiningParameters:
             lengthways, its length running away from the operator, every
             program turned a quarter (``cam.fitted_to_machine``).
         neck_blank: The neck blank the build plans for: ``"solid"``, one
-            plank as thick as the headstock needs, or ``"laminated"``, the
+            plank as thick as the headstock needs; ``"laminated"``, the
             neck cut from its own plank first and the headstock after a
-            block is glued under it (``NeckMachiningParameters.blank``).
+            block is glued under it; or ``"scarf"``, the headstock glued on
+            at its angle first with a scarf joint, the glued blank then cut
+            from its break line (``NeckMachiningParameters.blank``).
         neck_back_cut: How the neck's back is carved: ``"rough_and_finish"``,
             the flat end mill roughing it and the ball nose finishing it in
             two programs, or ``"ball"``, the ball nose alone in one program,
@@ -333,7 +335,7 @@ class MachiningParameters:
     machine_x_travel: float | None = None
     machine_y_travel: float | None = None
     machine_blank_axis: Literal["auto", "x", "y"] = "auto"
-    neck_blank: Literal["solid", "laminated"] = "solid"
+    neck_blank: Literal["solid", "laminated", "scarf"] = "solid"
     neck_back_cut: Literal["rough_and_finish", "ball"] = "rough_and_finish"
     engraving_tool_angle: float = 60.0
     engraving_step_down: float = 1.0
@@ -442,8 +444,8 @@ class MachiningParameters:
             )
         if self.machine_blank_axis not in ("auto", "x", "y"):
             raise ToolpathError('machine_blank_axis must be "auto", "x" or "y".')
-        if self.neck_blank not in ("solid", "laminated"):
-            raise ToolpathError('neck_blank must be "solid" or "laminated".')
+        if self.neck_blank not in ("solid", "laminated", "scarf"):
+            raise ToolpathError('neck_blank must be "solid", "laminated" or "scarf".')
         if self.neck_back_cut not in ("rough_and_finish", "ball"):
             raise ToolpathError(
                 'neck_back_cut must be "rough_and_finish" or "ball".'

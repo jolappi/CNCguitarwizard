@@ -258,11 +258,15 @@ class GCodeWriter:
                     state.lift(self.cut_ends_dip_height),
                     state.lift(parameters.safe_height),
                 ]
-        for index, (x, y) in enumerate(setup.reference_points, start=2):
+        # Dowel 1 is the work zero, unless it lies elsewhere (a scarf
+        # neck's break line): then every dowel is checked.
+        first = 2 if setup.work_zero is None else 1
+        for index, (x, y) in enumerate(setup.reference_points, start=first):
             lines.append(note(f"Check dowel {index}"))
             lines.append(f"G0 X{number(x)} Y{number(y)}")
         if setup.reference_points:
-            lines.append(note("Back over index pin 1"))
+            back = "index pin 1" if first == 2 else "the work zero"
+            lines.append(note(f"Back over {back}"))
             lines.append(origin)
         speed = f"{parameters.spindle_speed:.0f}"
         if kosy:

@@ -13,6 +13,7 @@ from cncguitarwizard.cam import (
     neck_plan_polygon,
     plan_neck_machining,
 )
+from cncguitarwizard.cam.neck import SCARF_ALLOWANCE
 from cncguitarwizard.cam.planar import distance_to_boundary
 from cncguitarwizard.geometry.primitives import Point2D, point_in_polygon
 from cncguitarwizard.presets import Prototype001Parameters
@@ -411,6 +412,133 @@ def test_a_laminated_neck_cuts_its_headstock_with_the_ball_nose_too(geometry) ->
     assert len(plan.preview_outlines) == len(plan.setups)
     with pytest.raises(ToolpathError, match="back_cut"):
         NeckMachiningParameters(back_cut="flat")  # type: ignore[arg-type]
+
+
+@pytest.fixture(scope="module")
+def scarf_plan(geometry):  # type: ignore[no-untyped-def]
+    return plan_neck_machining(geometry, NeckMachiningParameters(blank="scarf"))
+
+
+def _cuts(setup):  # type: ignore[no-untyped-def]
+    return [m for p in setup.toolpaths for m in p.moves if not m.rapid]
+
+
+def test_a_scarf_blank_glues_the_headstock_on_at_its_angle(  # type: ignore[no-untyped-def]
+    geometry, scarf_plan
+) -> None:
+    headstock = geometry.headstock
+    scarf = scarf_plan.scarf
+    assert scarf is not None
+    cosine = math.cos(math.radians(headstock.angle.angle_degrees))
+
+    # The offcut of the same 20 mm plank, sawn across at the headstock's 8
+    # degrees: the slope runs from the neck's face to the plank's back.
+    assert scarf.angle_degrees == 8.0
+    assert scarf.plank == scarf.piece_thickness == 20.0
+    tangent = math.tan(math.radians(scarf.angle_degrees))
+    assert (scarf.slope_top_x - scarf.slope_bottom_x) * tangent == pytest.approx(20.0)
+    # Past the slope's foot the blank's underside is the piece's glued face.
+    assert scarf.back_z(scarf.slope_bottom_x - 1e-9) == pytest.approx(-20.0)
+    assert scarf.back_z(-100.0) == pytest.approx((-100.0 - scarf.slope_top_x) * tangent)
+    # The joint lies under the fretboard, past the nut; the break line, where
+    # the piece's face meets the neck's, is its allowance behind the face's.
+    assert scarf.slope_top_x > 100.0
+    assert headstock.face_z(scarf.break_x) + SCARF_ALLOWANCE / cosine == (
+        pytest.approx(0.0)
+    )
+    # Wood on both faces: the glued face lies at least the allowance under
+    # the headstock's back.
+    back = headstock.face_z(-100.0) - headstock.thickness / cosine
+    assert scarf.back_z(-100.0) <= back - SCARF_ALLOWANCE / cosine + 1e-9
+    # Its far end, just past the tip, is the glued blank's deepest point;
+    # the riser holds it clear of the spoilboard.
+    assert scarf.piece_end_x < -headstock.plan.reach
+    assert scarf_plan.stock_thickness == scarf.depth
+    assert scarf.depth >= -scarf.back_z(scarf.piece_end_x) - 1e-9
+    assert scarf.riser >= scarf.depth - scarf.plank + 2.0
+    notes = " ".join(scarf_plan.index_pins.notes)
+    assert "Saw it across at 8 degrees" in notes and "Turn the offcut over" in notes
+    assert f"riser at least {scarf.riser:g} mm" in notes
+
+
+def test_a_scarf_blank_is_cut_from_its_break_line_on_three_dowels(  # type: ignore[no-untyped-def]
+    scarf_plan,
+) -> None:
+    scarf = scarf_plan.scarf
+    assert scarf is not None
+    assert [setup.name for setup in scarf_plan.setups] == [
+        "Neck_index_pins",
+        "Neck_top",
+        "Neck_back_rough",
+        "Neck_back_finish",
+        "Headstock_back_rough",
+        "Headstock_back_finish",
+        "Neck_back_outline",
+    ]
+    assert len(scarf_plan.preview_outlines) == len(scarf_plan.setups)
+    # The work zero is the break line on the centreline, every program's.
+    assert (scarf_plan.origin_x, scarf_plan.origin_y) == (scarf.break_x, 0.0)
+    for setup in scarf_plan.setups:
+        assert setup.work_zero is not None and "break line" in setup.work_zero
+    # Two dowels beside the break, mirrored about the centreline so the
+    # flip keeps them, where the face and the plank's back are both flat;
+    # the third beyond the heel. Every one is checked.
+    first, second, heel = scarf_plan.index_pin_positions
+    assert first == (second[0], -second[1]) and first[1] > 0.0
+    assert first[0] > max(scarf.break_x, scarf.slope_bottom_x)
+    assert heel[1] == 0.0 and heel[0] > 400.0
+    assert len(scarf_plan.top.reference_points) == 3
+    # Through the plank and on into the riser.
+    assert min(m.z for m in _cuts(scarf_plan.index_pins)) == pytest.approx(-30.0)
+
+
+def test_a_scarf_blank_mills_only_its_face_allowance_and_carves_what_stands(  # type: ignore[no-untyped-def]
+    geometry, scarf_plan
+) -> None:
+    headstock = geometry.headstock
+    scarf = scarf_plan.scarf
+    assert scarf is not None
+    origin = scarf_plan.origin_x
+    names = [path.name for path in scarf_plan.top.toolpaths]
+    assert "Headstock face finishing" in names
+    assert "Headstock face roughing" not in names
+    # The neck's back from the slope's foot on, within the plank.
+    for setup in (scarf_plan.back_rough, scarf_plan.back_finish):
+        cuts = _cuts(setup)
+        assert min(m.x for m in cuts) + origin >= scarf.slope_bottom_x - 1e-6
+        assert min(m.z for m in cuts) >= -20.0
+    # The headstock's back, Z zero raised to the piece's far end: no pass in
+    # the air over the plank's back, none below a skin on the face.
+    raised = scarf.depth - scarf.plank
+    rough, finish = scarf_plan.headstock_setups
+    radius = rough.tool.tool_radius if rough.tool is not None else 3.0
+    for setup in (rough, finish):
+        for move in _cuts(setup):
+            x = move.x + origin
+            if x > scarf.slope_bottom_x + radius:
+                assert move.z <= -raised + 1e-6
+            floor = min(0.0, headstock.face_z(x)) - 2.0
+            assert move.z >= -(scarf.depth + floor) - 1e-6
+    assert max(m.z for m in _cuts(rough)) <= 0.0
+    # The outline starts at the skin on the face past the tip and runs on
+    # down to the riser.
+    outline = _cuts(scarf_plan.back_outline)
+    assert max(m.z for m in outline) > -(scarf.depth + headstock.face_z(-150.0))
+    assert min(m.z for m in outline) == pytest.approx(-(scarf.depth + 0.5))
+
+
+def test_a_scarf_blank_needs_an_angled_headstock_off_the_body() -> None:
+    flat = replace(Prototype001Parameters(), headstock_angle=0.0).build()
+    plan = plan_neck_machining(flat, NeckMachiningParameters(blank="scarf"))
+    assert plan.scarf is None and plan.headstock_setups == ()
+
+    # A 13 degree headstock reaches deeper than the 44 mm body it runs
+    # through: a block glued under it, not a scarf.
+    through = replace(
+        Prototype001Parameters(), neck_joint="neck_through", headstock_angle=13.0
+    ).build()
+    with pytest.raises(ToolpathError, match="laminated"):
+        plan_neck_machining(through, NeckMachiningParameters(blank="scarf"))
 
 
 def _traced_on_the_face(path) -> float:  # type: ignore[no-untyped-def]
