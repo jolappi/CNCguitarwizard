@@ -4,6 +4,16 @@
 
 ### Changed
 
+- A zero fret has at least 3 mm of full-height board behind its slot
+  (`MIN_ZERO_FRET_WOOD`), 5 mm before a locking nut
+  (`MIN_ZERO_FRET_WOOD_LOCKING`), so it can be pressed in without breaking
+  the wood out into the nut's slot or shelf. `zero_fret_gap` is now that
+  wood, square to the nut line, no longer the distance from the fret's
+  middle to the nut: its default 3 mm left only 2.7 mm beside a 0.6 mm
+  slot, and less was let through (0 dropped the zero fret altogether).
+  Empty, the default now, takes the least the nut needs, and a smaller gap
+  is refused; a design saved with the old default 3 loads empty. The nut
+  sits 0.3 mm further back, a locking one 2.3 mm.
 - The back's roundover eases round a rear cavity's cover too near the
   edge for it (`EdgeProfile.eased`, `eased_roundovers`): it ran on under
   it, an 11 mm one on a drawn Stratocaster lowering its rear control

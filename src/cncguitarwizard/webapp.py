@@ -95,6 +95,7 @@ from .geometry.neck import (
     drawn_back_line,
     drawn_whole,
 )
+from .geometry.neck.locking_nut import MIN_ZERO_FRET_WOOD
 from .geometry.primitives import (
     CORNER,
     ROUND,
@@ -706,6 +707,10 @@ def upgrade_design(design: dict[str, Any]) -> dict[str, Any]:
     ``KAHLER_DXF_OFFSET``, the default then (the cutout 16.5 mm behind the
     saddles): it loads as the default now, the saddles just inside it.
 
+    Designs saved before a zero fret's gap followed its nut have
+    ``zero_fret_gap`` 3, the default then: it loads empty, as much wood as
+    the nut needs (3 mm, 5 mm before a locking nut, where 3 is refused).
+
     Args:
         design: The saved design, ``{"instrument", "prototype", ...}``.
 
@@ -729,6 +734,8 @@ def upgrade_design(design: dict[str, Any]) -> dict[str, Any]:
     if prototype.get("inlay_style") in VIKING_SYMBOLS:
         prototype["inlay_vikings"] = [prototype["inlay_style"]]
         prototype["inlay_style"] = "viking"
+    if prototype.get("zero_fret_gap") == MIN_ZERO_FRET_WOOD:
+        prototype["zero_fret_gap"] = None
     prototype.pop("body_epoxy_tray_wall", None)
     bridge = prototype.get("body_bridge")
     if (

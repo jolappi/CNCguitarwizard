@@ -30,7 +30,9 @@ locking nut goes behind a zero fret the same way: its front face
 ``set_back`` behind the nut line, its top ``ZERO_FRET_NUT_DROP`` below
 the frets' tops so the strings break over the zero fret and the nut only
 clamps them; the board runs on at full height under the zero fret, then
-down to the nut's shelf.
+down to the nut's shelf. At least ``MIN_ZERO_FRET_WOOD`` of board stays
+between the zero fret's slot and the nut (``MIN_ZERO_FRET_WOOD_LOCKING``
+before a locking one), so the fret can be pressed in.
 """
 
 from __future__ import annotations
@@ -57,6 +59,14 @@ ZERO_FRET_NUT_DROP = 0.25
 """How far a locking nut behind a zero fret stands below the frets' tops,
 in mm: the strings break over the zero fret."""
 
+MIN_ZERO_FRET_WOOD = 3.0
+"""The least full-height board behind a zero fret's slot, in mm: what the
+fret's tang is pressed in against, before the nut's slot."""
+
+MIN_ZERO_FRET_WOOD_LOCKING = 5.0
+"""The same before a locking nut, in mm, whose shelf is milled down almost
+through the board."""
+
 
 @dataclass(frozen=True, slots=True)
 class LockingNutSpec:
@@ -74,8 +84,8 @@ class LockingNutSpec:
         lip: A slotted nut's full-height board behind the slot, in mm.
         taper: The board's slope down to the glue face behind the lip.
         set_back: How far behind the nut line the nut's front face (a
-            slotted nut's slot) starts, in mm: 0, or the gap behind a zero
-            fret on the nut line.
+            slotted nut's slot) starts, in mm: 0, or behind a zero fret on
+            the nut line half its slot and the wood between them.
         screw_count: Its mounting screws, spread evenly over
             ``screw_spacing`` (two, or three on the eight-string nut).
     """
@@ -141,7 +151,7 @@ class LockingNut:
             for name, value in (
                 ("nut_slot_lip", self.spec.lip),
                 ("nut_slot_taper", self.spec.taper),
-                ("zero_fret_gap", self.spec.set_back),
+                ("set_back", self.spec.set_back),
             ):
                 if not math.isfinite(value) or value < 0.0:
                     raise NeckGeometryError(f"{name} must be finite and non-negative.")
@@ -197,7 +207,7 @@ class LockingNut:
                 under the zero fret).
         """
         if not math.isfinite(set_back) or set_back < 0.0:
-            raise NeckGeometryError("zero_fret_gap must be finite and non-negative.")
+            raise NeckGeometryError("set_back must be finite and non-negative.")
         top = (
             spec.height + ZERO_FRET_NUT_DROP
             if set_back > 0.0

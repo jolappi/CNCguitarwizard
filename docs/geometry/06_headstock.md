@@ -202,18 +202,24 @@ nut takes the nut's place whichever style is set.
 `nut_style = "zero_fret"` stands a fret on the nut line itself (the scale
 starts there; `FretLayout(zero_fret=True).zero_fret_slot`, apart from the
 `slots` of fret 1 on) and sets the nut, now only a string guide filed a
-little below the fret's top, `zero_fret_gap` (3 mm) behind it: the
-slotted nut's placement with its slot set back (`LockingNutSpec.set_back`,
-`LockingNut.zero_fret`, `front`), so the board runs on past the nut line
-to hold both — the gap, the slot, the lip and the taper, 12.5 mm. The
+little below the fret's top, behind it: the slotted nut's placement with
+its slot set back (`LockingNutSpec.set_back`, `LockingNut.zero_fret`,
+`front`), so the board runs on past the nut line to hold both. Between
+the fret's slot and the nut's stands `zero_fret_gap` of full-height board,
+square to the nut line, or the fret would break the wood out when pressed
+in: left empty the least it may be, 3 mm (`MIN_ZERO_FRET_WOOD`), or 5 mm
+before a locking nut (`MIN_ZERO_FRET_WOOD_LOCKING`). With half the 0.6 mm
+fret slot the nut's front is 3.3 mm behind the nut line, and the board
+runs on 12.8 mm (that, the slot, the lip and the taper). The
 zero fret's slot is cut first in `Fretboard_slots.nc` (`Zero fret slot`)
 and in the FreeCAD model (on the board's nut-end row); the plan view and
 the headstock editor draw it.
 
 With a locking nut (a Floyd Rose's, `locking_nut` "auto" with a Floyd
 Rose bridge, or one chosen) the zero fret stays, the locking nut behind
-it: `LockingNut.placed(set_back=zero_fret_gap)` sets its front face that
-far behind the nut line and its top `ZERO_FRET_NUT_DROP` (0.25 mm) below
+it: `LockingNut.placed(set_back=...)` sets its front face as far behind
+the nut line (`zero_fret_gap` of board between them, 5 mm: 5.3 mm behind
+the nut line) and its top `ZERO_FRET_NUT_DROP` (0.25 mm) below
 the frets' tops rather than `NUT_ABOVE_FRETS` above them, so the strings
 break over the zero fret and the nut only clamps them. The board runs on
 at full height under the zero fret to the nut's front (cut in the

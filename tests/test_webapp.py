@@ -614,6 +614,22 @@ def test_a_design_saved_with_six_mm_index_pins_follows_a_wider_tool() -> None:
     assert "machining" not in upgrade_design({"instrument": "bass_guitar"})
 
 
+def test_a_design_saved_with_the_old_zero_fret_gap_gets_the_nut_s_own() -> None:
+    prototype = {"nut_style": "zero_fret", "zero_fret_gap": 3, "locking_nut": "r2"}
+    old = {
+        "format": "cncguitarwizard-design",
+        "instrument": "electric_guitar",
+        "prototype": prototype,
+    }
+    # 3 mm was the default: too little before a locking nut now.
+    assert upgrade_design(old)["prototype"]["zero_fret_gap"] is None
+    nut = load_design(old).parameters.locking_nut_placed()
+    assert nut is not None and nut.front == pytest.approx(-5.3)
+    # Another gap stays as saved.
+    kept = {**old, "prototype": {**prototype, "zero_fret_gap": 6}}
+    assert upgrade_design(kept)["prototype"]["zero_fret_gap"] == 6
+
+
 def test_a_design_saved_with_the_dxf_s_kahler_cutout_loads_with_kahler_s() -> None:
     from cncguitarwizard.geometry.body import KahlerBridgeSpec
     from cncguitarwizard.webapp import KAHLER_DXF_OFFSET

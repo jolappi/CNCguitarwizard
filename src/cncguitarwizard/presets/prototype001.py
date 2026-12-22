@@ -106,6 +106,10 @@ from ..geometry.neck import (
     mirrored_line,
     straight_span,
 )
+from ..geometry.neck.locking_nut import (
+    MIN_ZERO_FRET_WOOD,
+    MIN_ZERO_FRET_WOOD_LOCKING,
+)
 from ..geometry.neck.nut_jig import (
     NutSlotJig,
     default_gauges,
@@ -1877,12 +1881,14 @@ class Prototype001Parameters:
     # over nut_slot_taper, where it ends. With "slot" a headstock-adjusted
     # truss rod is reached Fender style too, uncovered (see
     # truss_rod_spoke_wheel). "zero_fret" puts a fret on the nut line (the
-    # scale starts there) and the nut, only a string guide now, a
-    # zero_fret_gap behind it in a slot like "slot"'s: the board runs on
-    # past the nut line to hold both. A locking nut takes the nut's place
-    # whichever style is set.
+    # scale starts there) and the nut, only a string guide now, behind it in
+    # a slot like "slot"'s: the board runs on past the nut line to hold
+    # both. zero_fret_gap is the wood between the fret's slot and the nut,
+    # for the fret to be pressed in: at least 3 mm, 5 mm before a locking
+    # nut (None: that much). A locking nut takes the nut's place whichever
+    # style is set.
     nut_style: Literal["shelf", "slot", "zero_fret"] = "shelf"
-    zero_fret_gap: float = 3.0
+    zero_fret_gap: float | None = None
     nut_thickness: float = 3.5
     nut_slot_depth: float = 3.0
     nut_slot_lip: float = 3.0
@@ -4253,15 +4259,13 @@ class Prototype001Parameters:
                     fretboard_thickness=self.fretboard_thickness,
                     lip=self.nut_slot_lip,
                     taper=self.nut_slot_taper,
-                    set_back=(
-                        self.zero_fret_gap if self.nut_style == "zero_fret" else 0.0
-                    ),
+                    set_back=self._zero_fret_set_back(),
                 )
             return None
         if not math.isfinite(self.fret_height) or self.fret_height < 0.0:
             raise NeckGeometryError("fret_height must be finite and non-negative.")
         # With nut_style "zero_fret" the locking nut goes behind the zero
-        # fret, zero_fret_gap back.
+        # fret, zero_fret_gap of wood between them.
         return LockingNut.placed(
             LOCKING_NUT_SPECS[kind],
             lean=self.fret_skew.at(0.0),
@@ -4270,8 +4274,33 @@ class Prototype001Parameters:
             fret_height=self.fret_height,
             screw_diameter=self.locking_nut_screw_diameter,
             screw_depth=self.locking_nut_screw_depth,
-            set_back=self.zero_fret_gap if self.nut_style == "zero_fret" else 0.0,
+            set_back=self._zero_fret_set_back(),
         )
+
+    def _zero_fret_set_back(self) -> float:
+        """Return how far behind the nut line, along X, a zero fret puts the nut.
+
+        Half the fret's slot and ``zero_fret_gap`` of wood, both square to
+        the nut line (slanted or fanned, that is further along X); 0
+        without a zero fret.
+
+        Raises:
+            NeckGeometryError: For less wood than ``MIN_ZERO_FRET_WOOD``
+                (before a locking nut ``MIN_ZERO_FRET_WOOD_LOCKING``).
+        """
+        if self.nut_style != "zero_fret":
+            return 0.0
+        plain = self.locking_nut_kind == "none"
+        least = MIN_ZERO_FRET_WOOD if plain else MIN_ZERO_FRET_WOOD_LOCKING
+        gap = least if self.zero_fret_gap is None else self.zero_fret_gap
+        if not math.isfinite(gap) or gap < least:
+            raise NeckGeometryError(
+                f"zero_fret_gap must be at least {least:g} mm with a "
+                f"{'plain' if plain else 'locking'} nut: the wood behind the "
+                "zero fret's slot that the fret is pressed in against."
+            )
+        square = self.fret_slot_width / 2.0 + gap
+        return round(square * math.hypot(1.0, self.fret_skew.at(0.0)), 2)
 
     def nut_slot_jig(self) -> NutSlotJig | None:
         """Return the nut-slot filing jig, or ``None`` without ``nut_jig``.

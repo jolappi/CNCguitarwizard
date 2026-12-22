@@ -1232,8 +1232,9 @@ FIELD_HELP: dict[str, str] = {
     ),
     "headless_length": "How long a headless neck's headpiece is behind the nut, in mm.",
     "zero_fret_gap": (
-        "With a zero fret: how far behind it the nut, only a string guide "
-        "then, sits, in mm."
+        "With a zero fret: the wood between its slot and the nut behind it "
+        "(only a string guide then), in mm, so the fret can be pressed in: "
+        "at least 3, or 5 before a locking nut. Empty: that much."
     ),
 }
 """Each field's meaning, by name (``webapp._field_help`` prefers these)."""

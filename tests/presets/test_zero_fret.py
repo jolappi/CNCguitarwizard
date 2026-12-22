@@ -1,5 +1,6 @@
 """Tests for the zero fret: a fret on the nut line, the nut a guide behind it."""
 
+import math
 from dataclasses import replace
 
 import pytest
@@ -13,6 +14,8 @@ from cncguitarwizard.cam.neck import NeckMachiningParameters, plan_neck_machinin
 from cncguitarwizard.geometry.body import FloydRoseSpec
 from cncguitarwizard.geometry.exceptions import NeckGeometryError
 from cncguitarwizard.geometry.neck.locking_nut import (
+    MIN_ZERO_FRET_WOOD,
+    MIN_ZERO_FRET_WOOD_LOCKING,
     NUT_ABOVE_FRETS,
     ZERO_FRET_NUT_DROP,
 )
@@ -21,13 +24,15 @@ from cncguitarwizard.render.svg import render_plan_view_svg
 from cncguitarwizard.webapp import headstock_editor_layout, parameter_schema
 
 ZERO = replace(Prototype001Parameters(), nut_style="zero_fret")
+SET_BACK = ZERO.fret_slot_width / 2.0 + MIN_ZERO_FRET_WOOD
+"""The nut's front behind the nut line: half the fret's slot and the wood."""
 
 
 def test_the_nut_stands_behind_a_fret_on_the_nut_line() -> None:
     geometry = ZERO.build()
     nut = geometry.locking_nut
     assert nut is not None and nut.zero_fret and not nut.is_locking
-    gap = ZERO.zero_fret_gap
+    gap = SET_BACK
     assert nut.front == pytest.approx(-gap)
     # The slot behind the gap, the board running on past it.
     xs = [p.x for p in nut.slot_outline()]
@@ -45,6 +50,44 @@ def test_the_nut_stands_behind_a_fret_on_the_nut_line() -> None:
     assert Prototype001Parameters().build().fret_layout.zero_fret_slot is None
     slotted = replace(ZERO, nut_style="slot").build().locking_nut
     assert slotted is not None and not slotted.zero_fret and slotted.front == 0.0
+
+
+@pytest.mark.parametrize("bridge", [None, FloydRoseSpec()])
+@pytest.mark.parametrize("bass_scale_length", [None, 686.0])
+@pytest.mark.parametrize("fret_slot_width", [0.5, 1.0])
+def test_wood_is_left_behind_the_zero_fret_to_press_it_in(
+    bridge: FloydRoseSpec | None,
+    bass_scale_length: float | None,
+    fret_slot_width: float,
+) -> None:
+    """3 mm from its slot to the nut, 5 mm to a locking one, square to a
+    fanned nut line too."""
+    design = replace(
+        ZERO, bass_scale_length=bass_scale_length, fret_slot_width=fret_slot_width
+    )
+    if bridge is not None:
+        design = replace(design, body_bridge=bridge)
+    nut = design.locking_nut_placed()
+    assert nut is not None and nut.is_locking == (bridge is not None)
+    assert (nut.lean != 0.0) == (bass_scale_length is not None)
+    square = -nut.front / math.hypot(1.0, nut.lean)
+    wood = square - fret_slot_width / 2.0
+    least = MIN_ZERO_FRET_WOOD if bridge is None else MIN_ZERO_FRET_WOOD_LOCKING
+    assert wood == pytest.approx(least, abs=0.006)
+
+
+@pytest.mark.parametrize("gap", [0.0, 2.9, -1.0, math.nan])
+def test_less_wood_behind_the_zero_fret_is_refused(gap: float) -> None:
+    with pytest.raises(NeckGeometryError, match="zero_fret_gap must be at least 3 mm"):
+        replace(ZERO, zero_fret_gap=gap).build()
+    with pytest.raises(NeckGeometryError, match="at least 5 mm with a locking nut"):
+        replace(ZERO, zero_fret_gap=4.9, body_bridge=FloydRoseSpec()).build()
+    # Without a zero fret the gap is not used.
+    replace(ZERO, nut_style="slot", zero_fret_gap=gap).locking_nut_placed()
+    shown = headstock_editor_layout(
+        {"prototype": {"nut_style": "zero_fret", "zero_fret_gap": 2.0}}
+    )
+    assert "zero_fret_gap" in str(shown["error"])
 
 
 def test_the_zero_fret_is_cut_drawn_and_noted() -> None:
@@ -78,7 +121,7 @@ def test_the_headstock_editor_shows_the_nut() -> None:
             assert nut["board"] is not None and max(xs) == 0.0
             assert nut["zero_fret"] is None
         else:
-            assert max(xs) == pytest.approx(-ZERO.zero_fret_gap)
+            assert max(xs) == pytest.approx(-SET_BACK)
             assert nut["zero_fret"] == [[0.0, -21.0], [0.0, 21.0]]
     fields = {
         field["name"]: field
@@ -86,7 +129,7 @@ def test_the_headstock_editor_shows_the_nut() -> None:
         for field in group["fields"]
     }
     assert fields["nut_style"]["options"] == ["shelf", "slot", "zero_fret"]
-    assert fields["zero_fret_gap"]["default"] == 3.0
+    assert fields["zero_fret_gap"]["default"] is None
 
 
 def test_a_locking_nut_stands_behind_a_zero_fret_too() -> None:
@@ -95,7 +138,7 @@ def test_a_locking_nut_stands_behind_a_zero_fret_too() -> None:
     geometry = floyd.build()
     nut = geometry.locking_nut
     assert nut is not None and nut.is_locking and nut.zero_fret
-    gap = floyd.zero_fret_gap
+    gap = floyd.fret_slot_width / 2.0 + MIN_ZERO_FRET_WOOD_LOCKING
     assert nut.front == pytest.approx(-gap)
     # Its top below the frets' tops (the strings break over the zero fret),
     # not above them as without one.
