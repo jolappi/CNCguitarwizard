@@ -33,11 +33,13 @@ small one is plainer. ``mixed`` gives every marker fret a marker of its
 own (``mixed``): any style's, a Viking symbol or a rune, each as its
 style makes it at that fret, or one imported from a drawing
 (``imported``): kept at the size it was drawn, shrunk evenly where a fret
-space is too small for it.
+space is too small for it, and thickened there where the inlay cutter
+would not get into it.
 """
 
 from __future__ import annotations
 
+import functools
 import math
 from collections.abc import Callable, Sequence
 from dataclasses import dataclass, field, replace
@@ -49,9 +51,13 @@ from ..primitives import (
     ROUND,
     DrawnPoint,
     Point2D,
+    cutter_reaches,
     drawn_points,
     drawn_polygon,
+    offset_polygon,
+    point_in_polygon,
     rounded_polygon_points,
+    thinned_loop,
 )
 from .ankh import ANKH_HOLE, ANKH_OUTLINE, ANKH_THINNEST
 from .barbed_wire_2 import (
@@ -246,6 +252,17 @@ SYMBOL_THINNEST = 1.1
 inlay cutter must get into it. A fret space that leaves less is
 refused."""
 
+IMPORTED_GROW_STEP = 0.05
+"""An imported marker too thin for the cutter at a fret is grown in steps of
+this all round, in mm, until it is not."""
+
+GROWN_TOLERANCE = 0.005
+"""How far a grown outline may stray from its own corners, in mm."""
+
+IMPORTED_TIP = 2.0
+"""How much of an imported marker's pointed tip may be too thin for the
+cutter, in mm: a blade's point stays a point."""
+
 LATIN_CROSS: tuple[tuple[float, float], ...] = (
     (0.0, -0.08),
     (0.22, -0.08),
@@ -350,7 +367,10 @@ class InlayLayout:
         imported: Markers imported from drawings, for ``mixed``. Each is
             set at its fret's middle as drawn, at the size drawn, and
             shrunk evenly about it where it would come within
-            ``CUSTOM_CLEARANCE`` of a fret or the board's edge; turned half
+            ``CUSTOM_CLEARANCE`` of a fret or the board's edge; where that
+            (or the drawing) leaves it too thin for the inlay cutter, grown
+            evenly all round until the cutter gets into all of it but its
+            pointed tips (``IMPORTED_TIP``); turned half
             round (never mirrored) on a board whose bass edge is at +Y, as
             a rune is. The wood inside it keeps ``SYMBOL_THINNEST`` from its
             edge (``_hole_kept_clear``).
@@ -681,81 +701,19 @@ class InlayLayout:
             mixed=(),
         )
 
-    def _imported_markers(self, index: int, fret_number: int) -> list[InlayMarker]:
+    def _imported_markers(
+        self, index: int, fret_number: int
+    ) -> tuple[InlayMarker, ...]:
         """Return the ``index``-th marker of a ``mixed`` layout, an imported
-        one, at its fret (see ``imported``): each piece a marker.
-
-        Raises:
-            FretboardGeometryError: If the wood inside it would come within
-                ``SYMBOL_THINNEST`` of its edge however small it is drawn.
-        """
+        one, at its fret (see ``imported``): each piece a marker."""
         number = cast(int, imported_number(self._mixed_name(index)))
-        positions = {
-            fret.number: fret.distance_from_nut
-            for fret in FretCalculator.calculate(
-                self.fretboard_surface.scale_length,
-                self.fretboard_surface.fret_count,
-                self.fretboard_surface.frets_per_octave,
-            )
-        }
-        front = 0.0 if fret_number == 1 else positions[fret_number - 1]
-        back = positions[fret_number]
-        middle = (front + back) / 2.0
-        half_width_at = self.fretboard_surface.half_width_at
-        # As drawn on a board with its bass edge at -Y; half round on one
-        # with it at +Y.
-        turn = -self.bass_sign
-        pieces = self.imported[number - 1]
-
-        def placed(
-            ring: tuple[tuple[float, float], ...], scale: float
-        ) -> list[Point2D]:
-            return [
-                Point2D(middle + turn * x * scale, turn * y * scale) for x, y in ring
-            ]
-
-        def fits(scale: float) -> bool:
-            return all(
-                p.x - front >= CUSTOM_CLEARANCE
-                and back - p.x >= CUSTOM_CLEARANCE
-                and abs(p.y) <= half_width_at(p.x) - CUSTOM_CLEARANCE
-                for piece in pieces
-                for p in placed(piece[0], scale)
-            )
-
-        # As drawn where it fits, else as large as it fits (halving the
-        # gap down to a micrometre or so).
-        scale = 1.0
-        if not fits(scale):
-            low, high = 0.0, 1.0
-            for _ in range(40):
-                scale = (low + high) / 2.0
-                low, high = (scale, high) if fits(scale) else (low, scale)
-            scale = low
-        markers = []
-        for piece in pieces:
-            outline = placed(piece[0], scale)
-            if _signed_area(outline) < 0.0:
-                outline.reverse()
-            holes = []
-            for ring in piece[1:]:
-                hole = placed(ring, scale)
-                if _signed_area(hole) < 0.0:
-                    hole.reverse()
-                kept = _hole_kept_clear(tuple(hole), tuple(outline))
-                if kept is None:
-                    raise FretboardGeometryError(
-                        f"Fret {fret_number}'s space is too short for imported "
-                        f"marker {number}: the wood inside it would come within "
-                        f"{SYMBOL_THINNEST:g} mm of its edge for the inlay cutter."
-                    )
-                holes.append(kept)
-            marker = InlayMarker(fret_number, middle, tuple(outline), tuple(holes))
-            skew = self.fretboard_surface.skew
-            if not skew.is_square:
-                marker = _slanted(marker, skew, "imported")
-            markers.append(marker)
-        return markers
+        pieces = tuple(
+            tuple(tuple((x, y) for x, y in ring) for ring in piece)
+            for piece in self.imported[number - 1]
+        )
+        return _imported_at(
+            self.fretboard_surface, self.bass_sign, fret_number, number, pieces
+        )
 
     def _viking(self, index: int) -> str:
         """Return the ``index``-th marker's Viking symbol (``vikings``,
@@ -1408,6 +1366,130 @@ as a share of its size."""
 HOLE_SMALLEST = 0.5
 """The smallest a hole is drawn to leave enough round it, as a share of
 its size: smaller, the marker is refused."""
+
+
+@functools.lru_cache(maxsize=128)
+def _imported_at(
+    surface: FretboardSurface,
+    bass_sign: float,
+    fret_number: int,
+    number: int,
+    pieces: ImportedMarker,
+) -> tuple[InlayMarker, ...]:
+    """Return the ``number``-th imported marker at a fret, each of its
+    ``pieces`` a marker (see ``InlayLayout.imported``).
+
+    Kept, as the web app lays the same markers out again at every change.
+
+    Raises:
+        FretboardGeometryError: If the wood inside it would come within
+            ``SYMBOL_THINNEST`` of its edge however small it is drawn, or
+            it cannot be made thick enough for the inlay cutter without
+            its pieces running into each other.
+    """
+    positions = {
+        fret.number: fret.distance_from_nut
+        for fret in FretCalculator.calculate(
+            surface.scale_length,
+            surface.fret_count,
+            surface.frets_per_octave,
+        )
+    }
+    front = 0.0 if fret_number == 1 else positions[fret_number - 1]
+    back = positions[fret_number]
+    middle = (front + back) / 2.0
+    half_width_at = surface.half_width_at
+    # As drawn on a board with its bass edge at -Y; half round on one
+    # with it at +Y.
+    turn = -bass_sign
+
+    def placed(ring: tuple[tuple[float, float], ...], scale: float) -> list[Point2D]:
+        return [Point2D(middle + turn * x * scale, turn * y * scale) for x, y in ring]
+
+    def fits(scale: float, clearance: float) -> bool:
+        return all(
+            p.x - front >= clearance
+            and back - p.x >= clearance
+            and abs(p.y) <= half_width_at(p.x) - clearance
+            for piece in pieces
+            for p in placed(piece[0], scale)
+        )
+
+    # As drawn where it fits, else as large as it fits; and no thicker
+    # than drawn where the cutter gets into all of it, else grown
+    # evenly all round, a step at a time, until it does (a stroke
+    # drawn for a wide fret space is too thin shrunk into a short one).
+    for step in range(round(SYMBOL_THINNEST / 2.0 / IMPORTED_GROW_STEP) + 2):
+        grow = step * IMPORTED_GROW_STEP
+        scale = 1.0
+        if not fits(scale, CUSTOM_CLEARANCE + grow):
+            # Halving the gap down to a micrometre or so.
+            low, high = 0.0, 1.0
+            for _ in range(40):
+                scale = (low + high) / 2.0
+                low, high = (
+                    (scale, high)
+                    if fits(scale, CUSTOM_CLEARANCE + grow)
+                    else (low, scale)
+                )
+            scale = low
+        outlines = [_grown(placed(piece[0], scale), grow) for piece in pieces]
+        if all(
+            cutter_reaches(outline, SYMBOL_THINNEST / 2.0, IMPORTED_TIP)
+            for outline in outlines
+        ):
+            break
+    else:
+        raise FretboardGeometryError(
+            f"Fret {fret_number}'s space is too short for imported marker "
+            f"{number}: the inlay cutter would not get into all of it."
+        )
+    markers = []
+    for piece, outline in zip(pieces, outlines, strict=True):
+        holes = []
+        for ring in piece[1:]:
+            hole = placed(ring, scale)
+            if _signed_area(hole) < 0.0:
+                hole.reverse()
+            kept = _hole_kept_clear(tuple(hole), outline)
+            if kept is None:
+                raise FretboardGeometryError(
+                    f"Fret {fret_number}'s space is too short for imported "
+                    f"marker {number}: the wood inside it would come within "
+                    f"{SYMBOL_THINNEST:g} mm of its edge for the inlay cutter."
+                )
+            holes.append(kept)
+        markers.append(InlayMarker(fret_number, middle, outline, tuple(holes)))
+    if grow > 0.0 and any(
+        point_in_polygon(p, other.outline)
+        and not any(point_in_polygon(p, hole) for hole in other.holes)
+        for marker in markers
+        for other in markers
+        if other is not marker
+        for p in marker.outline
+    ):
+        raise FretboardGeometryError(
+            f"Imported marker {number}'s pieces are too close together at fret "
+            f"{fret_number}: drawn thick enough for the inlay cutter there, "
+            "they would run into each other."
+        )
+    if surface.skew.is_square:
+        return tuple(markers)
+    return tuple(_slanted(marker, surface.skew, "imported") for marker in markers)
+
+
+def _grown(outline: list[Point2D], grow: float) -> tuple[Point2D, ...]:
+    """Return a closed outline, counter-clockwise, grown by ``grow`` all
+    round."""
+    points = tuple(outline if _signed_area(outline) > 0.0 else outline[::-1])
+    if grow == 0.0:
+        return points
+    return thinned_loop(
+        offset_polygon(
+            points, grow, inward=False, arc_spacing=grow / 4.0, sample_spacing=0.25
+        ),
+        GROWN_TOLERANCE,
+    )
 
 
 def _hole_kept_clear(

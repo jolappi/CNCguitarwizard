@@ -22,7 +22,7 @@ from functools import lru_cache
 from typing import TYPE_CHECKING
 
 from ..geometry.fretboard import InlayMarker
-from ..geometry.primitives import Point2D
+from ..geometry.primitives import Point2D, cutter_reaches
 from .exceptions import ToolpathError
 from .gcode import Setup
 from .operations import pocket, profile
@@ -43,6 +43,10 @@ INLAY_ROW_LENGTH = 150.0
 
 INLAY_SHEET_MARGIN = 5.0
 """Sheet left around the nested pieces on every side, in mm."""
+
+LOST_TIP = 4.0
+"""How much of a marker's pointed tip or barb may be too thin for the tool
+and left out, in tool diameters."""
 
 THIN_TOLERANCE = 0.005
 """How far a point may lie off a straight run and still be dropped, in mm."""
@@ -105,6 +109,30 @@ def inlay_fit_outline(
                 f"An inlay marker is too narrow for a {2.0 * tool_radius:g} mm tool."
             )
     return result
+
+
+def inlay_marker_outline(
+    marker: InlayMarker, tool_radius: float
+) -> tuple[Point2D, ...]:
+    """Return a marker's outline as an end mill can cut it.
+
+    Its ``inlay_fit_outline``, as long as that is the marker: pointed tips
+    and barbs too thin for the tool may be left out, but not a long part,
+    nor a thin part between two wider ones, which would be cut straight
+    across from one to the other, past the marker.
+
+    Raises:
+        ToolpathError: If the tool cannot get into all of the marker.
+    """
+    if not cutter_reaches(
+        marker.outline, tool_radius, 2.0 * tool_radius * LOST_TIP, slack=tool_radius
+    ):
+        raise ToolpathError(
+            f"Fret {marker.fret_number}'s inlay is too thin for the "
+            f"{2.0 * tool_radius:g} mm inlay cutter: part of it would be left out "
+            "or cut straight past it. Draw it thicker, or use a thinner cutter."
+        )
+    return inlay_fit_outline(marker.outline, tool_radius)
 
 
 def plan_inlay_machining(
@@ -224,7 +252,7 @@ def _piece_holes(
 
 def _piece_outline(marker: InlayMarker, tool_radius: float) -> tuple[Point2D, ...]:
     """Return one piece's outline: its pocket's, less the fit clearance."""
-    fitted = inlay_fit_outline(marker.outline, tool_radius)
+    fitted = inlay_marker_outline(marker, tool_radius)
     piece = _fine_offset(fitted, INLAY_FIT_CLEARANCE, inward=True)
     if not piece:
         raise ToolpathError(f"Inlay fret {marker.fret_number} is too small to cut.")

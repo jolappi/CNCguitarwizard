@@ -12,12 +12,17 @@ from cncguitarwizard.cam import (
     offset_polygon,
     plan_inlay_machining,
 )
-from cncguitarwizard.cam.inlays import INLAY_FIT_CLEARANCE, _piece_outline
+from cncguitarwizard.cam.inlays import (
+    INLAY_FIT_CLEARANCE,
+    _piece_outline,
+    inlay_marker_outline,
+)
 from cncguitarwizard.cam.planar import (
     distance_to_boundary,
     polygon_bounds,
     signed_area,
 )
+from cncguitarwizard.geometry.fretboard import InlayMarker
 from cncguitarwizard.geometry.primitives import Point2D, point_in_polygon
 from cncguitarwizard.presets import Prototype001Parameters
 
@@ -134,3 +139,29 @@ def test_an_inward_offset_keeps_a_sampled_round_corner() -> None:
     assert max(math.hypot(p.x, p.y) for p in offset) == pytest.approx(
         3.0 - 1.0 / math.cos(math.pi / 24), abs=1e-6
     )
+
+
+def test_a_marker_too_thin_in_its_middle_is_not_cut_straight_past() -> None:
+    # A bent stroke 0.9 mm wide between two wide ends: the cutter would
+    # go straight from one end to the other, across the board's wood.
+    bent = ((3.0, 0.0), (10.0, 4.0), (17.0, 0.0))
+    outline = tuple(
+        Point2D(x, y)
+        for x, y in (
+            (0.0, -1.5),
+            (3.0, -1.5),
+            *((x, y - 0.45) for x, y in bent),
+            (17.0, -1.5),
+            (20.0, -1.5),
+            (20.0, 1.5),
+            (17.0, 1.5),
+            *((x, y + 0.45) for x, y in reversed(bent)),
+            (3.0, 1.5),
+            (0.0, 1.5),
+        )
+    )
+    marker = InlayMarker(17, 10.0, outline)
+    with pytest.raises(ToolpathError, match="Fret 17's inlay is too thin for the 1 mm"):
+        inlay_marker_outline(marker, 0.5)
+    # A thinner cutter gets into all of it.
+    assert inlay_marker_outline(marker, 0.4) == inlay_fit_outline(outline, 0.4)

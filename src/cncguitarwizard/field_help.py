@@ -770,8 +770,9 @@ FIELD_HELP: dict[str, str] = {
         "With mixed markers: the markers imported from drawings, fret by fret "
         "in the Inlay design window (Import beside a fret's marker). Each is "
         "its pieces, an outline and the wood left inside it as [x, y] points "
-        "in mm from its fret space's middle, kept at the size drawn and shrunk "
-        "evenly where a fret space is too small for it."
+        "in mm from its fret space's middle, kept at the size drawn, shrunk "
+        "evenly where a fret space is too small for it and thickened where it "
+        "would be too thin for the 1 mm inlay cutter."
     ),
     "fret_height": (
         "How high the frets stand above the fretboard, in mm. A locking "

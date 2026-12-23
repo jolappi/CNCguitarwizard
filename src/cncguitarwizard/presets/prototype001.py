@@ -1094,8 +1094,9 @@ class Prototype001Parameters:
     # drawing, "imported_1" for inlay_imported's first: its pieces, each
     # an outline and the wood left inside it as (x, y) points in mm about
     # its fret space's middle, as on a right-handed board (the web app's
-    # inlay editor imports them fret by fret), kept at the size drawn and
-    # shrunk evenly where a fret space is too small for it.
+    # inlay editor imports them fret by fret), kept at the size drawn,
+    # shrunk evenly where a fret space is too small for it and thickened
+    # where the inlay cutter would not get into it.
     inlay_depth: float = 2.0
     inlay_single_marker_frets: tuple[int, ...] = (3, 5, 7, 9, 15, 17, 19, 21)
     inlay_double_marker_frets: tuple[int, ...] = (12, 24)

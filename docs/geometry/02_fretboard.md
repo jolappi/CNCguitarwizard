@@ -262,8 +262,16 @@ turned half round, as a rune is, never mirrored. Its pieces turn together
 with slanted frets, about the middle. The wood inside it keeps
 `SYMBOL_THINNEST` (1.1 mm) from its edge as an ankh's does: a hole is
 drawn smaller where it would not, and a marker refused where none would
-be left. Nothing else limits a drawing: the inlay cutter rounds what it
-cannot reach, the pocket and the piece alike (`cam.inlays.inlay_fit_outline`).
+be left.
+
+Shrunk, its strokes get thinner too. Where the inlay cutter would not get
+into all of it (`primitives.cutter_reaches`, for `SYMBOL_THINNEST`), it is
+grown evenly all round in steps of `IMPORTED_GROW_STEP` (0.05 mm) until it
+does, still clear of the frets and edges: a scythe drawn with a 1 mm handle
+at the 3rd fret has a 1.1 mm one at the 24th. Only its pointed tips may
+stay too thin, up to `IMPORTED_TIP` (2 mm) of each, and the cutter rounds
+them, the pocket and the piece alike (`cam.inlays.inlay_fit_outline`). A
+marker whose pieces would run into each other so is refused.
 
 ### Runes
 

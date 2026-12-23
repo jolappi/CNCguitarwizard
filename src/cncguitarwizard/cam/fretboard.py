@@ -26,7 +26,7 @@ from ..geometry.primitives import Line2D, Point2D, rounded_polygon_points
 from .exceptions import ToolpathError
 from .fixturing import StockBounds, resolve_index_pins
 from .gcode import Setup
-from .inlays import inlay_fit_outline
+from .inlays import inlay_fit_outline, inlay_marker_outline
 from .operations import drill, pocket, profile
 from .parameters import MachiningParameters, with_cutter
 from .planar import polygon_bounds
@@ -543,7 +543,7 @@ def plan_fretboard_machining(
             pocket(
                 f"Inlay fret {marker.fret_number} at y={centre_y:.0f}",
                 machine_polygon(
-                    inlay_fit_outline(marker.outline, parameters.inlay.tool_radius)
+                    inlay_marker_outline(marker, parameters.inlay.tool_radius)
                 ),
                 skim + geometry.inlay_layout.depth,
                 parameters.inlay,

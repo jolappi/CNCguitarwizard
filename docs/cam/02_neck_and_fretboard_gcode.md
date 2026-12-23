@@ -340,6 +340,13 @@ cut round where the piece's would stay full, and the piece is
 `INLAY_FIT_CLEARANCE` (0.1 mm) smaller all round, so each piece drops
 into its pocket. Glue the pieces in and level them with the radius.
 
+Pointed tips and barbs narrower than the tool are left out of both, up to
+`LOST_TIP` (four tool diameters) of each. A marker too thin over a longer
+part, or thin between two wider ones (the path would run straight from one
+to the other, past the marker), is refused with its fret's number
+(`inlay_marker_outline`): draw it thicker. The program's own markers and
+imported ones are drawn thick enough for a 1 mm tool.
+
 A marker that leaves wood standing inside it (`InlayMarker.holes`, an
 ankh's loop, a bullet hole, a yin and yang's dark half, a Viking symbol's dots) has that wood as an island in its pocket, the pocket cut
 round it, and a hole in its piece, cut out first (``Inlay fret … , hole``)

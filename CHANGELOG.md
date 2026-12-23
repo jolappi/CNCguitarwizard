@@ -2110,6 +2110,14 @@
 
 ### Fixed
 
+- An imported marker shrunk into a short fret space is thickened there
+  evenly until the inlay cutter gets into all of it but its pointed tips.
+  A handle under 1 mm wide was left out of the G-code without a word (most
+  of a scythe from the 17th fret up), or, thin only in its middle, cut
+  straight from end to end, past the drawing and across the board's wood.
+- A marker drawn too thin for the inlay cutter (`custom`, or a wider
+  cutter) is refused with its fret's number, no longer cut straight past
+  the drawing (`inlay_marker_outline`).
 - An offset outline (`cam.planar.offset_polygon`) no longer spikes far
   out where an edge doubles back on the one before it: the shifted edges
   of an outline folding back for a hundredth of a millimetre (a narrow

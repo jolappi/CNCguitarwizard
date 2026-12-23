@@ -11,6 +11,14 @@ from .bezier import (
 from .line2d import Line2D
 from .monotone_curve import MonotoneCurve, SmoothCurve
 from .nudge_inward import nudge_inward
+from .offset import (
+    EdgeGrid,
+    cutter_reaches,
+    offset_polygon,
+    oriented,
+    segment_distance,
+    signed_area,
+)
 from .point2d import Point2D
 from .point3d import Point3D
 from .point_in_polygon import point_in_polygon
@@ -34,6 +42,7 @@ __all__ = [
     "ROUND",
     "BezierSpan",
     "DrawnPoint",
+    "EdgeGrid",
     "Line2D",
     "MonotoneCurve",
     "SmoothCurve",
@@ -48,14 +57,19 @@ __all__ = [
     "hermite_spans",
     "smooth_curve_spans",
     "closed_catmull_rom",
+    "cutter_reaches",
     "drawn_points",
     "drawn_polygon",
     "level_loops",
     "moved",
     "nudge_inward",
+    "offset_polygon",
     "open_catmull_rom",
+    "oriented",
     "point_in_polygon",
     "rounded_polygon_points",
+    "segment_distance",
+    "signed_area",
     "stroke_outlines",
     "thinned_loop",
 ]

@@ -19,7 +19,7 @@ from cncguitarwizard.geometry.fretboard.inlay_layout import (
 )
 from cncguitarwizard.geometry.fretboard.runes import RUNES
 from cncguitarwizard.geometry.fretboard.viking import VIKING_SYMBOLS
-from cncguitarwizard.geometry.primitives import Point2D
+from cncguitarwizard.geometry.primitives import Point2D, cutter_reaches
 from cncguitarwizard.presets import Prototype001Parameters
 from cncguitarwizard.webapp import (
     _coerce,
@@ -142,6 +142,77 @@ def test_an_imported_marker_is_set_as_drawn_and_shrunk_where_it_does_not_fit() -
     assert high_x - low_x == pytest.approx(space - 2 * CUSTOM_CLEARANCE, abs=1e-6)
     assert high_y - low_y == pytest.approx(high_x - low_x)
     assert last.holes
+
+
+# A blade and a bent handle under 1 mm wide, 14 mm long and 30 mm across.
+HOOK: ImportedMarker = (
+    (
+        (
+            (-7.0, -12.0),
+            (-3.0, -14.5),
+            (6.5, -15.0),
+            (7.0, -14.0),
+            (3.95, 2.0),
+            (6.5, 15.0),
+            (5.6, 15.0),
+            (3.05, 2.0),
+            (5.5, -12.5),
+            (-2.0, -12.0),
+        ),
+    ),
+)
+
+
+def test_an_imported_marker_is_thickened_until_the_cutter_gets_into_it() -> None:
+    layout = InlayLayout(
+        surface(), 2.0, style="mixed", mixed=("imported_1",), imported=(HOOK,)
+    )
+    positions = {fret: 609.6 * (1.0 - 2.0 ** (-fret / 12.0)) for fret in range(25)}
+    for marker in layout.markers:
+        assert not cutter_reaches([Point2D(x, y) for x, y in HOOK[0][0]], 0.5, 2.0)
+        assert cutter_reaches(marker.outline, 0.5, 2.0)
+        # Clear of the frets either side, its handle still to its end.
+        low_x, high_x, low_y, high_y = _box(marker.outline)
+        assert low_x >= positions[marker.fret_number - 1] + CUSTOM_CLEARANCE - 5e-3
+        assert high_x <= positions[marker.fret_number] - CUSTOM_CLEARANCE + 5e-3
+        assert (high_y - low_y) / (high_x - low_x) == pytest.approx(30.0 / 14.0, 0.1)
+    # At the 3rd fret, where it fits, no more than it needs.
+    low_x, high_x, _, _ = _box(layout.markers[0].outline)
+    assert 14.0 < high_x - low_x < 14.5
+
+
+def test_a_thickened_piece_may_lie_in_the_wood_inside_another() -> None:
+    # A thin dash in the wood inside a frame: two pieces, neither over
+    # the other's wood.
+    frame, wood = SQUARE[0]
+    dash = ((-1.0, -0.4), (1.0, -0.4), (1.0, 0.4), (-1.0, 0.4))
+    third = [
+        marker
+        for marker in InlayLayout(
+            surface(),
+            2.0,
+            style="mixed",
+            mixed=("imported_1",),
+            imported=(((frame, wood), (dash,)),),
+            single_marker_frets=(3,),
+            double_marker_frets=(),
+        ).markers
+        if marker.fret_number == 3
+    ]
+    assert len(third) == 2
+    low_x, high_x, low_y, high_y = _box(third[1].outline)
+    assert high_y - low_y >= 1.1 - 1e-6
+
+
+def test_thickened_pieces_may_not_run_into_each_other() -> None:
+    near: ImportedMarker = (
+        (((-5.0, -0.7), (5.0, -0.7), (5.0, -0.1), (-5.0, -0.1)),),
+        (((-5.0, 0.1), (5.0, 0.1), (5.0, 0.7), (-5.0, 0.7)),),
+    )
+    with pytest.raises(FretboardGeometryError, match="too close together at fret 3"):
+        InlayLayout(
+            surface(), 2.0, style="mixed", mixed=("imported_1",), imported=(near,)
+        )
 
 
 def test_an_imported_marker_turns_half_round_on_the_other_hand() -> None:

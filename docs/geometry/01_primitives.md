@@ -250,6 +250,16 @@ spans = closed_catmull_rom_spans(square)
 assert bezier_point(spans[1], 0.5) == closed_catmull_rom(square, 2)[3]
 ```
 
+## Even offsets
+
+`offset_polygon(polygon, distance, inward=...)` grows or shrinks a closed
+polygon evenly: the path of a round cutter's middle along it. What is
+narrower than the cutter is left out, and where that is a thin part between
+two wider ones, the path runs straight from one to the other, past the
+polygon. `cutter_reaches(outline, radius, tip)` tells whether a cutter gets
+into all of an outline but its pointed tips, up to `tip` of each. The CAM
+stage uses the same functions (`cam.planar`).
+
 ## Why geometry objects are immutable
 
 All geometry objects are frozen dataclasses with slots. Once created, their
