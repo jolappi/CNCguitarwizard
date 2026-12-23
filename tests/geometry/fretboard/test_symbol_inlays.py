@@ -17,6 +17,7 @@ from cncguitarwizard.geometry.fretboard.bullet_hole import (
 )
 from cncguitarwizard.geometry.fretboard.inlay_layout import (
     CUSTOM_CLEARANCE,
+    SCYTHE_STYLES,
     SYMBOL_SPAN,
     SYMBOL_STYLES,
 )
@@ -25,6 +26,7 @@ from cncguitarwizard.geometry.fretboard.runes import (
     RUNES,
     rune_outlines,
 )
+from cncguitarwizard.geometry.fretboard.scythe import SCYTHE_SPAN
 from cncguitarwizard.geometry.fretboard.yin_yang import YIN_YANG_LEAST, yin_yang
 from cncguitarwizard.geometry.primitives import Point2D, point_in_polygon
 from cncguitarwizard.presets import Prototype001Parameters
@@ -74,7 +76,8 @@ def test_a_symbol_fits_every_marker_fret_space(style: str) -> None:
         assert min(xs) >= front + CUSTOM_CLEARANCE - 1e-6
         assert max(xs) <= back - CUSTOM_CLEARANCE + 1e-6
         board = 42.0 + 14.0 * marker.position / positions[24]
-        assert max(ys) - min(ys) <= board * SYMBOL_SPAN + 1e-6
+        span = SCYTHE_SPAN if style in SCYTHE_STYLES else SYMBOL_SPAN
+        assert max(ys) - min(ys) <= board * span + 1e-6
 
 
 def test_the_runes_go_in_order_and_start_over() -> None:

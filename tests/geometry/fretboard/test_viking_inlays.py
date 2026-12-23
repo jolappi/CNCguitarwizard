@@ -7,20 +7,20 @@ import pytest
 from cncguitarwizard.geometry.exceptions import FretboardGeometryError
 from cncguitarwizard.geometry.fretboard import FretboardSurface, InlayLayout
 from cncguitarwizard.geometry.fretboard.drawn_symbol import (
+    DRAWN_CELL,
+    DRAWN_LEAST,
+    DRAWN_STEP,
     DrawnSymbol,
     Fill,
     Pen,
     TriangleBand,
     WoodDot,
+    drawn_box,
     trace,
 )
 from cncguitarwizard.geometry.fretboard.viking import (
     DEFAULT_VIKINGS,
-    VIKING_CELL,
-    VIKING_LEAST,
-    VIKING_STEP,
     VIKING_SYMBOLS,
-    viking_box,
     viking_symbol,
 )
 from cncguitarwizard.geometry.primitives import Point2D, point_in_polygon
@@ -31,9 +31,7 @@ from cncguitarwizard.webapp import (
 )
 
 CELL, TOLERANCE = 0.008, 0.003
-STEPS = [
-    round(k * VIKING_STEP, 2) for k in range(round(VIKING_LEAST / VIKING_STEP) + 1)
-]
+STEPS = [round(k * DRAWN_STEP, 2) for k in range(round(DRAWN_LEAST / DRAWN_STEP) + 1)]
 
 
 def surface() -> FretboardSurface:
@@ -131,7 +129,7 @@ def test_a_drawn_symbol_needs_parts_and_two_layers_to_weave() -> None:
 
 @pytest.mark.parametrize("name", list(VIKING_SYMBOLS))
 def test_a_viking_symbol_fits_its_box_at_every_size(name: str) -> None:
-    box_width, box_height = viking_box(name)
+    box_width, box_height = drawn_box(VIKING_SYMBOLS[name])
     for least in STEPS:
         pieces = viking_symbol(name, least)
         assert pieces
@@ -147,8 +145,8 @@ def test_a_viking_symbol_fits_its_box_at_every_size(name: str) -> None:
                 for other in holes[index + 1 :]:
                     assert distance(hole, other) >= least - 1e-9
     # The thickest drawing fills it, a cell to spare all round.
-    thickest = [p for outline, _ in viking_symbol(name, VIKING_LEAST) for p in outline]
-    assert width(tuple(thickest)) == pytest.approx(box_width - 2.0 * VIKING_CELL)
+    thickest = [p for outline, _ in viking_symbol(name, DRAWN_LEAST) for p in outline]
+    assert width(tuple(thickest)) == pytest.approx(box_width - 2.0 * DRAWN_CELL)
 
 
 def test_a_small_viking_symbol_loses_its_finest_detail() -> None:
@@ -162,16 +160,16 @@ def test_a_small_viking_symbol_loses_its_finest_detail() -> None:
     assert counts("horn_triskelion", 0.04) == (6, 0)
     assert counts("viking_ship", 0.04) == (1, 4)
     for name in ("valknut", "horn_triskelion", "viking_ship"):
-        assert counts(name, VIKING_LEAST) == (1, 0)
+        assert counts(name, DRAWN_LEAST) == (1, 0)
     # The world serpent's ring stays open.
-    assert counts("jormungandr", VIKING_LEAST) == (1, 1)
+    assert counts("jormungandr", DRAWN_LEAST) == (1, 1)
 
 
 def test_an_unknown_viking_symbol_or_least_is_refused() -> None:
     with pytest.raises(ValueError, match="Unknown Viking symbol 'thor'"):
         viking_symbol("thor", 0.1)
     with pytest.raises(ValueError, match="least"):
-        viking_symbol("valknut", VIKING_LEAST + 0.05)
+        viking_symbol("valknut", DRAWN_LEAST + 0.05)
 
 
 @pytest.mark.parametrize("bass_sign", [-1.0, 1.0])

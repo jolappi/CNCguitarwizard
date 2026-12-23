@@ -22,12 +22,15 @@ pattée, ``ankh``, the Egyptian ankh traced from a photograph
 left standing (``InlayMarker.holes``); ``bullet_hole``, a bullet hole
 with lightning cracks round a hole of wood (``bullet_hole``), turned on
 at every marker; ``yin_yang``, yin and yang, the board's wood the dark
-half (``yin_yang``); ``x_mark``, a treasure map's X (``x_mark``); and
+half (``yin_yang``); ``x_mark``, a treasure map's X (``x_mark``);
+``scythe``, the reaper's scythe (``scythe``), and ``scythe_pair``, the
+same with two side by side at the double-marker frets, the second turned
+half round; and
 ``viking``, a Viking symbol each (``vikings``, see
 ``viking.VIKING_SYMBOLS``): Thor's lightning or hammer, Odin's knot, the
 world tree, the world serpent, a longship, an axe or Odin's three horns,
 upright with their top toward the bass edge. The round ones
-(``ROUND_SYMBOLS``) and the Viking ones are drawn for their size
+(``ROUND_SYMBOLS``), the scythe and the Viking ones are drawn for their size
 (``SIZED_SYMBOLS``): no part thinner than the inlay cutter needs, so a
 small one is plainer. ``mixed`` gives every marker fret a marker of its
 own (``mixed``): any style's, a Viking symbol or a rune, each as its
@@ -66,6 +69,7 @@ from .barbed_wire_2 import (
     BARBED_WIRE_2_OUTLINE,
 )
 from .bullet_hole import BULLET_HOLE_LEAST, bullet_hole
+from .drawn_symbol import DRAWN_LEAST, DrawnSymbol, drawn_box, drawn_pieces
 from .runes import (
     DEFAULT_RUNES,
     RUNE_EDITOR_TOLERANCE,
@@ -74,15 +78,10 @@ from .runes import (
     RUNES,
     rune_outlines,
 )
+from .scythe import SCYTHE, SCYTHE_SPAN, SCYTHES
 from .skew import FretSkew
 from .surface import FretboardSurface
-from .viking import (
-    DEFAULT_VIKINGS,
-    VIKING_LEAST,
-    VIKING_SYMBOLS,
-    viking_box,
-    viking_symbol,
-)
+from .viking import DEFAULT_VIKINGS, VIKING_SYMBOLS
 from .x_mark import X_MARK_STROKE, x_mark
 from .yin_yang import YIN_YANG_LEAST, yin_yang
 
@@ -103,6 +102,8 @@ InlayStyle = Literal[
     "bullet_hole",
     "yin_yang",
     "x_mark",
+    "scythe",
+    "scythe_pair",
     "viking",
     "mixed",
     "custom",
@@ -125,6 +126,8 @@ INLAY_STYLES: tuple[str, ...] = (
     "bullet_hole",
     "yin_yang",
     "x_mark",
+    "scythe",
+    "scythe_pair",
     "viking",
     "mixed",
     "custom",
@@ -140,6 +143,8 @@ SYMBOL_STYLES: frozenset[str] = frozenset(
         "bullet_hole",
         "yin_yang",
         "x_mark",
+        "scythe",
+        "scythe_pair",
         "viking",
     }
 )
@@ -150,9 +155,16 @@ ROUND_SYMBOLS: frozenset[str] = frozenset({"bullet_hole", "yin_yang"})
 """Symbols one unit across whichever way they turn, their detail drawn for
 the size they are cut at: no part thinner than ``SYMBOL_THINNEST``."""
 
-SIZED_SYMBOLS: frozenset[str] = ROUND_SYMBOLS | {"viking"}
+SCYTHE_STYLES: frozenset[str] = frozenset({"scythe", "scythe_pair"})
+"""The scythe, one at every marker fret or two at the double-marker ones."""
+
+DRAWN_SYMBOLS: frozenset[str] = SCYTHE_STYLES | {"viking"}
+"""Symbols that are a picture (``drawn_symbol``), drawn for the size they
+are cut at too."""
+
+SIZED_SYMBOLS: frozenset[str] = ROUND_SYMBOLS | DRAWN_SYMBOLS
 """Symbols drawn for the size they are cut at, the round ones and the
-Viking ones: no part thinner than ``SYMBOL_THINNEST``."""
+pictures: no part thinner than ``SYMBOL_THINNEST``."""
 
 ROUND_SYMBOL_MARGIN = 1.05
 """How much thicker than ``SYMBOL_THINNEST`` a round symbol's least part
@@ -556,10 +568,12 @@ class InlayLayout:
         a Latin cross, upright as a rune is, its head toward the bass edge;
         an iron cross; an ankh, upright as the cross; a bullet hole, turned
         ``BULLET_HOLE_TURN`` on for each marker; a yin and yang's light half
-        and light dot, the dark half's head toward the bass edge; an X; the
-        ``index``-th marker's Viking symbol (``vikings``, starting over),
-        upright as a rune is, about the middle of its box
-        (``viking.viking_box``), in its picture's unit. The wood each
+        and light dot, the dark half's head toward the bass edge; an X; a
+        scythe, its blade toward the bass edge (two of a ``scythe_pair`` at a
+        double-marker fret); the ``index``-th marker's Viking symbol
+        (``vikings``, starting over), upright as a rune is: a picture's
+        about the middle of its box (``drawn_symbol.drawn_box``), in its
+        unit. The wood each
         leaves standing inside it: ``symbol_holes``.
 
         ``size`` is how many mm a symbol drawn for its size
@@ -655,7 +669,7 @@ class InlayLayout:
                 )
 
             return ((turned(outline), (turned(hole),)),)
-        # The dark half's head, a Viking symbol's top, toward the bass
+        # The dark half's head, a picture's top, toward the bass
         # edge: turned half round on the other hand, never mirrored.
         sign = self.bass_sign
 
@@ -665,7 +679,7 @@ class InlayLayout:
         drawn = (
             yin_yang(min(least, YIN_YANG_LEAST))
             if self.style == "yin_yang"
-            else viking_symbol(self._viking(index), min(least, VIKING_LEAST))
+            else drawn_pieces(self._picture(index), min(least, DRAWN_LEAST))
         )
         return tuple(
             (placed(outline), tuple(placed(hole) for hole in holes))
@@ -715,11 +729,22 @@ class InlayLayout:
             self.fretboard_surface, self.bass_sign, fret_number, number, pieces
         )
 
-    def _viking(self, index: int) -> str:
-        """Return the ``index``-th marker's Viking symbol (``vikings``,
-        starting over)."""
+    @property
+    def _span(self) -> float:
+        """How much of the board's width a symbol spans, at most."""
+        return SCYTHE_SPAN if self.style in SCYTHE_STYLES else SYMBOL_SPAN
+
+    def _picture(self, index: int) -> DrawnSymbol:
+        """Return the ``index``-th marker's picture: a scythe, two of a
+        ``scythe_pair`` at a double-marker fret, or its Viking symbol
+        (``vikings``, starting over)."""
+        if self.style == "scythe":
+            return SCYTHE
+        if self.style == "scythe_pair":
+            frets = sorted((*self.single_marker_frets, *self.double_marker_frets))
+            return SCYTHES if frets[index] in self.double_marker_frets else SCYTHE
         names = self.vikings or DEFAULT_VIKINGS
-        return names[index % len(names)]
+        return VIKING_SYMBOLS[names[index % len(names)]]
 
     def _upright(self, points: Sequence[tuple[float, float]]) -> tuple[Point2D, ...]:
         """Return ``(along, across)`` points of a symbol one unit long
@@ -739,7 +764,8 @@ class InlayLayout:
     ) -> list[tuple[tuple[Point2D, ...], tuple[tuple[Point2D, ...], ...]]]:
         """Return one symbol style marker's pieces, as large as they fit.
 
-        At most ``SYMBOL_SPAN`` of the board's width across it, and
+        At most ``SYMBOL_SPAN`` of the board's width across it (a scythe,
+        long and thin, ``SCYTHE_SPAN``), and
         ``CUSTOM_CLEARANCE`` from the frets either side; each piece with
         the wood it leaves standing inside it (``symbol_holes``). An
         ankh's loop narrows beside its hole: where it would be thinner
@@ -754,20 +780,20 @@ class InlayLayout:
         if self.style in ROUND_SYMBOLS:
             # One unit across however it turns, whatever its detail.
             along = across = 1.0
-        elif self.style == "viking":
+        elif self.style in DRAWN_SYMBOLS:
             # The box every drawing of it fits in.
-            along, across = viking_box(self._viking(index))
+            along, across = drawn_box(self._picture(index))
         else:
             along = max(abs(p.x) for shape in shapes for p in shape) * 2.0
             across = max(abs(p.y) for shape in shapes for p in shape) * 2.0
         scale = min(
-            2.0 * half_width * SYMBOL_SPAN / across,
+            2.0 * half_width * self._span / across,
             (spacing - 2.0 * CUSTOM_CLEARANCE) / along,
         )
         # Its thinnest part, in its own unit: a rune's stroke, a Latin
         # cross's arm, an iron cross's waist, an ankh's stem and arms
         # (its loop is kept as thick by its hole, below), an X's stroke; a
-        # round or Viking symbol's detail drawn no thinner than the cutter
+        # round symbol's or a picture's detail drawn no thinner than the cutter
         # needs, as long as it fits.
         thinnest = {
             "runes": RUNE_STROKE / (1.0 + RUNE_STROKE),
@@ -777,7 +803,9 @@ class InlayLayout:
             "bullet_hole": BULLET_HOLE_LEAST / ROUND_SYMBOL_MARGIN,
             "yin_yang": YIN_YANG_LEAST / ROUND_SYMBOL_MARGIN,
             "x_mark": X_MARK_STROKE,
-            "viking": VIKING_LEAST / ROUND_SYMBOL_MARGIN,
+            "scythe": DRAWN_LEAST / ROUND_SYMBOL_MARGIN,
+            "scythe_pair": DRAWN_LEAST / ROUND_SYMBOL_MARGIN,
+            "viking": DRAWN_LEAST / ROUND_SYMBOL_MARGIN,
         }[self.style]
         if scale * thinnest < SYMBOL_THINNEST:
             raise FretboardGeometryError(
@@ -920,17 +948,17 @@ class InlayLayout:
                 _dot_outline(middle, 0.0, self.dot_diameter / 2.0, samples=12)
             )
         elif self.style in SYMBOL_STYLES:
-            # A Viking symbol at its plainest, in one piece.
-            plainest = SYMBOL_THINNEST * ROUND_SYMBOL_MARGIN / VIKING_LEAST
+            # A picture at its plainest, in one piece.
+            plainest = SYMBOL_THINNEST * ROUND_SYMBOL_MARGIN / DRAWN_LEAST
             shapes = self.symbol_shapes(
                 0,
                 RUNE_EDITOR_TOLERANCE,
-                plainest if self.style == "viking" else None,
+                plainest if self.style in DRAWN_SYMBOLS else None,
             )
             along = max(abs(p.x) for shape in shapes for p in shape) * 2.0
             wide = max(abs(p.y) for shape in shapes for p in shape) * 2.0
             scale = min(
-                2.0 * half_width_at(middle) * SYMBOL_SPAN / wide,
+                2.0 * half_width_at(middle) * self._span / wide,
                 (back - front - 2.0 * CUSTOM_CLEARANCE) / along,
                 # Whole within the limits a drawn shape keeps (not held in
                 # point by point, which would bend it).

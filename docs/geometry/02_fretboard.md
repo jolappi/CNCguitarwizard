@@ -98,6 +98,8 @@ one of `INLAY_STYLES`:
 | `bullet_hole` | Bullet holes: lightning cracks round a hole of wood, turned on at every fret — see below |
 | `yin_yang` | Yin and yang: the light half and a light dot inlaid, the board's wood the dark half, a ring round it where there is room — see below |
 | `x_mark` | X marks the spot: two strokes crossing corner to corner, one piece |
+| `scythe` | The reaper's scythe, its blade toward the bass edge, one at every marker fret — see Scythes below |
+| `scythe_pair` | The same, two at the double-marker frets, the second turned half round |
 | `viking` | A Viking symbol at every marker fret, chosen for each (`inlay_vikings`) — see Viking symbols below |
 | `mixed` | Any marker at every marker fret, chosen for each (`inlay_mixed`) — see Mixed markers below |
 | `custom` | Your own shape (`inlay_points`), drawn once and fitted to every fret space — see below |
@@ -115,8 +117,8 @@ knot whole. The inlay editor starts from a coarser copy of it (43
 corners, `BARBED_WIRE_2_EDITOR_OUTLINE`).
 
 The symbol styles (`SYMBOL_STYLES`: `runes`, `cross`,
-`iron_cross`, `ankh`, `bullet_hole`, `yin_yang`, `x_mark` and the Viking
-symbols) set one symbol in every marker fret's space, 12 and 24
+`iron_cross`, `ankh`, `bullet_hole`, `yin_yang`, `x_mark`, `scythe`,
+`scythe_pair` and the Viking symbols) set one symbol in every marker fret's space, 12 and 24
 too, as large as it fits: at most `SYMBOL_SPAN` (60 %) of the board's
 width across it and `CUSTOM_CLEARANCE` (1 mm) from the frets either side.
 Its thinnest part (a rune's stroke, a cross's arm or waist, an ankh's
@@ -127,8 +129,8 @@ are rounded 1 mm as the blocks' are. The round symbols (`ROUND_SYMBOLS`:
 their detail is drawn for the size they are cut at: no part under
 `SYMBOL_THINNEST`, 5 % to spare (`ROUND_SYMBOL_MARGIN`) for their
 outlines' straight chords, so a small one is plainer than a large one.
-The Viking symbols are drawn for their size too (`SIZED_SYMBOLS`, see
-below).
+The scythe and the Viking symbols are drawn for their size too
+(`SIZED_SYMBOLS`, see below).
 
 A `bullet_hole` (`geometry.fretboard.bullet_hole`) is a round hole of
 wood left standing in the middle, a shattered ring round it and nine
@@ -182,6 +184,18 @@ angle, as barbed wire does. The inlay editor starts from the first
 marker's symbol shrunk whole inside the limits a drawn shape keeps (its
 shape kept).
 
+### Scythes
+
+`scythe` (`geometry.fretboard.scythe`) is a scythe traced from one a
+builder drew and imported for a guitar, its blade a little wider: a bent
+handle and a blade, a picture drawn for its size as the Viking symbols
+below are, so at the short fret spaces it is bolder, never too thin for
+the inlay cutter, its blade always wider than its handle. Long and thin,
+it spans up to `SCYTHE_SPAN` (86 %) of the board's width. With `scythe`
+every marker fret has one, 12 and 24 too; with `scythe_pair` each
+double-marker fret has two side by side (`SCYTHES`), the second turned half
+round, as the builder had them.
+
 ### Viking symbols
 
 `viking` sets a Viking symbol in every marker fret: `inlay_vikings` names
@@ -212,7 +226,7 @@ rune's strokes are, with round dots of the board's wood left standing
 in them (`WoodDot`: the serpent's eye, the ship's four shields).
 Each stands upright as a rune does, its top toward the bass edge, as
 large as its fret space allows: the box its thickest drawing fills,
-a tracing cell to spare all round (`viking_box`), at most `SYMBOL_SPAN`
+a tracing cell to spare all round (`drawn_symbol.drawn_box`), at most `SYMBOL_SPAN`
 of the board's width across and `CUSTOM_CLEARANCE` from the frets.
 
 Each is drawn for the size it is cut at: no stroke thinner than
@@ -223,8 +237,8 @@ or wood the strokes close in (the serpent's ring) —
 only where it and the inlay round it are as wide, measured on the traced
 outlines as the layout measures them: where two strokes only just touch,
 the wood they close in is filled. The least width is rounded up to a step of 0.02 of the picture
-(`VIKING_STEP`), so a few drawings serve every marker, up to
-`VIKING_LEAST` (0.2): a fret space that would need more is refused.
+(`DRAWN_STEP`), so a few drawings serve every marker, up to
+`DRAWN_LEAST` (0.2): a fret space that would need more is refused.
 
 The valknut follows the Stora Hammars stone's: three like triangles a
 third of a turn apart round the middle, each band passing under the one
@@ -243,8 +257,8 @@ them nut first, starting over when there are more frets, each any other
 style (`dot`, `block`, `cross`, `custom`…), a Viking symbol (`mjolnir`…)
 or a rune (`fehu`…) (`MIXED_CHOICES`); empty, a dot at every fret
 (`DEFAULT_MIXED`). Each fret's marker is made as its own style makes it
-there, two dots or barbed wires at a double-marker fret and one of
-anything else; a `custom` one is the drawn shape (`inlay_points`). The
+there, two dots, barbed wires or paired scythes at a double-marker fret
+and one of anything else; a `custom` one is the drawn shape (`inlay_points`). The
 inlay editor gives each marker fret its own choice, grouped as markers,
 Viking symbols and runes, and starts a drawing from the first fret's.
 

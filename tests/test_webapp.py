@@ -84,6 +84,8 @@ def test_schema_lists_every_parameter_with_a_form_type() -> None:
             "bullet_hole",
             "yin_yang",
             "x_mark",
+            "scythe",
+            "scythe_pair",
             "viking",
             "mixed",
             "custom",

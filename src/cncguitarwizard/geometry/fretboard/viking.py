@@ -23,20 +23,18 @@ A symbol is drawn for the size it is cut at: no stroke under the
 ``least`` it is drawn with (the inlay cutter's width, in its unit), so a
 small one's strokes are thicker and its finest detail (a dot, the gap
 where a triangle or horn passes under another, wood closed in too small
-to cut round) left out. ``least`` is rounded up to a ``VIKING_STEP``, so
+to cut round) left out. ``least`` is rounded up to a ``DRAWN_STEP``, so
 a few drawings serve every marker.
 
 Points are ``(x, y)``, ``x`` across the picture (along the neck) and
 ``y`` up it, about the middle of the box every drawing of the symbol
-fits in (``viking_box``).
+fits in (``drawn_symbol.drawn_box``).
 """
 
 from __future__ import annotations
 
-import functools
 import math
 
-from ..primitives import Point2D
 from .drawn_symbol import (
     Coordinates,
     DrawnSymbol,
@@ -45,21 +43,8 @@ from .drawn_symbol import (
     Piece,
     TriangleBand,
     WoodDot,
-    trace,
+    drawn_pieces,
 )
-
-VIKING_LEAST = 0.2
-"""The most ``least`` a symbol is drawn with: no stroke under a fifth of
-its picture's width (about the width of the box it fits in)."""
-
-VIKING_STEP = 0.02
-"""A ``least`` is rounded up to a step of this."""
-
-VIKING_CELL = 0.008
-"""The grid a symbol is traced on."""
-
-VIKING_TOLERANCE = 0.003
-"""How far an outline may stray from its traced one."""
 
 
 def _arc(
@@ -362,67 +347,13 @@ order, starting over."""
 
 
 def viking_symbol(name: str, least: float) -> tuple[Piece, ...]:
-    """Return a Viking symbol's pieces, drawn with ``least`` at the least.
-
-    Args:
-        name: The symbol, one of ``VIKING_SYMBOLS``.
-        least: The thinnest a stroke may be, in the picture's unit (0 for
-            as drawn), at most ``VIKING_LEAST``; rounded up to a
-            ``VIKING_STEP``.
-
-    Returns:
-        Each piece's outline, counter-clockwise, with the wood left inside
-        it, about the middle of ``viking_box``.
+    """Return a Viking symbol's pieces, drawn with ``least`` at the least
+    (``drawn_symbol.drawn_pieces``).
 
     Raises:
         ValueError: For an unknown symbol, or a ``least`` outside 0 to
-            ``VIKING_LEAST``.
+            ``DRAWN_LEAST``.
     """
     if name not in VIKING_SYMBOLS:
         raise ValueError(f"Unknown Viking symbol {name!r}.")
-    if not 0.0 <= least <= VIKING_LEAST + 1e-9:
-        raise ValueError(f"least must lie in 0 to {VIKING_LEAST:g}.")
-    steps = math.ceil(least / VIKING_STEP - 1e-9)
-    drawn = _traced(name, round(min(VIKING_LEAST, steps * VIKING_STEP), 6))
-    left, bottom, right, top = _bounds(name)
-    cx, cy = (left + right) / 2.0, (bottom + top) / 2.0
-
-    def moved(loop: tuple[Point2D, ...]) -> tuple[Point2D, ...]:
-        return tuple(Point2D(p.x - cx, p.y - cy) for p in loop)
-
-    return tuple(
-        (moved(outline), tuple(moved(hole) for hole in holes))
-        for outline, holes in drawn
-    )
-
-
-def viking_box(name: str) -> tuple[float, float]:
-    """Return the width and height of the box a Viking symbol fits in.
-
-    Every drawing of it (any ``least``) fits in it, about its middle; the
-    thickest drawing fills it but for a tracing cell all round.
-    """
-    left, bottom, right, top = _bounds(name)
-    return right - left, top - bottom
-
-
-@functools.cache
-def _traced(name: str, least: float) -> tuple[Piece, ...]:
-    """Return a symbol traced with ``least``, in its picture's place."""
-    return trace(VIKING_SYMBOLS[name], least, VIKING_CELL, VIKING_TOLERANCE)
-
-
-@functools.cache
-def _bounds(name: str) -> tuple[float, float, float, float]:
-    """Return the box round a symbol's thickest drawing.
-
-    A cell wider all round: a thinner drawing lies within the thickest,
-    but its tracing may stray past it by a little less.
-    """
-    points = [p for outline, _ in _traced(name, VIKING_LEAST) for p in outline]
-    return (
-        min(p.x for p in points) - VIKING_CELL,
-        min(p.y for p in points) - VIKING_CELL,
-        max(p.x for p in points) + VIKING_CELL,
-        max(p.y for p in points) + VIKING_CELL,
-    )
+    return drawn_pieces(VIKING_SYMBOLS[name], least)

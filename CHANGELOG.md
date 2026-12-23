@@ -232,6 +232,12 @@
 
 ### Added
 
+- Scythe fret markers: the reaper's scythe, traced from one a builder drew
+  and imported for a guitar, its blade toward the bass edge. `scythe`
+  sets one at every marker fret, `scythe_pair` two at the 12th and 24th,
+  the second turned half round. It is drawn for its size, so the 1 mm inlay
+  cutter gets into all of it at every fret, and can be chosen fret by fret
+  in the mixed style too.
 - Fret markers of your own, fret by fret, in the mixed style: under each
   marker fret's choice in the inlay editor, *SVG* and *DXF* save that
   fret's marker as it is cut, as a template to draw on in another

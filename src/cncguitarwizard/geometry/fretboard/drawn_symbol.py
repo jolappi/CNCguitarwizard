@@ -23,11 +23,25 @@ up it.
 
 from __future__ import annotations
 
+import functools
 import math
 from collections.abc import Callable
 from dataclasses import dataclass
 
 from ..primitives import Point2D, level_loops, point_in_polygon
+
+DRAWN_LEAST = 0.2
+"""The most ``least`` a symbol is drawn with: no stroke under a fifth of
+its picture's width (about the width of the box it fits in)."""
+
+DRAWN_STEP = 0.02
+"""A ``least`` is rounded up to a step of this."""
+
+DRAWN_CELL = 0.008
+"""The grid a symbol is traced on."""
+
+DRAWN_TOLERANCE = 0.003
+"""How far an outline may stray from its traced one."""
 
 Coordinates = tuple[tuple[float, float], ...]
 Loop = tuple[Point2D, ...]
@@ -127,6 +141,70 @@ class DrawnSymbol:
         if self.gap > 0.0 and len(self.layers) < 3:
             # Two, each would pass under the other.
             raise ValueError("Only three layers or more are woven.")
+
+
+def drawn_pieces(symbol: DrawnSymbol, least: float) -> tuple[Piece, ...]:
+    """Return a symbol's pieces, drawn with ``least`` at the least.
+
+    Args:
+        symbol: The picture.
+        least: The thinnest a stroke may be, in the picture's unit (0 for
+            as drawn), at most ``DRAWN_LEAST``; rounded up to a
+            ``DRAWN_STEP``.
+
+    Returns:
+        Each piece's outline, counter-clockwise, with the wood left inside
+        it, about the middle of ``drawn_box``.
+
+    Raises:
+        ValueError: For a ``least`` outside 0 to ``DRAWN_LEAST``.
+    """
+    if not 0.0 <= least <= DRAWN_LEAST + 1e-9:
+        raise ValueError(f"least must lie in 0 to {DRAWN_LEAST:g}.")
+    steps = math.ceil(least / DRAWN_STEP - 1e-9)
+    drawn = _traced(symbol, round(min(DRAWN_LEAST, steps * DRAWN_STEP), 6))
+    left, bottom, right, top = _drawn_bounds(symbol)
+    cx, cy = (left + right) / 2.0, (bottom + top) / 2.0
+
+    def moved(loop: Loop) -> Loop:
+        return tuple(Point2D(p.x - cx, p.y - cy) for p in loop)
+
+    return tuple(
+        (moved(outline), tuple(moved(hole) for hole in holes))
+        for outline, holes in drawn
+    )
+
+
+def drawn_box(symbol: DrawnSymbol) -> tuple[float, float]:
+    """Return the width and height of the box a symbol fits in.
+
+    Every drawing of it (any ``least``) fits in it, about its middle; the
+    thickest drawing fills it but for a tracing cell all round.
+    """
+    left, bottom, right, top = _drawn_bounds(symbol)
+    return right - left, top - bottom
+
+
+@functools.cache
+def _traced(symbol: DrawnSymbol, least: float) -> tuple[Piece, ...]:
+    """Return a symbol traced with ``least``, in its picture's place."""
+    return trace(symbol, least, DRAWN_CELL, DRAWN_TOLERANCE)
+
+
+@functools.cache
+def _drawn_bounds(symbol: DrawnSymbol) -> tuple[float, float, float, float]:
+    """Return the box round a symbol's thickest drawing.
+
+    A cell wider all round: a thinner drawing lies within the thickest,
+    but its tracing may stray past it by a little less.
+    """
+    points = [p for outline, _ in _traced(symbol, DRAWN_LEAST) for p in outline]
+    return (
+        min(p.x for p in points) - DRAWN_CELL,
+        min(p.y for p in points) - DRAWN_CELL,
+        max(p.x for p in points) + DRAWN_CELL,
+        max(p.y for p in points) + DRAWN_CELL,
+    )
 
 
 def trace(

@@ -1081,7 +1081,9 @@ class Prototype001Parameters:
     # "bullet_hole", a bullet hole, lightning cracks round a hole of wood,
     # turned on at every marker; "yin_yang", yin and yang, the board's
     # wood the dark half, a ring round it where there is room; "x_mark", a
-    # treasure map's X; "viking", a Viking symbol each
+    # treasure map's X; "scythe", the reaper's scythe, its blade toward the
+    # bass edge (up to SCYTHE_SPAN of the board's width), "scythe_pair" the
+    # same with two at the double-marker frets; "viking", a Viking symbol each
     # (geometry.fretboard.viking), inlay_vikings' names one per marker fret
     # as inlay_runes' (empty for all eight in order: "lightning",
     # "mjolnir" Thor's hammer, "valknut" Odin's knot, "yggdrasil" the

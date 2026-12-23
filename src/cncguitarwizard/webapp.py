@@ -266,6 +266,8 @@ _CHOICE_LABELS: dict[str, dict[str, str]] = {
         "bullet_hole": "Bullet holes (lightning cracks round a hole of wood)",
         "yin_yang": "Yin and yang (the board's wood the dark half)",
         "x_mark": "X marks the spot",
+        "scythe": "Scythes (the reaper's, one at every marker)",
+        "scythe_pair": "Scythes, paired (two at the 12th and 24th)",
         "viking": "Viking symbols (one chosen for each fret)",
         "mixed": "Mixed (any marker chosen for each fret)",
         "custom": "Custom (drawn in the Inlay design window)",
