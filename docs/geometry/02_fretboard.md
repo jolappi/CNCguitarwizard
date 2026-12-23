@@ -100,6 +100,7 @@ one of `INLAY_STYLES`:
 | `x_mark` | X marks the spot: two strokes crossing corner to corner, one piece |
 | `scythe` | The reaper's scythe, its blade toward the bass edge, one at every marker fret — see Scythes below |
 | `scythe_pair` | The same, two at the double-marker frets, the second turned half round |
+| `fist` | A raised fist in a spiked wristband, its knuckles toward the bass edge — see Fists below |
 | `viking` | A Viking symbol at every marker fret, chosen for each (`inlay_vikings`) — see Viking symbols below |
 | `mixed` | Any marker at every marker fret, chosen for each (`inlay_mixed`) — see Mixed markers below |
 | `custom` | Your own shape (`inlay_points`), drawn once and fitted to every fret space — see below |
@@ -118,7 +119,7 @@ corners, `BARBED_WIRE_2_EDITOR_OUTLINE`).
 
 The symbol styles (`SYMBOL_STYLES`: `runes`, `cross`,
 `iron_cross`, `ankh`, `bullet_hole`, `yin_yang`, `x_mark`, `scythe`,
-`scythe_pair` and the Viking symbols) set one symbol in every marker fret's space, 12 and 24
+`scythe_pair`, `fist` and the Viking symbols) set one symbol in every marker fret's space, 12 and 24
 too, as large as it fits: at most `SYMBOL_SPAN` (60 %) of the board's
 width across it and `CUSTOM_CLEARANCE` (1 mm) from the frets either side.
 Its thinnest part (a rune's stroke, a cross's arm or waist, an ankh's
@@ -129,7 +130,7 @@ are rounded 1 mm as the blocks' are. The round symbols (`ROUND_SYMBOLS`:
 their detail is drawn for the size they are cut at: no part under
 `SYMBOL_THINNEST`, 5 % to spare (`ROUND_SYMBOL_MARGIN`) for their
 outlines' straight chords, so a small one is plainer than a large one.
-The scythe and the Viking symbols are drawn for their size too
+The scythe, the fist and the Viking symbols are drawn for their size too
 (`SIZED_SYMBOLS`, see below).
 
 A `bullet_hole` (`geometry.fretboard.bullet_hole`) is a round hole of
@@ -200,6 +201,19 @@ it spans up to `SCYTHE_SPAN` (86 %) of the board's width. With `scythe`
 every marker fret has one, 12 and 24 too; with `scythe_pair` each
 double-marker fret has two side by side (`SCYTHES`), the second turned half
 round, as the builder had them.
+
+### Fists
+
+`fist` (`geometry.fretboard.fist`) is heavy metal's raised fist: a right
+hand, its knuckles toward the bass edge, the thumb folded high across the
+index and middle fingers, in a wristband with two long spikes either side.
+It spans up to `FIST_SPAN` (82 %) of the board's width and is one piece:
+the lines between the fingers, round the thumb and under the fingertips
+are the board's wood (`WoodLine`), never narrower than the inlay cutter,
+and stop short of the hand's edge or of one another, so no finger comes
+loose. Drawn for its size as the Viking symbols below are, it is plainer
+where it is small: the fingers' lines are shorter, and at the last frets
+it has three fingers, as four and the lines between them have no room.
 
 ### Viking symbols
 

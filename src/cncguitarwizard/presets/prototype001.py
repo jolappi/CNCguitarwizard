@@ -1086,7 +1086,9 @@ class Prototype001Parameters:
     # wood the dark half, a ring round it where there is room; "x_mark", a
     # treasure map's X; "scythe", the reaper's scythe, its blade toward the
     # bass edge (up to SCYTHE_SPAN of the board's width), "scythe_pair" the
-    # same with two at the double-marker frets; "viking", a Viking symbol each
+    # same with two at the double-marker frets; "fist", a raised fist in a
+    # spiked wristband, its knuckles toward the bass edge (up to FIST_SPAN of
+    # the board's width); "viking", a Viking symbol each
     # (geometry.fretboard.viking), inlay_vikings' names one per marker fret
     # as inlay_runes' (empty for all eight in order: "lightning",
     # "mjolnir" Thor's hammer, "valknut" Odin's knot, "yggdrasil" the

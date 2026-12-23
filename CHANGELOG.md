@@ -238,6 +238,11 @@
   the second turned half round. It is drawn for its size, so the 1 mm inlay
   cutter gets into all of it at every fret, and can be chosen fret by fret
   in the mixed style too.
+- Fist fret markers (`fist`): a raised fist in a spiked wristband, its
+  knuckles toward the bass edge and its thumb across the fingers, one at
+  every marker fret. In one piece, the lines between the fingers and round
+  the thumb the board's own wood, and drawn for its size, so the 1 mm
+  inlay cutter gets into all of it.
 - A marker at the 1st fret too (`inlay_first_fret`, off by default). The
   other frets keep the markers chosen for them.
 - Fret markers of your own, fret by fret, in the mixed style: under each

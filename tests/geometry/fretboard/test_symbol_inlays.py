@@ -15,6 +15,7 @@ from cncguitarwizard.geometry.fretboard.bullet_hole import (
     BULLET_HOLE_LEAST,
     bullet_hole,
 )
+from cncguitarwizard.geometry.fretboard.fist import FIST_SPAN
 from cncguitarwizard.geometry.fretboard.inlay_layout import (
     CUSTOM_CLEARANCE,
     SCYTHE_STYLES,
@@ -77,6 +78,7 @@ def test_a_symbol_fits_every_marker_fret_space(style: str) -> None:
         assert max(xs) <= back - CUSTOM_CLEARANCE + 1e-6
         board = 42.0 + 14.0 * marker.position / positions[24]
         span = SCYTHE_SPAN if style in SCYTHE_STYLES else SYMBOL_SPAN
+        span = FIST_SPAN if style == "fist" else span
         assert max(ys) - min(ys) <= board * span + 1e-6
 
 

@@ -86,6 +86,7 @@ def test_schema_lists_every_parameter_with_a_form_type() -> None:
             "x_mark",
             "scythe",
             "scythe_pair",
+            "fist",
             "viking",
             "mixed",
             "custom",

@@ -25,12 +25,13 @@ at every marker; ``yin_yang``, yin and yang, the board's wood the dark
 half (``yin_yang``); ``x_mark``, a treasure map's X (``x_mark``);
 ``scythe``, the reaper's scythe (``scythe``), and ``scythe_pair``, the
 same with two side by side at the double-marker frets, the second turned
-half round; and
-``viking``, a Viking symbol each (``vikings``, see
+half round; ``fist``, a raised fist in a spiked wristband (``fist``),
+upright; and ``viking``, a Viking symbol each (``vikings``, see
 ``viking.VIKING_SYMBOLS``): Thor's lightning or hammer, Odin's knot, the
 world tree, the world serpent, a longship, an axe or Odin's three horns,
 upright with their top toward the bass edge. The round ones
-(``ROUND_SYMBOLS``), the scythe and the Viking ones are drawn for their size
+(``ROUND_SYMBOLS``), the scythe, the fist and the Viking ones are drawn for
+their size
 (``SIZED_SYMBOLS``): no part thinner than the inlay cutter needs, so a
 small one is plainer. ``mixed`` gives every marker fret a marker of its
 own (``mixed``): any style's, a Viking symbol or a rune, each as its
@@ -70,6 +71,7 @@ from .barbed_wire_2 import (
 )
 from .bullet_hole import BULLET_HOLE_LEAST, bullet_hole
 from .drawn_symbol import DRAWN_LEAST, DrawnSymbol, drawn_box, drawn_pieces
+from .fist import FIST, FIST_SPAN
 from .runes import (
     DEFAULT_RUNES,
     RUNE_EDITOR_TOLERANCE,
@@ -104,6 +106,7 @@ InlayStyle = Literal[
     "x_mark",
     "scythe",
     "scythe_pair",
+    "fist",
     "viking",
     "mixed",
     "custom",
@@ -128,6 +131,7 @@ INLAY_STYLES: tuple[str, ...] = (
     "x_mark",
     "scythe",
     "scythe_pair",
+    "fist",
     "viking",
     "mixed",
     "custom",
@@ -145,6 +149,7 @@ SYMBOL_STYLES: frozenset[str] = frozenset(
         "x_mark",
         "scythe",
         "scythe_pair",
+        "fist",
         "viking",
     }
 )
@@ -158,7 +163,7 @@ the size they are cut at: no part thinner than ``SYMBOL_THINNEST``."""
 SCYTHE_STYLES: frozenset[str] = frozenset({"scythe", "scythe_pair"})
 """The scythe, one at every marker fret or two at the double-marker ones."""
 
-DRAWN_SYMBOLS: frozenset[str] = SCYTHE_STYLES | {"viking"}
+DRAWN_SYMBOLS: frozenset[str] = SCYTHE_STYLES | {"fist", "viking"}
 """Symbols that are a picture (``drawn_symbol``), drawn for the size they
 are cut at too."""
 
@@ -570,7 +575,8 @@ class InlayLayout:
         ``BULLET_HOLE_TURN`` on for each marker; a yin and yang's light half
         and light dot, the dark half's head toward the bass edge; an X; a
         scythe, its blade toward the bass edge (two of a ``scythe_pair`` at a
-        double-marker fret); the ``index``-th marker's Viking symbol
+        double-marker fret); a fist, its knuckles toward the bass edge; the
+        ``index``-th marker's Viking symbol
         (``vikings``, starting over), upright as a rune is: a picture's
         about the middle of its box (``drawn_symbol.drawn_box``), in its
         unit. The wood each
@@ -732,12 +738,16 @@ class InlayLayout:
     @property
     def _span(self) -> float:
         """How much of the board's width a symbol spans, at most."""
+        if self.style == "fist":
+            return FIST_SPAN
         return SCYTHE_SPAN if self.style in SCYTHE_STYLES else SYMBOL_SPAN
 
     def _picture(self, index: int) -> DrawnSymbol:
         """Return the ``index``-th marker's picture: a scythe, two of a
-        ``scythe_pair`` at a double-marker fret, or its Viking symbol
-        (``vikings``, starting over)."""
+        ``scythe_pair`` at a double-marker fret, a fist, or its Viking
+        symbol (``vikings``, starting over)."""
+        if self.style == "fist":
+            return FIST
         if self.style == "scythe":
             return SCYTHE
         if self.style == "scythe_pair":
@@ -765,7 +775,7 @@ class InlayLayout:
         """Return one symbol style marker's pieces, as large as they fit.
 
         At most ``SYMBOL_SPAN`` of the board's width across it (a scythe,
-        long and thin, ``SCYTHE_SPAN``), and
+        long and thin, ``SCYTHE_SPAN``, a fist ``FIST_SPAN``), and
         ``CUSTOM_CLEARANCE`` from the frets either side; each piece with
         the wood it leaves standing inside it (``symbol_holes``). An
         ankh's loop narrows beside its hole: where it would be thinner
@@ -805,6 +815,7 @@ class InlayLayout:
             "x_mark": X_MARK_STROKE,
             "scythe": DRAWN_LEAST / ROUND_SYMBOL_MARGIN,
             "scythe_pair": DRAWN_LEAST / ROUND_SYMBOL_MARGIN,
+            "fist": DRAWN_LEAST / ROUND_SYMBOL_MARGIN,
             "viking": DRAWN_LEAST / ROUND_SYMBOL_MARGIN,
         }[self.style]
         if scale * thinnest < SYMBOL_THINNEST:

@@ -3,8 +3,8 @@
 A drawn symbol is a picture: strokes of a round pen (``Pen``), filled
 polygons (``Fill``) and triangles drawn as bands with sharp corners
 (``TriangleBand``), merged into the inlay's pieces by tracing where they
-lie (marching squares, as a rune's strokes are), with round dots of the
-board's wood left standing in them (``WoodDot``).
+lie (marching squares, as a rune's strokes are), with round dots and lines
+of the board's wood left standing in them (``WoodDot``, ``WoodLine``).
 
 It is drawn for the size it is cut at: no stroke or band is drawn
 thinner than the ``least`` it is drawn with, so the inlay cutter gets
@@ -110,6 +110,25 @@ class WoodDot:
     until: float
 
 
+@dataclass(frozen=True, slots=True)
+class WoodLine:
+    """A line of the board's wood left standing in the inlay, round-ended.
+
+    Attributes:
+        points: Its middle line, two points or more.
+        width: Its width, never under ``least``: the cutter gets into it
+            from the edge it starts at.
+        until: The most ``least`` it is drawn with, as a ``WoodDot``'s.
+        beyond: Drawn only with more ``least`` than this: a plainer line
+            in the place of those too fine for a smaller symbol.
+    """
+
+    points: Coordinates
+    width: float
+    until: float
+    beyond: float = -1.0
+
+
 Part = Pen | Fill | TriangleBand
 
 
@@ -120,7 +139,7 @@ class DrawnSymbol:
     Attributes:
         layers: The parts, layer by layer; one layer when nothing is
             woven.
-        wood: The dots of the board's wood left standing in it.
+        wood: The dots and lines of the board's wood left standing in it.
         gap: The gap of wood beside a layer where the next passes under
             it (0 for layers merged, not woven). Never under ``least``.
         gap_until: The most ``least`` the layers are woven at: on a
@@ -131,7 +150,7 @@ class DrawnSymbol:
     """
 
     layers: tuple[tuple[Part, ...], ...]
-    wood: tuple[WoodDot, ...] = ()
+    wood: tuple[WoodDot | WoodLine, ...] = ()
     gap: float = 0.0
     gap_until: float = 0.0
 
@@ -141,6 +160,43 @@ class DrawnSymbol:
         if self.gap > 0.0 and len(self.layers) < 3:
             # Two, each would pass under the other.
             raise ValueError("Only three layers or more are woven.")
+
+
+def arc_points(
+    cx: float,
+    cy: float,
+    radius: float,
+    start: float,
+    end: float,
+    count: int,
+) -> Coordinates:
+    """Return ``count`` points along an arc, its angles in degrees."""
+    points = []
+    for k in range(count):
+        angle = math.radians(start + (end - start) * k / (count - 1))
+        points.append((cx + radius * math.cos(angle), cy + radius * math.sin(angle)))
+    return tuple(points)
+
+
+def curve_points(
+    start: tuple[float, float],
+    first: tuple[float, float],
+    second: tuple[float, float],
+    end: tuple[float, float],
+    count: int = 16,
+) -> Coordinates:
+    """Return ``count`` points along a cubic Bézier curve."""
+    points = []
+    for k in range(count):
+        t = k / (count - 1)
+        u = 1.0 - t
+        points.append(
+            tuple(
+                u**3 * a + 3.0 * u * u * t * b + 3.0 * u * t * t * c + t**3 * d
+                for a, b, c, d in zip(start, first, second, end, strict=True)
+            )
+        )
+    return tuple((x, y) for x, y in points)
 
 
 def drawn_pieces(symbol: DrawnSymbol, least: float) -> tuple[Piece, ...]:
@@ -234,11 +290,16 @@ def trace(
     # traced outline may take off.
     drawn = least + tolerance if least > 0.0 else 0.0
     layers = [[_shape(part, drawn, far) for part in layer] for layer in symbol.layers]
-    # Each dot of wood with the box beyond which it is skipped.
     wood = [
-        (_bounds((dot.centre,), dot.diameter / 2.0 + far), dot)
-        for dot in symbol.wood
-        if least <= dot.until
+        _shape(
+            Pen((mark.centre, mark.centre), mark.diameter)
+            if isinstance(mark, WoodDot)
+            else Pen(mark.points, max(mark.width, drawn)),
+            0.0,
+            far,
+        )
+        for mark in symbol.wood
+        if least <= mark.until and (isinstance(mark, WoodDot) or least > mark.beyond)
     ]
 
     def level(x: float, y: float) -> float:
@@ -256,10 +317,9 @@ def trace(
                 # Under the layer before it: a gap of wood beside that one.
                 value = max(value, gap - own[index - 1])
             inside = min(inside, value)
-        for (left, bottom, right, top), dot in wood:
-            if left < x < right and bottom < y < top:
-                reach = math.hypot(x - dot.centre[0], y - dot.centre[1])
-                inside = max(inside, dot.diameter / 2.0 - reach)
+        for (left, bottom, right, top), distance in wood:
+            if left - far < x < right + far and bottom - far < y < top + far:
+                inside = max(inside, -distance(x, y))
         return inside
 
     bounds = [bound for layer in layers for bound, _ in layer]
@@ -334,6 +394,7 @@ def _shape(
         end /= 2.0
         points = part.points
         length = sum(math.dist(a, b) for a, b in zip(points, points[1:], strict=False))
+        length = length or 1.0  # A dot: a stroke that goes nowhere.
         segments = []
         run = 0.0
         for a, b in zip(points, points[1:], strict=False):

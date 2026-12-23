@@ -43,45 +43,10 @@ from .drawn_symbol import (
     Piece,
     TriangleBand,
     WoodDot,
+    arc_points,
+    curve_points,
     drawn_pieces,
 )
-
-
-def _arc(
-    cx: float,
-    cy: float,
-    radius: float,
-    start: float,
-    end: float,
-    count: int,
-) -> Coordinates:
-    """Return ``count`` points along an arc, its angles in degrees."""
-    points = []
-    for k in range(count):
-        angle = math.radians(start + (end - start) * k / (count - 1))
-        points.append((cx + radius * math.cos(angle), cy + radius * math.sin(angle)))
-    return tuple(points)
-
-
-def _curve(
-    start: tuple[float, float],
-    first: tuple[float, float],
-    second: tuple[float, float],
-    end: tuple[float, float],
-    count: int = 16,
-) -> Coordinates:
-    """Return ``count`` points along a cubic Bézier curve."""
-    points = []
-    for k in range(count):
-        t = k / (count - 1)
-        u = 1.0 - t
-        points.append(
-            tuple(
-                u**3 * a + 3.0 * u * u * t * b + 3.0 * u * t * t * c + t**3 * d
-                for a, b, c, d in zip(start, first, second, end, strict=True)
-            )
-        )
-    return tuple((x, y) for x, y in points)
 
 
 def _mirrored(points: Coordinates) -> Coordinates:
@@ -178,7 +143,7 @@ def _yggdrasil() -> DrawnSymbol:
             0.5 * tip[0] + bend * math.sin(a),
             0.06 + 0.5 * (tip[1] - 0.06) - 0.3 * bend * math.cos(a),
         )
-        branch = _curve(
+        branch = curve_points(
             (0.0, 0.06),
             (0.6 * middle[0], 0.06 + 0.6 * (middle[1] - 0.06)),
             middle,
@@ -201,7 +166,7 @@ def _yggdrasil() -> DrawnSymbol:
     # Roots spreading down from the trunk's foot.
     for angle, length in ((-20.0, 0.42), (-50.0, 0.36), (-80.0, 0.32)):
         a = math.radians(angle)
-        root = _curve(
+        root = curve_points(
             (0.0, -0.26),
             (0.12 * math.cos(a), -0.26 + 0.05 * math.sin(a)),
             (0.3 * length * math.cos(a) + 0.08, -0.26 + 0.7 * length * math.sin(a)),
@@ -216,7 +181,7 @@ def _yggdrasil() -> DrawnSymbol:
 def _jormungandr() -> DrawnSymbol:
     radius = 0.32
     # The body round from the neck, tapering to the tail in the mouth.
-    body = _arc(0.0, 0.0, radius, 122.0, 445.0, 80)
+    body = arc_points(0.0, 0.0, radius, 122.0, 445.0, 80)
     # The head along the ring: (angle, out, in) of its edges.
     edges = (
         (128.0, 0.07, 0.07),
@@ -245,7 +210,7 @@ def _jormungandr() -> DrawnSymbol:
     )
     # Under the head, from the tail to the neck: the ring closed, never
     # narrower than the body, however thick it is drawn.
-    under = _arc(0.0, 0.0, radius, 85.0, 122.0, 10)
+    under = arc_points(0.0, 0.0, radius, 85.0, 122.0, 10)
     return DrawnSymbol(
         layers=((Pen(body, 0.15, 0.04), Pen(under, 0.04), Fill((*outside, *inside))),),
         wood=(WoodDot(eye, 0.05, 0.05),),
@@ -253,19 +218,19 @@ def _jormungandr() -> DrawnSymbol:
 
 
 def _viking_ship() -> DrawnSymbol:
-    bow = _curve((0.0, -0.31), (0.20, -0.30), (0.36, -0.22), (0.40, -0.06))
+    bow = curve_points((0.0, -0.31), (0.20, -0.30), (0.36, -0.22), (0.40, -0.06))
     hull = (
         (-0.40, -0.06),
         (0.40, -0.06),
         *bow[::-1][1:],
         *((-x, y) for x, y in bow[1:-1]),
     )
-    belly = _curve((0.21, 0.05), (0.08, 0.01), (-0.08, 0.01), (-0.21, 0.05))
+    belly = curve_points((0.21, 0.05), (0.08, 0.01), (-0.08, 0.01), (-0.21, 0.05))
     sail = ((-0.23, 0.42), (0.23, 0.42), (0.25, 0.22), *belly, (-0.25, 0.22))
     # The prow rising and curling over, the stern alike: clear of the
     # sail however thick they are drawn.
-    post = _curve((0.36, -0.12), (0.47, -0.04), (0.46, 0.12), (0.40, 0.20))
-    head = _curve((0.40, 0.20), (0.40, 0.27), (0.46, 0.29), (0.50, 0.25))
+    post = curve_points((0.36, -0.12), (0.47, -0.04), (0.46, 0.12), (0.40, 0.20))
+    head = curve_points((0.40, 0.20), (0.40, 0.27), (0.46, 0.29), (0.50, 0.25))
     return DrawnSymbol(
         layers=(
             (
@@ -286,11 +251,11 @@ def _viking_ship() -> DrawnSymbol:
 
 
 def _viking_axe() -> DrawnSymbol:
-    top = _curve((-0.17, 0.74), (0.05, 0.74), (0.30, 0.76), (0.47, 0.88))
-    edge = _curve((0.47, 0.88), (0.55, 0.62), (0.53, 0.20), (0.36, -0.12))
-    beard = _curve((0.36, -0.12), (0.26, 0.18), (0.10, 0.44), (-0.17, 0.50))
+    top = curve_points((-0.17, 0.74), (0.05, 0.74), (0.30, 0.76), (0.47, 0.88))
+    edge = curve_points((0.47, 0.88), (0.55, 0.62), (0.53, 0.20), (0.36, -0.12))
+    beard = curve_points((0.36, -0.12), (0.26, 0.18), (0.10, 0.44), (-0.17, 0.50))
     head = ((-0.37, 0.47), (-0.37, 0.77), *top, *edge[1:], *beard[1:])
-    haft = _curve((-0.25, -0.84), (-0.27, -0.30), (-0.23, 0.30), (-0.25, 0.84))
+    haft = curve_points((-0.25, -0.84), (-0.27, -0.30), (-0.23, 0.30), (-0.25, 0.84))
     return DrawnSymbol(layers=((Pen(haft, 0.12, 0.10), Fill(head)),))
 
 
@@ -317,7 +282,7 @@ def _horn_triskelion() -> DrawnSymbol:
         mx, my = cx + radius * ux, cy + radius * uy
         # The pen starts half its width in, its round end in the lip.
         back = math.degrees(width / 2.0 / radius)
-        horn = _arc(cx, cy, radius, phi + mouth + back, phi + mouth + sweep, 50)
+        horn = arc_points(cx, cy, radius, phi + mouth + back, phi + mouth + sweep, 50)
         half = width / 2.0 + lip
         rim_corners = (
             (mx + half * ux, my + half * uy),
