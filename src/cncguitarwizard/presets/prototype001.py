@@ -6405,7 +6405,12 @@ class Prototype001Parameters:
         # unless the shape has a guard drawn (one moved in the editor).
         sg_guard = SG_PICKGUARDS.get(self.body_pickguard_style)
         drawn_guard = shape.pickguard_points or (
-            tuple((p[0], p[1] * -self.bass_sign, *p[2:]) for p in sg_guard)
+            tuple(
+                (p[0], p[1] * -self.bass_sign)
+                if len(p) == 2
+                else (p[0], p[1] * -self.bass_sign, p[2])
+                for p in sg_guard
+            )
             if sg_guard is not None
             else ()
         )

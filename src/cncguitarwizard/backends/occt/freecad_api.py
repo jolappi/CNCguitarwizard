@@ -198,12 +198,13 @@ class Placement:
     def multiply(self, other: Placement) -> Placement:
         """Return this placement after ``other`` (FreeCAD's order)."""
         a, b = self.matrix, other.matrix
+
+        def entry(i: int, j: int) -> float:
+            return sum(a[i][k] * b[k][j] for k in range(3))
+
         result = Placement()
         result.matrix = tuple(
-            (
-                *(sum(a[i][k] * b[k][j] for k in range(3)) for j in range(3)),
-                sum(a[i][k] * b[k][3] for k in range(3)) + a[i][3],
-            )
+            (entry(i, 0), entry(i, 1), entry(i, 2), entry(i, 3) + a[i][3])
             for i in range(3)
         )
         return result
