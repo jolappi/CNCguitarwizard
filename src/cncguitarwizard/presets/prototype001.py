@@ -81,6 +81,9 @@ from ..geometry.fretboard import (
     InlayLayout,
     InlayStyle,
 )
+from ..geometry.fretboard.inlay_layout import DEFAULT_MIXED
+from ..geometry.fretboard.runes import DEFAULT_RUNES
+from ..geometry.fretboard.viking import DEFAULT_VIKINGS
 from ..geometry.lettering import FontName, text_lines
 from ..geometry.neck import (
     DEFAULT_HEEL_LINES,
@@ -1102,6 +1105,9 @@ class Prototype001Parameters:
     inlay_depth: float = 2.0
     inlay_single_marker_frets: tuple[int, ...] = (3, 5, 7, 9, 15, 17, 19, 21)
     inlay_double_marker_frets: tuple[int, ...] = (12, 24)
+    # One marker at the 1st fret too; the lists above and each fret's
+    # choice (inlay_mixed, say) stay as they are (marker_choice_frets).
+    inlay_first_fret: bool = False
     inlay_style: InlayStyle = "barbed_wire"
     inlay_dot_diameter: float = 6.0
     inlay_block_length_fraction: float = 0.6
@@ -6529,29 +6535,60 @@ class Prototype001Parameters:
     def marker_frets(self) -> tuple[tuple[int, ...], tuple[int, ...]]:
         """Return the frets with one marker and with two, as cut.
 
-        ``inlay_single_marker_frets`` and ``_double_``, counted in
-        semitones, each on the fret nearest that pitch
-        (``FretCalculator.nearest_fret``: the fret itself on an ordinary
-        neck); those past the last fret left out (the 24th-fret pair on a
-        22-fret neck, say). A fret both lists reach takes the pair.
+        ``inlay_single_marker_frets`` (and the 1st with
+        ``inlay_first_fret``) and ``_double_``, counted in semitones, each
+        on the fret nearest that pitch (``FretCalculator.nearest_fret``:
+        the fret itself on an ordinary neck); those past the last fret left
+        out (the 24th-fret pair on a 22-fret neck, say). A fret both lists
+        reach takes the pair.
         """
-
-        def on_the_neck(semitones: tuple[int, ...]) -> list[int]:
-            frets = (
-                FretCalculator.nearest_fret(step, self.frets_per_octave)
-                for step in semitones
-            )
-            return [fret for fret in frets if 1 <= fret <= self.fret_count]
-
-        double = tuple(dict.fromkeys(on_the_neck(self.inlay_double_marker_frets)))
+        first = (1,) if self.inlay_first_fret else ()
+        double = self._frets_at(self.inlay_double_marker_frets)
         single = tuple(
-            dict.fromkeys(
-                fret
-                for fret in on_the_neck(self.inlay_single_marker_frets)
-                if fret not in double
-            )
+            fret
+            for fret in self._frets_at((*self.inlay_single_marker_frets, *first))
+            if fret not in double
         )
         return single, double
+
+    def _frets_at(self, semitones: tuple[int, ...]) -> tuple[int, ...]:
+        """Return the frets nearest these pitches, those on the neck, each
+        once."""
+        frets = (
+            FretCalculator.nearest_fret(step, self.frets_per_octave)
+            for step in semitones
+        )
+        return tuple(
+            dict.fromkeys(fret for fret in frets if 1 <= fret <= self.fret_count)
+        )
+
+    def marker_choice_frets(self) -> tuple[int, ...]:
+        """Return the marker frets in the order ``inlay_runes``,
+        ``inlay_vikings`` and ``inlay_mixed`` name their markers.
+
+        Nut first, but the one ``inlay_first_fret`` adds last: turning it
+        on or off moves no other fret's marker.
+        """
+        single, double = self.marker_frets()
+        listed = self._frets_at(
+            (*self.inlay_single_marker_frets, *self.inlay_double_marker_frets)
+        )
+        return tuple(
+            sorted((*single, *double), key=lambda fret: (fret not in listed, fret))
+        )
+
+    def _nut_first(
+        self, names: tuple[str, ...], default: tuple[str, ...]
+    ) -> tuple[str, ...]:
+        """Return marker names, given in ``marker_choice_frets``' order, nut
+        first as ``InlayLayout`` takes them."""
+        frets = self.marker_choice_frets()
+        if list(frets) == sorted(frets):
+            return names
+        names = names or default
+        chosen = {fret: names[i % len(names)] for i, fret in enumerate(frets)}
+        # The names as given follow, past the last fret: checked, not cut.
+        return (*(chosen[fret] for fret in sorted(frets)), *names)
 
     def inlay_design(self, surface: FretboardSurface | None = None) -> InlayLayout:
         """Return the fret markers (cheap: the web app's inlay editor uses it).
@@ -6574,9 +6611,9 @@ class Prototype001Parameters:
             custom_points=tuple(
                 cast(DrawnPoint, tuple(point)) for point in self.inlay_points
             ),
-            runes=tuple(self.inlay_runes),
-            vikings=tuple(self.inlay_vikings),
-            mixed=tuple(self.inlay_mixed),
+            runes=self._nut_first(tuple(self.inlay_runes), DEFAULT_RUNES),
+            vikings=self._nut_first(tuple(self.inlay_vikings), DEFAULT_VIKINGS),
+            mixed=self._nut_first(tuple(self.inlay_mixed), DEFAULT_MIXED),
             imported=tuple(self.inlay_imported),
         )
 

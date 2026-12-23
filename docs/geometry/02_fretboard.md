@@ -184,6 +184,11 @@ angle, as barbed wire does. The inlay editor starts from the first
 marker's symbol shrunk whole inside the limits a drawn shape keeps (its
 shape kept).
 
+`Prototype001Parameters.inlay_first_fret` (off by default) puts one marker
+at the 1st fret as well. Where each fret's marker is chosen (`inlay_runes`,
+`inlay_vikings`, `inlay_mixed`), the 1st fret's is then named last
+(`marker_choice_frets`), so turning it on or off moves no other fret's.
+
 ### Scythes
 
 `scythe` (`geometry.fretboard.scythe`) is a scythe traced from one a

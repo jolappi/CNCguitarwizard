@@ -270,6 +270,10 @@ FIELD_HELP: dict[str, str] = {
         "semitones as the single ones; block styles mark them like the "
         "others."
     ),
+    "inlay_first_fret": (
+        "Also puts a position marker at the 1st fret. The other frets keep "
+        "their markers."
+    ),
     "inlay_dot_diameter": "A dot marker's diameter, in mm.",
     # Heel
     "heel_mounting_length": (

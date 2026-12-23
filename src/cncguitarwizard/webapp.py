@@ -1656,9 +1656,10 @@ def inlay_editor_layout(payload: dict[str, Any]) -> dict[str, Any]:
         ``runes``, ``viking`` and ``mixed`` styles (``None`` for the
         others), ``{"setting", "frets", "imported"}``: the setting that
         holds them (``inlay_runes``, ``inlay_vikings`` or ``inlay_mixed``),
-        each ``{"fret", "name"}``, nut first, the setting's names starting
-        over, and how many imported markers there are to choose from
-        (``inlay_imported``, ``imported_1``...; for ``mixed``, else 0);
+        each ``{"fret", "name"}``, in the setting's order
+        (``marker_choice_frets``), its names starting over, and how many
+        imported markers there are to choose from (``inlay_imported``,
+        ``imported_1``...; for ``mixed``, else 0);
         and ``problem``, why the markers cannot be cut as drawn (``None``
         when they can).
     """
@@ -1710,8 +1711,8 @@ def inlay_editor_layout(payload: dict[str, Any]) -> dict[str, Any]:
     half_at = surface.half_width_at
 
     (low, high), across = custom_limits(surface, frets)
-    # Each marker fret's rune, Viking symbol or marker, nut first (the
-    # setting's names starting over), for the editor to change them.
+    # Each marker fret's rune, Viking symbol or marker, in the setting's
+    # order (its names starting over), for the editor to change them.
     choices: dict[str, Any] | None = None
     chosen = {
         "runes": ("inlay_runes", parameters.inlay_runes or DEFAULT_RUNES),
@@ -1724,7 +1725,7 @@ def inlay_editor_layout(payload: dict[str, Any]) -> dict[str, Any]:
             "setting": setting,
             "frets": [
                 {"fret": fret, "name": names[index % len(names)]}
-                for index, fret in enumerate(frets)
+                for index, fret in enumerate(parameters.marker_choice_frets())
             ],
             "imported": (
                 len(parameters.inlay_imported) if setting == "inlay_mixed" else 0
@@ -3131,8 +3132,7 @@ def _marker_space(payload: dict[str, Any], fret: int) -> _MarkerSpace:
     built = Prototype001Parameters(**_coerce(payload.get("prototype", {})))
     parameters = dataclasses.replace(built, handedness="right")
     surface = parameters.fretboard_surface()
-    single, double = parameters.marker_frets()
-    frets = tuple(sorted((*single, *double)))
+    frets = parameters.marker_choice_frets()
     if fret not in frets:
         raise _LaidOutError(f"Fret {fret} has no marker.")
     positions = {

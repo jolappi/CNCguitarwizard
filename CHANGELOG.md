@@ -238,6 +238,8 @@
   the second turned half round. It is drawn for its size, so the 1 mm inlay
   cutter gets into all of it at every fret, and can be chosen fret by fret
   in the mixed style too.
+- A marker at the 1st fret too (`inlay_first_fret`, off by default). The
+  other frets keep the markers chosen for them.
 - Fret markers of your own, fret by fret, in the mixed style: under each
   marker fret's choice in the inlay editor, *SVG* and *DXF* save that
   fret's marker as it is cut, as a template to draw on in another

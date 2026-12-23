@@ -324,7 +324,7 @@ const EDITOR_FIELDS = {
     "headstock_pointed_volute_depth", "headstock_pointed_volute_length", "headstock_root_style",
   ],
   "inlay-editor-options": [
-    "inlay_style", "inlay_single_marker_frets", "inlay_double_marker_frets", "inlay_dot_diameter",
+    "inlay_style", "inlay_first_fret", "inlay_single_marker_frets", "inlay_double_marker_frets", "inlay_dot_diameter",
     "inlay_block_length_fraction", "inlay_block_edge_margin", "inlay_depth", "fretboard_binding_width",
     "fret_slot_end_inset",
   ],
@@ -7322,8 +7322,9 @@ const inlayEditor = {
 
   // With the runes, Viking or mixed style, a choice for every marker
   // fret: a rune (named with its glyph and what it stands for), a Viking
-  // symbol, or any marker. A change writes them all, nut first, to the
-  // setting that holds them (inlay_runes, inlay_vikings, inlay_mixed).
+  // symbol, or any marker. A change writes them all, in the layout's
+  // order (the 1st fret added with inlay_first_fret last), to the setting
+  // that holds them (inlay_runes, inlay_vikings, inlay_mixed).
   // With mixed, each fret's marker can be saved as a template and a
   // drawing imported for it (markerFiles): one more marker to choose,
   // imported_1, imported_2..., which Random keeps on the board.
@@ -7367,6 +7368,7 @@ const inlayEditor = {
       write(shuffled([...kept, ...rest]));
     });
     this.markerChoices.appendChild(random);
+    const rows = [];
     const selects = choices.frets.map(({ fret, name }) => {
       const row = document.createElement("div");
       row.className = "marker-choice";
@@ -7396,9 +7398,11 @@ const inlayEditor = {
       label.appendChild(select);
       row.appendChild(label);
       if (choices.setting === "inlay_mixed") row.appendChild(this.markerFiles(fret));
-      this.markerChoices.appendChild(row);
+      rows[fret] = row;
       return select;
     });
+    // Shown nut first.
+    rows.forEach((row) => this.markerChoices.appendChild(row));
     for (const select of selects) {
       select.addEventListener("change", () => write(selects.map((each) => each.value)));
     }
