@@ -2124,6 +2124,9 @@
 - A marker drawn too thin for the inlay cutter (`custom`, or a wider
   cutter) is refused with its fret's number, no longer cut straight past
   the drawing (`inlay_marker_outline`).
+- A `parallelogram` marker stands midway between its frets. Its treble
+  corner reached 0.1 mm past the fret line toward the nut, into the fret's
+  slot.
 - An offset outline (`cam.planar.offset_polygon`) no longer spikes far
   out where an edge doubles back on the one before it: the shifted edges
   of an outline folding back for a hundredth of a millimetre (a narrow

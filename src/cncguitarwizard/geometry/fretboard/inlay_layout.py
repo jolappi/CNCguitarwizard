@@ -1319,13 +1319,14 @@ def _board_shape(
             ]
         ]
     elif style == "parallelogram":
-        lean = length * PARALLELOGRAM_LEAN
+        # Half of it either way, the whole midway between the frets.
+        lean = length * PARALLELOGRAM_LEAN / 2.0
         shapes = [
             [
                 Point2D(front - lean, treble * front_half),
                 Point2D(back - lean, treble * back_half),
-                Point2D(back, bass * back_half),
-                Point2D(front, bass * front_half),
+                Point2D(back + lean, bass * back_half),
+                Point2D(front + lean, bass * front_half),
             ]
         ]
     elif style == "diamond":

@@ -124,14 +124,9 @@ def test_a_drawn_shape_that_cannot_be_cut_is_refused(
 
 
 @pytest.mark.parametrize(
-    # (The parallelogram leans out over its frets, and a symbol fills its
-    # fret space: held in, below.)
+    # (A symbol fills its fret space: held in, below.)
     "style",
-    [
-        style
-        for style in INLAY_STYLES
-        if style != "parallelogram" and style not in SYMBOL_STYLES
-    ],
+    [style for style in INLAY_STYLES if style not in SYMBOL_STYLES],
 )
 def test_every_style_starts_the_editor_with_its_own_marker(style: str) -> None:
     layout = InlayLayout(surface(), 2.0, style=style)  # type: ignore[arg-type]
@@ -159,7 +154,7 @@ def test_the_limits_keep_a_drawn_shape_inside_every_marker() -> None:
     corners = ((low, -across), (high, -across), (high, across), (low, across))
     layout = InlayLayout(surface(), 2.0, style="custom", custom_points=corners)
     assert len(layout.markers) == 10
-    # A parallelogram leans out over its frets; the editor starts from it
+    # A parallelogram leans toward its frets; the editor starts from it
     # held inside the limits.
     leaning = InlayLayout(surface(), 2.0, style="parallelogram").editable_points()
     assert all(low <= along <= high for along, _ in leaning)

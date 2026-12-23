@@ -88,7 +88,7 @@ one of `INLAY_STYLES`:
 | `block` | Gibson blocks |
 | `trapezoid` | Les Paul trapezoids: long at the bass edge, the treble edge `TRAPEZOID_SHORT_SIDE` (55 %) of it |
 | `sharktooth` | Jackson sharktooth: a triangle across the board at its bridge-side end and along the bass edge, its point at the treble edge |
-| `parallelogram` | Leaning blocks, the treble edge `PARALLELOGRAM_LEAN` (35 % of the length) toward the nut |
+| `parallelogram` | Leaning blocks midway between the frets, the treble edge `PARALLELOGRAM_LEAN` (35 % of the length) toward the nut |
 | `diamond` | A diamond, its points on the centreline and at the edges' margin |
 | `split_block` | Gibson split blocks: a block split along its diagonal (treble front corner to bass back corner) into two pieces `SPLIT_BLOCK_GAP` (1.5 mm) apart |
 | `runes` | A rune of the Elder Futhark at every marker fret, chosen for each (`inlay_runes`) — see below |

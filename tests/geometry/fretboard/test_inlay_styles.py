@@ -7,6 +7,7 @@ import pytest
 from cncguitarwizard.geometry.exceptions import FretboardGeometryError
 from cncguitarwizard.geometry.fret import FretCalculator
 from cncguitarwizard.geometry.fretboard import FretboardSurface, InlayLayout
+from cncguitarwizard.geometry.fretboard.inlay_layout import BOARD_STYLES, InlayStyle
 
 
 def surface() -> FretboardSurface:
@@ -106,12 +107,26 @@ def test_every_board_style_spans_the_board_between_its_frets(style: str) -> None
             )
             for axis in "xy"
         )
-        lean = 0.35 * (bx1 - bx0) + 1.0 if style == "parallelogram" else 0.0
+        # (A parallelogram leans out of it, half its lean at either end.)
+        lean = 0.175 * (bx1 - bx0) + 0.1 if style == "parallelogram" else 0.0
         x0, x1 = _span(marker, "x")
         y0, y1 = _span(marker, "y")
-        assert bx0 - lean - 1e-6 <= x0 and x1 <= bx1 + 1e-6
+        assert bx0 - lean - 1e-6 <= x0 and x1 <= bx1 + lean + 1e-6
         # (A shape moved along the tapered board reaches a hair wider.)
         assert by0 - 0.05 <= y0 and y1 <= by1 + 0.05
+
+
+@pytest.mark.parametrize("style", sorted(BOARD_STYLES))
+def test_no_board_style_reaches_a_fret_slot(style: InlayStyle) -> None:
+    # A parallelogram's corner once lay on the fret line toward the nut.
+    positions = [609.6 * (1.0 - 2.0 ** (-fret / 12.0)) for fret in range(25)]
+    layout = InlayLayout(
+        surface(), 2.0, style=style, single_marker_frets=(1, 3, 5, 7, 9, 15, 17, 19, 21)
+    )
+    for marker in layout.markers:
+        x0, x1 = _span(marker, "x")
+        assert x0 - positions[marker.fret_number - 1] > 0.8
+        assert positions[marker.fret_number] - x1 > 0.8
 
 
 def test_the_trapezoid_and_sharktooth_are_long_on_the_bass_side() -> None:
