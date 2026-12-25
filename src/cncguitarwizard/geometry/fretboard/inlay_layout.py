@@ -26,12 +26,15 @@ half (``yin_yang``); ``x_mark``, a treasure map's X (``x_mark``);
 ``scythe``, the reaper's scythe (``scythe``), and ``scythe_pair``, the
 same with two side by side at the double-marker frets, the second turned
 half round; ``fist``, a raised fist in a spiked wristband (``fist``),
-upright; and ``viking``, a Viking symbol each (``vikings``, see
+upright; ``card_suits``, the playing cards' spade, heart, diamond and club
+in turn, or ``card_spade``, ``card_heart``, ``card_diamond`` or
+``card_club``, that suit alone (``card_suits``); and ``viking``, a Viking
+symbol each (``vikings``, see
 ``viking.VIKING_SYMBOLS``): Thor's lightning or hammer, Odin's knot, the
 world tree, the world serpent, a longship, an axe or Odin's three horns,
 upright with their top toward the bass edge. The round ones
-(``ROUND_SYMBOLS``), the scythe, the fist and the Viking ones are drawn for
-their size
+(``ROUND_SYMBOLS``), the scythe, the fist, the card suits and the Viking
+ones are drawn for their size
 (``SIZED_SYMBOLS``): no part thinner than the inlay cutter needs, so a
 small one is plainer. ``mixed`` gives every marker fret a marker of its
 own (``mixed``): any style's, a Viking symbol or a rune, each as its
@@ -70,7 +73,14 @@ from .barbed_wire_2 import (
     BARBED_WIRE_2_OUTLINE,
 )
 from .bullet_hole import BULLET_HOLE_LEAST, bullet_hole
-from .drawn_symbol import DRAWN_LEAST, DrawnSymbol, drawn_box, drawn_pieces
+from .card_suits import CARD_STEM_MOST, CARD_SUITS, card_suit
+from .drawn_symbol import (
+    DRAWN_LEAST,
+    DRAWN_TOLERANCE,
+    DrawnSymbol,
+    drawn_box,
+    drawn_pieces,
+)
 from .fist import FIST, FIST_SPAN
 from .runes import (
     DEFAULT_RUNES,
@@ -107,6 +117,11 @@ InlayStyle = Literal[
     "scythe",
     "scythe_pair",
     "fist",
+    "card_suits",
+    "card_spade",
+    "card_heart",
+    "card_diamond",
+    "card_club",
     "viking",
     "mixed",
     "custom",
@@ -132,11 +147,16 @@ INLAY_STYLES: tuple[str, ...] = (
     "scythe",
     "scythe_pair",
     "fist",
+    "card_suits",
+    *CARD_SUITS,
     "viking",
     "mixed",
     "custom",
 )
 """Every inlay style, in the order the form offers them."""
+
+CARD_STYLES: frozenset[str] = frozenset({"card_suits", *CARD_SUITS})
+"""The playing cards' suits: all four in turn, or one at every marker fret."""
 
 SYMBOL_STYLES: frozenset[str] = frozenset(
     {
@@ -150,6 +170,7 @@ SYMBOL_STYLES: frozenset[str] = frozenset(
         "scythe",
         "scythe_pair",
         "fist",
+        *CARD_STYLES,
         "viking",
     }
 )
@@ -167,9 +188,9 @@ DRAWN_SYMBOLS: frozenset[str] = SCYTHE_STYLES | {"fist", "viking"}
 """Symbols that are a picture (``drawn_symbol``), drawn for the size they
 are cut at too."""
 
-SIZED_SYMBOLS: frozenset[str] = ROUND_SYMBOLS | DRAWN_SYMBOLS
-"""Symbols drawn for the size they are cut at, the round ones and the
-pictures: no part thinner than ``SYMBOL_THINNEST``."""
+SIZED_SYMBOLS: frozenset[str] = ROUND_SYMBOLS | DRAWN_SYMBOLS | CARD_STYLES
+"""Symbols drawn for the size they are cut at, the round ones, the pictures
+and the card suits (their stems): no part thinner than ``SYMBOL_THINNEST``."""
 
 ROUND_SYMBOL_MARGIN = 1.05
 """How much thicker than ``SYMBOL_THINNEST`` a round symbol's least part
@@ -190,7 +211,11 @@ BOARD_STYLES: frozenset[str] = frozenset(INLAY_STYLES) - {
 point by point with slanted frets."""
 
 MIXED_CHOICES: tuple[str, ...] = (
-    *(style for style in INLAY_STYLES if style not in {"runes", "viking", "mixed"}),
+    *(
+        style
+        for style in INLAY_STYLES
+        if style not in {"runes", "card_suits", "viking", "mixed"}
+    ),
     *VIKING_SYMBOLS,
     *RUNES,
 )
@@ -575,7 +600,8 @@ class InlayLayout:
         ``BULLET_HOLE_TURN`` on for each marker; a yin and yang's light half
         and light dot, the dark half's head toward the bass edge; an X; a
         scythe, its blade toward the bass edge (two of a ``scythe_pair`` at a
-        double-marker fret); a fist, its knuckles toward the bass edge; the
+        double-marker fret); a fist, its knuckles toward the bass edge; a card
+        suit, its top toward the bass edge; the
         ``index``-th marker's Viking symbol
         (``vikings``, starting over), upright as a rune is: a picture's
         about the middle of its box (``drawn_symbol.drawn_box``), in its
@@ -682,6 +708,9 @@ class InlayLayout:
         def placed(points: tuple[Point2D, ...]) -> tuple[Point2D, ...]:
             return tuple(Point2D(sign * p.x, sign * p.y) for p in points)
 
+        if self.style in CARD_STYLES:
+            suit = card_suit(self._suit(index), min(least, CARD_STEM_MOST))
+            return ((placed(suit), ()),)
         drawn = (
             yin_yang(min(least, YIN_YANG_LEAST))
             if self.style == "yin_yang"
@@ -756,6 +785,20 @@ class InlayLayout:
         names = self.vikings or DEFAULT_VIKINGS
         return VIKING_SYMBOLS[names[index % len(names)]]
 
+    def _suit(self, index: int) -> str:
+        """Return the ``index``-th marker's card suit (``CARD_SUITS``): the
+        style's own, or with ``card_suits`` the four in turn.
+
+        The 1st fret's, where it has one, is the suit before the next
+        marker's: the other frets' are the same with it and without.
+        """
+        if self.style in CARD_SUITS:
+            return self.style
+        first = FretCalculator.nearest_fret(1, self.fretboard_surface.frets_per_octave)
+        if first in (*self.single_marker_frets, *self.double_marker_frets):
+            index -= 1
+        return CARD_SUITS[index % len(CARD_SUITS)]
+
     def _upright(self, points: Sequence[tuple[float, float]]) -> tuple[Point2D, ...]:
         """Return ``(along, across)`` points of a symbol one unit long
         stood upright as a Latin cross: its long axis across the board, its
@@ -803,9 +846,11 @@ class InlayLayout:
         # Its thinnest part, in its own unit: a rune's stroke, a Latin
         # cross's arm, an iron cross's waist, an ankh's stem and arms
         # (its loop is kept as thick by its hole, below), an X's stroke; a
-        # round symbol's or a picture's detail drawn no thinner than the cutter
-        # needs, as long as it fits.
+        # round symbol's or a picture's detail and a card suit's stem drawn no
+        # thinner than the cutter needs, as long as it fits.
         thinnest = {
+            **dict.fromkeys(DRAWN_SYMBOLS, DRAWN_LEAST / ROUND_SYMBOL_MARGIN),
+            **dict.fromkeys(CARD_STYLES, CARD_STEM_MOST / ROUND_SYMBOL_MARGIN),
             "runes": RUNE_STROKE / (1.0 + RUNE_STROKE),
             "cross": 0.16,
             "iron_cross": 2.0 * IRON_CROSS_WAIST,
@@ -813,10 +858,6 @@ class InlayLayout:
             "bullet_hole": BULLET_HOLE_LEAST / ROUND_SYMBOL_MARGIN,
             "yin_yang": YIN_YANG_LEAST / ROUND_SYMBOL_MARGIN,
             "x_mark": X_MARK_STROKE,
-            "scythe": DRAWN_LEAST / ROUND_SYMBOL_MARGIN,
-            "scythe_pair": DRAWN_LEAST / ROUND_SYMBOL_MARGIN,
-            "fist": DRAWN_LEAST / ROUND_SYMBOL_MARGIN,
-            "viking": DRAWN_LEAST / ROUND_SYMBOL_MARGIN,
         }[self.style]
         if scale * thinnest < SYMBOL_THINNEST:
             raise FretboardGeometryError(
@@ -964,8 +1005,11 @@ class InlayLayout:
             shapes = self.symbol_shapes(
                 0,
                 RUNE_EDITOR_TOLERANCE,
-                plainest if self.style in DRAWN_SYMBOLS else None,
+                plainest if self.style in DRAWN_SYMBOLS | CARD_STYLES else None,
             )
+            if self.style in CARD_STYLES:
+                # Fewer handles: its curves are in fine steps.
+                shapes = tuple(thinned_loop(s, DRAWN_TOLERANCE) for s in shapes)
             along = max(abs(p.x) for shape in shapes for p in shape) * 2.0
             wide = max(abs(p.y) for shape in shapes for p in shape) * 2.0
             scale = min(

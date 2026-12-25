@@ -243,6 +243,11 @@
   every marker fret. In one piece, the lines between the fingers and round
   the thumb the board's own wood, and drawn for its size, so the 1 mm
   inlay cutter gets into all of it.
+- Playing card fret markers: `card_suits` sets the spade, heart, diamond and
+  club in turn along the board; `card_spade`, `card_heart`, `card_diamond`
+  and `card_club` set that suit at every marker fret, or at any one in the
+  mixed style. Each is one piece, the spade's and the club's stems never
+  too thin for the 1 mm inlay cutter.
 - A marker at the 1st fret too (`inlay_first_fret`, off by default). The
   other frets keep the markers chosen for them.
 - Fret markers of your own, fret by fret, in the mixed style: under each

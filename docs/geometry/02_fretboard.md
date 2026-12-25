@@ -101,6 +101,8 @@ one of `INLAY_STYLES`:
 | `scythe` | The reaper's scythe, its blade toward the bass edge, one at every marker fret — see Scythes below |
 | `scythe_pair` | The same, two at the double-marker frets, the second turned half round |
 | `fist` | A raised fist in a spiked wristband, its knuckles toward the bass edge — see Fists below |
+| `card_suits` | The playing cards' spade, heart, diamond and club in turn, upright — see Playing cards below |
+| `card_spade`, `card_heart`, `card_diamond`, `card_club` | That suit alone, one at every marker fret |
 | `viking` | A Viking symbol at every marker fret, chosen for each (`inlay_vikings`) — see Viking symbols below |
 | `mixed` | Any marker at every marker fret, chosen for each (`inlay_mixed`) — see Mixed markers below |
 | `custom` | Your own shape (`inlay_points`), drawn once and fitted to every fret space — see below |
@@ -119,7 +121,7 @@ corners, `BARBED_WIRE_2_EDITOR_OUTLINE`).
 
 The symbol styles (`SYMBOL_STYLES`: `runes`, `cross`,
 `iron_cross`, `ankh`, `bullet_hole`, `yin_yang`, `x_mark`, `scythe`,
-`scythe_pair`, `fist` and the Viking symbols) set one symbol in every marker fret's space, 12 and 24
+`scythe_pair`, `fist`, the card suits and the Viking symbols) set one symbol in every marker fret's space, 12 and 24
 too, as large as it fits: at most `SYMBOL_SPAN` (60 %) of the board's
 width across it and `CUSTOM_CLEARANCE` (1 mm) from the frets either side.
 Its thinnest part (a rune's stroke, a cross's arm or waist, an ankh's
@@ -130,7 +132,7 @@ are rounded 1 mm as the blocks' are. The round symbols (`ROUND_SYMBOLS`:
 their detail is drawn for the size they are cut at: no part under
 `SYMBOL_THINNEST`, 5 % to spare (`ROUND_SYMBOL_MARGIN`) for their
 outlines' straight chords, so a small one is plainer than a large one.
-The scythe, the fist and the Viking symbols are drawn for their size too
+The scythe, the fist, the card suits and the Viking symbols are drawn for their size too
 (`SIZED_SYMBOLS`, see below).
 
 A `bullet_hole` (`geometry.fretboard.bullet_hole`) is a round hole of
@@ -214,6 +216,20 @@ and stop short of the hand's edge or of one another, so no finger comes
 loose. Drawn for its size as the Viking symbols below are, it is plainer
 where it is small: the fingers' lines are shorter, and at the last frets
 it has three fingers, as four and the lines between them have no room.
+
+### Playing cards
+
+`card_suits` (`geometry.fretboard.card_suits`) sets the four suits in turn
+along the board, spade, heart, diamond and club (`CARD_SUITS`), starting
+over; `card_spade`, `card_heart`, `card_diamond` and `card_club` set that
+suit at every marker fret, and are what `mixed` offers for one fret. Each
+is one piece, upright with its top toward the bass edge. The outlines are
+worked out from curves, not traced, so they are smooth at any size. The
+spade's and the club's stems are 0.11 of the marker's width (`CARD_STEM`)
+and thicker on a small one, never under `SYMBOL_THINNEST`, up to 0.2
+(`CARD_STEM_MOST`): a fret space that would need more is refused. With
+`inlay_first_fret` the 1st fret has the suit before the next marker's, a
+club, so the other frets keep theirs.
 
 ### Viking symbols
 

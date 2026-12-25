@@ -67,7 +67,7 @@ def test_a_mixed_layout_starts_the_editor_from_its_first_marker() -> None:
 
 
 def test_any_style_viking_symbol_or_rune_can_be_chosen() -> None:
-    styles = set(INLAY_STYLES) - {"runes", "viking", "mixed"}
+    styles = set(INLAY_STYLES) - {"runes", "card_suits", "viking", "mixed"}
     assert set(MIXED_CHOICES) == styles | set(VIKING_SYMBOLS) | set(RUNES)
     with pytest.raises(FretboardGeometryError, match="Unknown marker 'viking'"):
         InlayLayout(surface(), 2.0, style="mixed", mixed=("dot", "viking"))

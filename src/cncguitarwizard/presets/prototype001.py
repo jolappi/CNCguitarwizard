@@ -1088,7 +1088,10 @@ class Prototype001Parameters:
     # bass edge (up to SCYTHE_SPAN of the board's width), "scythe_pair" the
     # same with two at the double-marker frets; "fist", a raised fist in a
     # spiked wristband, its knuckles toward the bass edge (up to FIST_SPAN of
-    # the board's width); "viking", a Viking symbol each
+    # the board's width); "card_suits", the playing cards' spade, heart,
+    # diamond and club in turn, or "card_spade", "card_heart",
+    # "card_diamond" or "card_club", that suit at every marker fret, upright;
+    # "viking", a Viking symbol each
     # (geometry.fretboard.viking), inlay_vikings' names one per marker fret
     # as inlay_runes' (empty for all eight in order: "lightning",
     # "mjolnir" Thor's hammer, "valknut" Odin's knot, "yggdrasil" the
