@@ -6330,6 +6330,9 @@ class Prototype001Parameters:
                 tuple(Point2D(heel_end + x, mirror * y) for x, y in line)
                 for line in self.body_engraving_lines
             )
+        if not self.body_engraving_spacing > 0.0:
+            # The scroll's copies would be tried for without end.
+            raise BodyGeometryError("body_engraving_spacing must be more than 0 mm.")
         area = EngravingArea(
             outline,
             self.body_engraving_margin,

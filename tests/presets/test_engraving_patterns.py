@@ -299,3 +299,13 @@ def test_the_web_form_offers_the_patterns() -> None:
     assert pattern["type"] == "choice" and not pattern["advanced"]
     assert pattern["options"] == list(ENGRAVING_PATTERNS)
     assert pattern["labels"]["evh_stripes"].startswith("EVH stripes")
+
+
+@pytest.mark.parametrize("spacing", [0.0, -1.0])
+def test_an_engraved_patterns_spacing_is_refused_by_name(spacing: float) -> None:
+    # Under 0 the scrolls were laid out without end.
+    design = replace(
+        Prototype001Parameters(), body_engraving=True, body_engraving_spacing=spacing
+    )
+    with pytest.raises(BodyGeometryError, match="body_engraving_spacing"):
+        design.build()

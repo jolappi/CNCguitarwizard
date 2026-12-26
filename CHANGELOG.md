@@ -2159,6 +2159,9 @@
   drawn, and the error did not say which setting was wrong. The field is
   marked red with the reason, a design saved with such a value has it put
   back to 2 as it is loaded, and the model's error names the setting.
+- An engraved pattern's spacing (`body_engraving_spacing`) of 0 or less is
+  refused by name: under 0 the scrolls were laid out without end, which
+  froze the page.
 - An index pin set exactly at the least distance from the cuts
   (`index_pin_distance` 15 with a 6 mm cutter and pin) is no longer refused
   over a rounding error, as it was on a board with a zero fret and a
