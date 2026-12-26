@@ -10,6 +10,11 @@ from .exceptions import ToolpathError
 from .parameters import MachiningParameters
 from .planar import disc_fits, distance_to_boundary, polygon_bounds
 
+_ROUNDING = 1e-9
+"""How far short of its least distance a dowel set by the user may come out:
+set exactly at it, a rounding error must not refuse it. The automatic
+placing does without, so that no pin moves from where it has been."""
+
 
 @dataclass(frozen=True, slots=True)
 class StockBounds:
@@ -55,16 +60,18 @@ def pin_fits(
     avoid: Sequence[Sequence[Point2D]],
     parameters: MachiningParameters,
     stock: StockBounds,
+    rounding: float = 0.0,
 ) -> bool:
     """Whether a dowel here stays in the waste, clear of every cut and edge.
 
     The hole must lie outside the part outline with the tool diameter
     plus ``index_pin_wall`` of wood to the profile cut, equally clear of
     every polygon in ``avoid`` (cavities that reach into the waste, areas
-    a surfacing pass sweeps), and ``stock_edge_margin`` inside the blank.
+    a surfacing pass sweeps), and ``stock_edge_margin`` inside the blank,
+    each less ``rounding``.
     """
-    clearance = _pin_clearance(parameters)
-    edge = _pin_edge(parameters)
+    clearance = _pin_clearance(parameters) - rounding
+    edge = _pin_edge(parameters) - rounding
     if not (
         stock.min_x + edge <= pin.x <= stock.max_x - edge
         and stock.min_y + edge <= pin.y <= stock.max_y - edge
@@ -204,7 +211,7 @@ def resolve_index_pins(
                 given,
             )
     for x, y in pins:
-        if pin_fits(Point2D(x, y), outline, avoid, parameters, stock):
+        if pin_fits(Point2D(x, y), outline, avoid, parameters, stock, _ROUNDING):
             continue
         if parameters.index_pin_distance is not None and not (
             parameters.index_pin_positions

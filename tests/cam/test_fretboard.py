@@ -165,6 +165,28 @@ def test_index_pin_distance_sets_both_fretboard_pins_from_its_ends(geometry) -> 
     assert x2 == pytest.approx(max(xs) + 30.0)
 
 
+@pytest.mark.parametrize("gap", [None, 5.1, 5.2, 5.3, 5.4, 5.7])
+def test_index_pins_at_their_least_distance_are_not_refused(
+    gap: float | None,
+) -> None:
+    # 3 mm of dowel radius, 6 of tool and 6 of wall: exactly 15 mm, which
+    # the board's end computed as 14.999999999999996 behind a zero fret.
+    parameters = replace(
+        Prototype001Parameters(),
+        nut_style="zero_fret",
+        locking_nut="r2",
+        scale_length=609.0,
+        zero_fret_gap=gap,
+    )
+    settings = FretboardMachiningParameters()
+    form = settings.with_form_settings(MachiningParameters(index_pin_distance=15.0))
+    plan = plan_fretboard_machining(parameters.build(), form)
+
+    x1 = plan.index_pin_positions[0][0]
+    board = fretboard_outline_polygon(parameters.build())
+    assert x1 == pytest.approx(min(point.x for point in board) - 15.0)
+
+
 def test_the_machining_form_sets_the_fret_slot_cutter(geometry) -> None:  # type: ignore[no-untyped-def]
     machining = MachiningParameters(
         fret_slot_spindle_speed=24000.0,

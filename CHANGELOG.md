@@ -2159,6 +2159,10 @@
   drawn, and the error did not say which setting was wrong. The field is
   marked red with the reason, a design saved with such a value has it put
   back to 2 as it is loaded, and the model's error names the setting.
+- An index pin set exactly at the least distance from the cuts
+  (`index_pin_distance` 15 with a 6 mm cutter and pin) is no longer refused
+  over a rounding error, as it was on a board with a zero fret and a
+  locking nut.
 - The FreeCAD model of a neck-through or one-piece guitar has the truss
   rod's route, its sleeve's and the carbon bars' channels in the body's
   block too: cut in the neck alone, they were filled again by the block,
