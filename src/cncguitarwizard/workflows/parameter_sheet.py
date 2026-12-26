@@ -312,7 +312,9 @@ def _derived_rows(
         ("last_fret_position", _centre_x(geometry.fret_layout.slots[-1]), "mm"),
         (
             "fretboard_end_position",
-            geometry.fretboard_surface.station_positions[-1],
+            geometry.neck_outline.fretboard_end(
+                geometry.fretboard_surface.station_positions[-1]
+            ),
             "mm",
         ),
         ("saddle_line_position", parameters.bridge_scale_line(), "mm"),

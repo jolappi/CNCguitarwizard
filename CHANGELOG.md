@@ -2132,6 +2132,9 @@
   rod's route, its sleeve's and the carbon bars' channels in the body's
   block too: cut in the neck alone, they were filled again by the block,
   drawn in the same place. The G-code had them already.
+- The parameter sheet's `fretboard_end_position` is the board's end where
+  it is cut back to the heel's end (fanned or slanted frets), no longer its
+  uncut surface's, 2 mm and more further on.
 - An imported marker shrunk into a short fret space is thickened there
   evenly until the inlay cutter gets into all of it but its pointed tips.
   A handle under 1 mm wide was left out of the G-code without a word (most

@@ -383,6 +383,14 @@ class NeckOutline:
             square_too=self.fretboard_to_heel_end,
         )
 
+    def fretboard_end(self, surface_end: float) -> float:
+        """Return where the fretboard ends on the centre, its surface
+        running to ``surface_end``: there, or at the heel's end where it is
+        cut back to it (``fretboard_to_heel_end``)."""
+        if self.fretboard_to_heel_end:
+            return min(surface_end, self.heel_end_position)
+        return surface_end
+
     @property
     def heel_end_position(self) -> float:
         """Return where the heel ends along the neck, from the nut."""

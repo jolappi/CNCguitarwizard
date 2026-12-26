@@ -197,9 +197,9 @@ def _depth_at(depths: Sequence[tuple[float, float]], x: float) -> float:
 def _board_end(geometry: Prototype001Geometry) -> float:
     """Return where the board ends down its middle: its last row's, or the
     heel's end where it is cut back to it."""
-    end = geometry.fretboard_surface.station_positions[-1]
-    outline = geometry.neck_outline
-    return min(end, outline.heel_end_position) if outline.fretboard_to_heel_end else end
+    return geometry.neck_outline.fretboard_end(
+        geometry.fretboard_surface.station_positions[-1]
+    )
 
 
 def _board_side(

@@ -86,6 +86,18 @@ def test_the_derived_values_come_from_the_built_geometry() -> None:
     assert all(row.source == DERIVED for row in sheet.rows if row.group == "Derived")
 
 
+def test_a_board_cut_back_to_the_heel_ends_there() -> None:
+    parameters = replace(Prototype001Parameters(), fret_slant_angle=6.0)
+    geometry = parameters.build()
+    # The board's surface runs on past the heel before it is cut back.
+    heel_end = geometry.neck_outline.heel_end_position
+    assert geometry.fretboard_surface.station_positions[-1] > heel_end + 1.0
+    sheet = parameter_sheet(parameters, geometry)
+    assert _row(sheet, "fretboard_end_position").value == pytest.approx(
+        heel_end, abs=1e-4
+    )
+
+
 def test_each_setting_says_where_its_value_came_from() -> None:
     parameters = replace(
         Prototype001Parameters.for_instrument("bass_guitar"), nut_width=40.0
