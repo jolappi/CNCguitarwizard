@@ -201,7 +201,9 @@ def drill(
     A hole the tool's own size is peck-plunged. A larger hole is first
     peck-plunged at its centre (so no pillar survives) and then bored
     with a helix whose pitch is the step-down, ending with one full
-    circle on the floor. In eco mode each peck after the first comes back
+    circle on the floor; one over three times the tool's size in several,
+    each no more than the tool's width out from the last, so no ring of
+    wood is left standing between them. In eco mode each peck after the first comes back
     down fast to just over the last one's floor.
 
     Raises:
@@ -217,7 +219,16 @@ def drill(
     _peck(builder, start_depth, depth, parameters)
     helix_radius = (diameter - parameters.tool_diameter) / 2.0
     if helix_radius > 1e-6:
-        _helix(builder, centre, helix_radius, start_depth, depth, parameters)
+        rings = math.ceil(helix_radius / parameters.tool_diameter - 1e-9)
+        for ring in range(1, rings + 1):
+            _helix(
+                builder,
+                centre,
+                helix_radius * ring / rings,
+                start_depth,
+                depth,
+                parameters,
+            )
     return builder.build()
 
 

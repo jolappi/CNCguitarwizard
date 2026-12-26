@@ -160,6 +160,28 @@ def test_drill_bores_a_larger_hole_with_a_helix_after_a_centre_peck() -> None:
     assert helix[-1].z == pytest.approx(-6.0)
 
 
+def test_drill_leaves_no_ring_of_wood_in_a_hole_over_three_tools_wide() -> None:
+    # A 3 mm end mill in a 10 mm hole: its plunge cuts out to 1.5 mm and a
+    # pass along the wall in to 2 mm, a thin tube left standing between.
+    small = MachiningParameters(tool_diameter=3.0)
+    centre = Point2D(10.0, 5.0)
+    path = drill("Tuner", centre, 10.0, 6.0, small)
+    radii = sorted(
+        {
+            round(math.hypot(move.x - centre.x, move.y - centre.y), 6)
+            for move in cuts(path.moves)
+            if move.z == pytest.approx(-6.0)
+        }
+    )
+
+    assert radii[0] == 0.0
+    assert radii[-1] == pytest.approx(3.5)
+    assert all(
+        outer - inner <= small.tool_diameter
+        for inner, outer in zip(radii, radii[1:], strict=False)
+    )
+
+
 def test_drill_rejects_a_hole_smaller_than_the_tool() -> None:
     with pytest.raises(ToolpathError, match="smaller"):
         drill("Tiny", Point2D(0.0, 0.0), 4.0, 5.0, MachiningParameters())

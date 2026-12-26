@@ -2162,6 +2162,10 @@
 
 ### Fixed
 
+- A hole over three times its cutter's width (a 10 mm one bored with a 3 mm
+  end mill) is bored in several rings out to its wall: a thin tube of wood
+  was left standing between the plunge at its centre and the one pass
+  round its wall.
 - The shape of the neck's back (`neck_profile_exponent`) can no longer be
   set under its least in the web app: at 0 the neck and the fretboard were not
   drawn, and the error did not say which setting was wrong. The field is
