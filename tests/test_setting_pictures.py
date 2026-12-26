@@ -38,7 +38,7 @@ def test_every_setting_has_a_picture_or_none_on_purpose() -> None:
     assert [n for n in (*SETTING_PICTURES, *NO_PICTURE) if n not in FIELDS] == []
     assert not set(SETTING_PICTURES) & NO_PICTURE
     for view, patterns in SETTING_PICTURES.values():
-        assert view in ("plan", "neck", "fretboard") and patterns
+        assert view in ("plan", "neck", "fretboard", "truss_rod") and patterns
         for pattern in patterns:
             re.compile(pattern)
 
@@ -46,7 +46,7 @@ def test_every_setting_has_a_picture_or_none_on_purpose() -> None:
 def test_every_picture_finds_its_parts_on_the_default_guitar() -> None:
     views = setting_views({"prototype": {}})
 
-    assert set(views) == {"plan", "neck", "fretboard"}
+    assert set(views) == {"plan", "neck", "fretboard", "truss_rod"}
     names = _names(views)
     assert [s for s in SETTING_PICTURES if _found(names, s) is None] == []
     # The parts a setting shapes, not the whole: its first pattern.

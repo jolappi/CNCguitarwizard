@@ -250,6 +250,14 @@
   they are. It is refused where less than `MIN_WHEEL_SPACE_WOOD` (0.7 mm)
   of board would be left beside either fret's slot, and a marker at the
   last fret is left out.
+- The truss rod's route has a drawing of its own on *Design › Neck*
+  (`render_truss_rod_svg`): the whole route from above, the fretboard
+  lifted off, and cut down the middle of the neck, and the end it is
+  adjusted at enlarged with its spoke wheel and sleeve, their lengths
+  marked. Every kind of rod is drawn, one laid in from the back over its
+  walnut too. The truss rod settings' pictures are made from it, so they
+  show depths, which the whole guitar from the front did not, and the
+  wheel's and sleeve's sizes are among the page's settings.
 - Scythe fret markers: the reaper's scythe, traced from one a builder drew
   and imported for a guitar, its blade toward the bass edge. `scythe`
   sets one at every marker fret, `scythe_pair` two at the 12th and 24th,

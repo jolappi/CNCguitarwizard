@@ -195,6 +195,11 @@ def test_the_app_ui_has_pages_for_the_neck_and_the_fretboard() -> None:
     # Their drawings from Python, their settings copies of the form's.
     assert "from cncguitarwizard.webapp import part_views" in layout
     assert "EDITOR_FIELDS[`${id}-page-options`]" in layout
+    # The truss rod's route under the neck, its adjuster's sizes beside it.
+    assert 'data-view="truss_rod"' in layout
+    neck_fields = layout.split("const PART_FIELDS = {")[1].split("fretboard: [")[0]
+    for name in ("sleeve_length", "sleeve_diameter", "nut_length", "nut_diameter"):
+        assert f'"truss_rod_{name}"' in neck_fields
 
 
 def test_choosing_the_vintage_truss_rod_sets_what_it_needs() -> None:
@@ -619,7 +624,7 @@ def test_a_flat_headstocks_root_and_the_heel_are_drawn_as_two_lines() -> None:
     assert 'backLines.draw.call(this, "heel", {' in script
     assert "from cncguitarwizard.webapp import heel_editor_layout" in script
     assert 'drawBackView(this, box, "heel")' in script
-    assert 'if (id === "neck") page.appendChild(byId("heel-editor"));' in layout
+    assert 'page.appendChild(byId("heel-editor"));' in layout
     # A point stops at the limits and short of the line either side, a
     # drag's leftover line goes, and each joint can start over.
     allowed = "const [low, high] = backLines.allowed.call(this, kind, name, ny);"

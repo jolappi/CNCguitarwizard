@@ -5,8 +5,9 @@ designed, the parts that setting shapes picked out, larger when clicked.
 It is one of the design's own drawings (``webapp.setting_views``): the
 whole instrument from the front (``"plan"``, ``render_plan_view_svg``),
 the neck or the fretboard from above, from the side and in section
-(``"neck"``, ``"fretboard"``, ``render.svg.neck_views``), each part of
-which carries its name. A setting's picture names its view and the parts
+(``"neck"``, ``"fretboard"``, ``render.svg.neck_views``), the truss rod's
+route by itself (``"truss_rod"``, ``render.svg.truss_rod_view``), each part
+of which carries its name. A setting's picture names its view and the parts
 to pick out as regular expressions matched against those names, tried in
 turn: the first that finds a part in the design is the one shown (the
 battery box's cavity, say, or the body itself while there is none).
@@ -32,8 +33,12 @@ _SIDE_SLOTS = r"^Fret slot \d+, from the side$"
 _MARKERS = r"^Marker, fret \d+$"
 _BEHIND_NUT = r"^The nut$"
 _POCKET = r"^Neck pocket$|^Neck-through block$"
-_TRUSS_ROD = r"^Truss rod"
-_TRUSS_ROD_ENDS = r"^Truss rod (access|adjuster trough)$"
+_ROD_CHANNEL = r"^Truss rod channel"
+_ROD_OPENING = r"^Truss rod (access|adjuster trough|spoke wheel recess)"
+_ROD_NUT = r"^Truss rod (spoke wheel|nut)"
+_ROD_SLEEVE = r"^Truss rod sleeve hole"
+_FROM_SIDE = ", from the side"
+_ENLARGED = ", enlarged"
 _TUNERS = r"^Tuner hole"
 _HEADSTOCK = r"^Headstock$"
 _PICKUPS = r"pickup route$"
@@ -115,24 +120,73 @@ SETTING_PICTURES: dict[str, SettingPicture] = {
         "neck_angle heel_thickness joint_fillet_radius",
         r"^The neck from the side$",
     ),
+    # The truss rod's route: along the neck, down into it, and the end it
+    # is adjusted at. The channel is there whatever the rod.
     **_same(
-        "plan",
+        "truss_rod",
         "truss_rod_start truss_rod_rod_length truss_rod_stock_lengths "
-        "truss_rod_length truss_rod_width truss_rod_depth truss_rod_step_length "
-        "truss_rod_step_width truss_rod_step_depth truss_rod_pocket_length "
-        "truss_rod_pocket_width truss_rod_pocket_depth truss_rod_sleeve_length "
-        "truss_rod_sleeve_diameter truss_rod_axis_depth truss_rod_install "
-        "truss_rod_profile truss_rod_low_profile_width truss_rod_low_profile_depth "
-        "truss_rod_sleeve_bore truss_rod_sleeve_routed truss_rod_trough",
-        _TRUSS_ROD,
+        "truss_rod_length truss_rod_width truss_rod_install truss_rod_profile "
+        "truss_rod_low_profile_width",
+        f"{_ROD_CHANNEL}$",
     ),
     **_same(
-        "plan",
-        "truss_rod_adjustment truss_rod_nut_diameter truss_rod_nut_length "
+        "truss_rod",
+        "truss_rod_depth truss_rod_low_profile_depth",
+        f"{_ROD_CHANNEL}{_FROM_SIDE}$",
+    ),
+    **_same(
+        "truss_rod",
+        "truss_rod_step_length truss_rod_step_width",
+        r"^Truss rod step$",
+        f"{_ROD_CHANNEL}$",
+    ),
+    "truss_rod_step_depth": (
+        "truss_rod",
+        (f"^Truss rod step{_FROM_SIDE}$", f"{_ROD_CHANNEL}{_FROM_SIDE}$"),
+    ),
+    **_same(
+        "truss_rod",
+        "truss_rod_pocket_length truss_rod_pocket_width",
+        r"^Truss rod pocket$",
+        f"{_ROD_CHANNEL}$",
+    ),
+    "truss_rod_pocket_depth": (
+        "truss_rod",
+        (f"^Truss rod pocket{_FROM_SIDE}$", f"{_ROD_CHANNEL}{_FROM_SIDE}$"),
+    ),
+    **_same(
+        "truss_rod",
+        "truss_rod_sleeve_length truss_rod_sleeve_diameter truss_rod_sleeve_bore",
+        f"{_ROD_SLEEVE}{_ENLARGED}$",
+        f"{_ROD_CHANNEL}$",
+    ),
+    **_same(
+        "truss_rod",
+        "truss_rod_axis_depth truss_rod_sleeve_routed",
+        f"{_ROD_SLEEVE}{_FROM_SIDE}{_ENLARGED}$",
+        f"{_ROD_OPENING}{_FROM_SIDE}{_ENLARGED}$",
+        f"{_ROD_CHANNEL}{_FROM_SIDE}$",
+    ),
+    **_same(
+        "truss_rod",
+        "truss_rod_nut_diameter truss_rod_nut_length",
+        f"{_ROD_NUT}{_ENLARGED}$",
+        f"{_ROD_OPENING}{_ENLARGED}$",
+        f"{_ROD_CHANNEL}$",
+    ),
+    **_same(
+        "truss_rod",
         "truss_rod_access_length truss_rod_spoke_wheel truss_rod_key_hole_diameter "
         "truss_rod_bullet_drilled",
-        _TRUSS_ROD_ENDS,
-        _TRUSS_ROD,
+        f"{_ROD_OPENING}{_ENLARGED}$",
+        f"{_ROD_CHANNEL}$",
+    ),
+    # The other end of the neck: on the whole route.
+    **_same(
+        "truss_rod",
+        "truss_rod_adjustment truss_rod_trough",
+        f"{_ROD_OPENING}$",
+        f"{_ROD_CHANNEL}$",
     ),
     **_same(
         "plan",

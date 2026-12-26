@@ -138,6 +138,7 @@ from .render.svg import (
     render_fretboard_svg,
     render_neck_svg,
     render_plan_view_svg,
+    render_truss_rod_svg,
     render_volute_view_svg,
 )
 from .setting_conditions import ABOVE_ZERO, APPLIES_WHEN, NOT_EMPTY
@@ -3452,14 +3453,16 @@ def part_views(payload: dict[str, Any]) -> dict[str, Any]:
 
     The application like UI's Design › Neck and Design › Fretboard show
     them (see ``render.svg.neck_views``): the part from above, from the
-    side and in section, a scalloped board's scallops with it.
+    side and in section, a scalloped board's scallops with it; and the
+    truss rod's route by itself, on the neck's page
+    (``render.svg.truss_rod_view``).
 
     Args:
         payload: ``{"prototype": {...}}`` as for ``start_build``.
 
     Returns:
-        ``{"neck", "fretboard"}``, each an SVG document, or ``{"error":
-        message}`` when the design does not build.
+        ``{"neck", "fretboard", "truss_rod"}``, each an SVG document, or
+        ``{"error": message}`` when the design does not build.
     """
     try:
         parameters = Prototype001Parameters(**_coerce(payload.get("prototype", {})))
@@ -3469,6 +3472,7 @@ def part_views(payload: dict[str, Any]) -> dict[str, Any]:
     return {
         "neck": render_neck_svg(geometry),
         "fretboard": render_fretboard_svg(geometry),
+        "truss_rod": render_truss_rod_svg(geometry),
     }
 
 
@@ -3477,32 +3481,29 @@ def setting_views(payload: dict[str, Any]) -> dict[str, Any]:
 
     Each part in them carries its name (``<title>``), the parts a
     setting's picture picks out (``setting_pictures``): the instrument
-    from the front, and the neck and the fretboard from above, from the
-    side and in section, as on their own pages.
+    from the front, and the neck, the fretboard and the truss rod's route
+    from above, from the side and in section, as on their own pages.
 
     Args:
         payload: ``{"prototype": {...}}`` as for ``start_build``.
 
     Returns:
-        ``{"plan", "neck", "fretboard"}``, each an SVG document, or
-        ``{"error": message}`` when the design does not build.
+        ``{"plan", "neck", "fretboard", "truss_rod"}``, each an SVG
+        document, or ``{"error": message}`` when the design does not build.
     """
     try:
         parameters = Prototype001Parameters(**_coerce(payload.get("prototype", {})))
         geometry = _built(parameters, wired=True)
     except (CNCGuitarWizardError, TypeError, ValueError) as error:
         return {"error": f"{type(error).__name__}: {error}"}
-    return {
-        "plan": render_plan_view_svg(geometry),
-        "neck": render_neck_svg(geometry),
-        "fretboard": render_fretboard_svg(geometry),
-    }
+    return {view: render(geometry) for view, render in _PICTURE_VIEWS.items()}
 
 
 _PICTURE_VIEWS: dict[str, Callable[..., str]] = {
     "plan": render_plan_view_svg,
     "neck": render_neck_svg,
     "fretboard": render_fretboard_svg,
+    "truss_rod": render_truss_rod_svg,
 }
 """Each setting picture's view (``setting_views``) by its name."""
 

@@ -248,6 +248,7 @@
     .desk-part .editor-settings { margin: 0; }
     .desk-part-view { border: 1px solid var(--line); border-radius: 6px; background: var(--paper); padding: 6px; }
     .desk-part-view svg { display: block; width: 100%; height: auto; }
+    .desk-part-views h3 { margin: 14px 0 6px; font-size: 15px; }
     .desk-part-status { min-height: 1.2em; }
     .desk-cutters .cutter { max-width: 640px; margin: 0 0 12px; padding: 8px 12px; border: 1px solid var(--line);
       border-radius: 6px; background: var(--panel); }
@@ -297,7 +298,8 @@
       "neck_profile_exponent", "headstock_thickness", "neck_carbon_rods", "neck_carbon_rod_size",
       "fretboard_one_piece", "truss_rod_install", "truss_rod_profile", "truss_rod_rod_length",
       "truss_rod_adjustment", "truss_rod_bullet_drilled",
-      "truss_rod_spoke_wheel",
+      "truss_rod_spoke_wheel", "truss_rod_sleeve_length", "truss_rod_sleeve_diameter",
+      "truss_rod_nut_length", "truss_rod_nut_diameter",
     ],
     fretboard: [
       "fret_count", "frets_per_octave", "scale_length", "bass_scale_length", "perpendicular_fret", "fret_slant_angle",
@@ -332,15 +334,22 @@
       <h2>${title}</h2>
       <p class="note desk-part-status"></p>
       <div class="desk-part-body">
-        <div class="desk-part-view"></div>
+        <div class="desk-part-views">
+          <div class="desk-part-view" data-view="${id}"></div>
+        </div>
         <details class="editor-settings" open>
           <summary>Settings</summary>
           <div id="${id}-page-options" class="editor-options"></div>
         </details>
       </div>`;
     byId("body-editor").before(page);
-    // The heel's runout is drawn on the neck's page, under the neck.
-    if (id === "neck") page.appendChild(byId("heel-editor"));
+    // The truss rod's route and the heel's runout are drawn on the neck's
+    // page, under the neck.
+    if (id === "neck") {
+      page.querySelector(".desk-part-views").insertAdjacentHTML("beforeend",
+        '<h3>The truss rod\'s route</h3><div class="desk-part-view" data-view="truss_rod"></div>');
+      page.appendChild(byId("heel-editor"));
+    }
     // A board already made given another radius: its radius alone.
     if (id === "fretboard") {
       const radiusOnly = document.createElement("button");
@@ -985,7 +994,7 @@
 
   // ---- the neck and the fretboard drawn -----------------------------------------
   // Their pages show the part from above, from the side and in section
-  // (webapp.part_views), drawn afresh a moment after a setting changes
+  // (webapp.part_views), the neck's the truss rod's route too, drawn afresh a moment after a setting changes
   // while one of them is shown — not during a build, which has Python.
   let partTimer = null;
 
@@ -1014,11 +1023,12 @@
       "import json\nfrom cncguitarwizard.webapp import part_views\n" +
       "json.dumps(part_views(json.loads(part_views_json)))"
     );
-    for (const [id, page] of Object.entries(partPages)) {
+    for (const page of Object.values(partPages)) {
       const note = page.querySelector(".desk-part-status");
       note.textContent = views.error ? `The design does not build: ${views.error}` : "";
       note.classList.toggle("bad", Boolean(views.error));
-      if (!views.error) page.querySelector(".desk-part-view").innerHTML = views[id];
+      if (views.error) continue;
+      for (const view of page.querySelectorAll(".desk-part-view")) view.innerHTML = views[view.dataset.view];
     }
   }
 

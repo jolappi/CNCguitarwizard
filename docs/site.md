@@ -119,7 +119,8 @@ Python.
    and in an editor's *Settings*) a small picture shows where it is on
    the guitar being designed: one of the design's own drawings
    (`webapp.setting_views`: the whole instrument from the front, the
-   neck or the fretboard from above, from the side and in section),
+   neck or the fretboard from above, from the side and in section, or the
+   truss rod's route by itself),
    its parts named, the ones the setting shapes outlined in red and the
    rest faded, cropped to them (`setting_pictures.SETTING_PICTURES`, in
    the schema's `setting_pictures`: a view and the parts' names as
@@ -923,6 +924,17 @@ only while its page is shown, afresh when the page is shown again, and
 drawn even where the design does not build (a line set past the block in
 a saved design): its lines as set, the reason in its status, to be
 mended.
+
+Under the neck's drawing the page shows the truss rod's route by itself
+(`render.svg.truss_rod_view`), the fretboard lifted off: the whole route
+from above and cut down the middle of the neck (its depth stretched
+twice), and the end it is adjusted at enlarged, true to scale, from above
+and cut down the middle, with the spoke wheel and its sleeve in steel,
+their lengths marked and the opening's sizes said; a spoke wheel's notch
+in the body dashed. A rod laid in from the back curves along the neck over
+its walnut strip and plug. The wheel's and the sleeve's sizes are in the
+page's settings, and every truss rod setting's picture is made from this
+drawing, so a depth shows as well as a length.
 
 *Design › Neck* and *Design › Fretboard* are pages of their own there:
 a drawing of the part (`webapp.part_views`, `render.svg.neck_views`)

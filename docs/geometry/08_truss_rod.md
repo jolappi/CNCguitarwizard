@@ -244,6 +244,9 @@ width. Walls that thin want their frets pressed in, not hammered, as
 spoke wheel recess`) before the board's outline. A marker at the last fret
 would lie in the hole and is left out (`marker_frets`).
 
+The web app draws the route by itself on *Design › Neck*
+(`render.svg.truss_rod_view`), this recess and its wheel enlarged with it.
+
 ### Low-profile rod
 
 `truss_rod_profile="low_profile"` routes for a low-profile two-way rod,

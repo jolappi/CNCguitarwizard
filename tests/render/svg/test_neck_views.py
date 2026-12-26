@@ -84,10 +84,10 @@ def test_blind_slots_are_drawn_as_they_are_cut() -> None:
     assert through != blind
 
 
-def test_the_web_app_gets_both_drawings_or_why_not() -> None:
+def test_the_web_app_gets_its_drawings_or_why_not() -> None:
     views = part_views({"prototype": {"fretboard_scalloped": True}})
 
-    assert set(views) == {"neck", "fretboard"}
+    assert set(views) == {"neck", "fretboard", "truss_rod"}
     assert views["neck"].startswith("<svg")
     assert "Scallop after fret 15" in views["fretboard"]
     assert "error" in part_views({"prototype": {"fret_slot_end_inset": 9.0}})
