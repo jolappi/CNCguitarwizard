@@ -338,8 +338,9 @@ headstock. At 0 degrees the headstock is flat, Fender style, and set down:
 its face lies `headstock_face_drop` below the glue face — empty, 4 mm for
 a flat headstock (`FLAT_HEADSTOCK_FACE_DROP`: its 16 mm in the bottom of a
 20 mm blank below the fretboard) and nothing for an angled one — so the
-strings still break over the nut toward the tuners; the tuner centre marks
-are drilled straight through. A flat headstock with
+strings still break over the nut toward the tuners; the tuner holes, square
+to the blank, are bored right through by `Neck_top`, an angled face's only
+marked. A flat headstock with
 `headstock_face_drop=0` keeps the glue face as its face: the FreeCAD loft
 is flush with it and nothing is milled; the strings then need a string
 tree.

@@ -4,6 +4,12 @@
 
 ### Changed
 
+- A flat headstock's tuner holes (`headstock_angle` 0) are bored right
+  through by `Neck_top` instead of only marked, 0.5 mm past the
+  headstock's back: they stand square to the blank. An angled headstock's
+  are still marked, to drill square to its face by hand; so are holes
+  narrower than the flat end mill. A headless neck's programs no longer
+  speak of tuner holes.
 - The neck's back can be a V: `neck_profile_exponent` goes down to 1.2
   (`MIN_PROFILE_EXPONENT`), a sharp V, 1.5 being a soft one and 2 the round
   C it stopped at before.

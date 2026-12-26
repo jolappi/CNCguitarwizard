@@ -93,7 +93,7 @@ beyond the headstock tip and beyond the heel, on the centerline;
 | Program | Setup | Contents |
 | --- | --- | --- |
 | `Neck_index_pins.nc` | glue face up | Both dowel holes through the blank |
-| `Neck_top.nc` | glue face up, on dowels | Truss-rod channel; the 8° headstock face as Z-limited roughing plus a finishing raster with the flat tool, its centre stopping the tool's radius short of the nut's seat so its edge cuts the face from the seat's end; the truss rod's step and pocket at its adjusting end, each run 3 mm on over its neighbour so no round corner is left for the rod's square blocks (and a headstock-adjusted rod's access trough, unless `truss_rod_trough` is off in the headstock face; the heel adjuster's sleeve as a 9 mm slot down to the bore's floor, under the fretboard — or, with `truss_rod_sleeve_routed` off, a bore to drill by hand, as the notes say); 0.5 mm centre marks for the six tuner holes |
+| `Neck_top.nc` | glue face up, on dowels | Truss-rod channel; the 8° headstock face as Z-limited roughing plus a finishing raster with the flat tool, its centre stopping the tool's radius short of the nut's seat so its edge cuts the face from the seat's end; the truss rod's step and pocket at its adjusting end, each run 3 mm on over its neighbour so no round corner is left for the rod's square blocks (and a headstock-adjusted rod's access trough, unless `truss_rod_trough` is off in the headstock face; the heel adjuster's sleeve as a 9 mm slot down to the bore's floor, under the fretboard — or, with `truss_rod_sleeve_routed` off, a bore to drill by hand, as the notes say); 0.5 mm centre marks for the six tuner holes, or on a flat headstock (`headstock_angle` 0) the holes themselves, bored right through |
 | `Neck_top_small_holes.nc` | same fixture and zero, the small drill (`small_hole_tool_diameter`) | A locking nut's screw pilots, and a truss-rod cover's in the headstock face (1.5 mm, 8 mm deep, from the face): drilled to size and depth where the drill is no wider than them, else started 2 mm deep as a guide to drill on by hand (the default 3 mm drill); only with a locking nut or a cover (not on a laminated neck's face, cut later). And the truss-rod route (channel, step, pockets, sleeve slot, trough) where the flat end mill is too wide for the channel (an 8 mm one for a 6 mm channel): the small end mill cuts it all, here after the face, or in `Neck_top` itself where the glue face has nothing else (a laminated neck); a vintage rod's from the back likewise |
 | `Headstock_engraving.nc` | same fixture and zero as `Neck_top` (with a laminated blank: right after `Headstock_top`), V-bit | The headstock lettering (`headstock_engraving_text`) and the lines drawn on the face (`headstock_engraving_lines`), each line in 1 mm passes to `headstock_engraving_depth` below the finished face, following its angle; only with either |
 | `Neck_back_truss_rod.nc` | flipped about the centerline, Z zero on the blank's back | Only with a vintage truss rod (`truss_rod_install` "back"): its plug's teardrop and its curved channel, then the rod and walnut glued in (see below) |
@@ -118,10 +118,17 @@ edges — where the D profile meets the fretboard side almost vertically — is
 left for the outline cut and hand fairing. The outline pass then cuts just
 the skin, lifting over the tabs.
 
-Tuner holes are **not** drilled: they must be perpendicular to the angled
-face, which a 3-axis machine cannot do with the blank flat. The program
-leaves a 0.5 mm centre mark at each position on the milled face for a
-drill press with an 8° wedge. Other simplifications: the nut shelf is a
+An angled headstock's tuner holes are **not** drilled: they must be
+perpendicular to its face, which a 3-axis machine cannot do with the blank
+flat. The program leaves a 0.5 mm centre mark at each position on the
+milled face for a drill press with an 8° wedge. A flat headstock's
+(`headstock_angle` 0) stand square to the blank: `Neck_top.nc` bores them
+at `tuner_hole_diameter` (*Tuner bass 1 hole*), from the face to
+`through_overshoot` (0.5 mm) past the headstock's back, into the
+spoilboard, or in a blank thicker than the headstock to be opened by the
+back's programs. Only where the flat end mill is wider than the holes are
+they marked there too, and drilled straight through by hand. Other
+simplifications: the nut shelf is a
 straight 5 mm ledge (the model's U-shaped trim is not machined), the
 headstock-root volute follows the mesh/plane union rather than the
 FreeCAD fillets (a pointed volute, `headstock_pointed_volute`, lies under

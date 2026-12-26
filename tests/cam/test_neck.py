@@ -254,7 +254,73 @@ def test_a_flat_headstock_face_is_milled_4_mm_down() -> None:
 
     assert paths["Headstock face finishing"].deepest_z() == pytest.approx(-4.0)
     assert any("milled 4 mm below the glue face" in note for note in top.notes)
-    assert any("straight through" in note for note in top.notes)
+
+
+@pytest.mark.parametrize("face_drop", [None, 0.0])
+def test_a_flat_headstocks_tuner_holes_are_bored_right_through(
+    face_drop: float | None,
+) -> None:
+    geometry = replace(
+        Prototype001Parameters(), headstock_angle=0.0, headstock_face_drop=face_drop
+    ).build()
+    parameters = NeckMachiningParameters(grid_spacing_x=10.0, grid_spacing_y=5.0)
+    plan = plan_neck_machining(geometry, parameters)
+    headstock = geometry.headstock
+    holes = [path for path in plan.top.toolpaths if path.name.startswith("Tuner")]
+    origin_x, origin_y = plan.index_pin_positions[0]
+
+    assert [path.name for path in holes] == [
+        f"Tuner {hole.side} {hole.index} hole" for hole in geometry.tuner_layout.holes
+    ]
+    for path, hole in zip(holes, geometry.tuner_layout.holes, strict=True):
+        # From the face through the headstock's back, and no deeper.
+        assert path.deepest_z() == pytest.approx(
+            -headstock.face_drop
+            - headstock.thickness
+            - parameters.flat.through_overshoot
+        )
+        reach = max(
+            math.hypot(
+                move.x - (hole.center.x - origin_x), move.y - (hole.center.y - origin_y)
+            )
+            for move in path.moves
+        )
+        assert reach + parameters.flat.tool_radius == pytest.approx(hole.diameter / 2)
+    assert plan.top.description.endswith("tuner holes")
+    assert any("bored right through" in note for note in plan.top.notes)
+    assert not any("centre marks" in note for note in plan.top.notes)
+
+
+def test_tuner_holes_narrower_than_the_end_mill_are_only_marked() -> None:
+    geometry = replace(Prototype001Parameters(), headstock_angle=0.0).build()
+    wide = NeckMachiningParameters(
+        flat=MachiningParameters(tool_diameter=12.0, stock_margin=35.0),
+        grid_spacing_x=10.0,
+        grid_spacing_y=5.0,
+    )
+    plan = plan_neck_machining(geometry, wide)
+    names = [path.name for path in plan.top.toolpaths]
+
+    assert "Tuner bass 1 centre mark" in names
+    assert not any(name.endswith("hole") for name in names)
+    assert any(
+        "12 mm end mill is wider than the 10 mm holes" in note
+        for note in plan.top.notes
+    )
+
+
+def test_a_headless_neck_says_nothing_of_tuner_holes() -> None:
+    geometry = replace(
+        Prototype001Parameters(),
+        headless=True,
+        headstock_angle=0.0,
+        headstock_root_length=20.0,
+    ).build()
+    coarse = NeckMachiningParameters(grid_spacing_x=10.0, grid_spacing_y=5.0)
+    top = plan_neck_machining(geometry, coarse).top
+
+    assert "tuner" not in top.description.lower()
+    assert not any("Tuner" in note or "tuner holes" in note for note in top.notes)
 
 
 def test_a_flat_headstock_not_set_down_leaves_its_face_unmilled() -> None:

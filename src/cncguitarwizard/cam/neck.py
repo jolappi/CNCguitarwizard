@@ -9,7 +9,8 @@ three: two beside its break line, the work zero, and the heel's):
 * **top** — truss-rod channel, the 8-degree headstock face as a Z-limited
   raster with the flat end mill, and shallow centre marks for the tuner
   holes (which must be drilled perpendicular to the angled face, so they
-  are left to a drill press with an 8-degree wedge); on a one-piece neck
+  are left to a drill press with an 8-degree wedge; a flat headstock's
+  are bored right through instead); on a one-piece neck
   the blank reaches up past the glue face by the fretboard's blank, and
   the board's own programs (radius, markers, fret slots) are cut into it
   first, then everything round the board milled down to the glue face;
@@ -80,7 +81,8 @@ class NeckMachiningParameters:
 
     Args:
         flat: The 6 mm flat end mill used for the truss-rod channel,
-            headstock face, tuner marks, roughing, and the outline.
+            headstock face, tuner holes or marks, roughing, and the
+            outline.
         ball: The ball nose of the same diameter used to finish the back.
         blank_thickness: Planed thickness of the neck blank; ``None`` (the
             default) for the thinnest that holds the neck and headstock.
@@ -112,7 +114,8 @@ class NeckMachiningParameters:
             ``finishing_step_over`` a whole multiple of it so every pass
             runs exactly on grid rows and no interpolation is involved.
         tuner_mark_depth: Depth of the centre marks left for the tuner
-            holes on the headstock face.
+            holes on the headstock face, where they are not bored (an
+            angled headstock's, or holes narrower than ``flat``).
     """
 
     flat: MachiningParameters = field(default_factory=_flat_tool)
@@ -1344,18 +1347,33 @@ def plan_neck_machining(
                 step_over=parameters.face_finish_step_over,
             )
         )
-    for hole in geometry.tuner_layout.holes:
+    # A flat headstock's tuner holes stand square to the blank, so they are
+    # bored right through its back. An angled one's, and holes the end mill
+    # is too wide for, are only marked, to drill by hand.
+    tuners = geometry.tuner_layout
+    tuners_bored = tangent == 0.0 and tuners.hole_diameter >= flat.tool_diameter - 1e-6
+    for hole in tuners.holes:
         surface_depth = -face_depth(hole.center.x, hole.center.y)
         face_paths.append(
             drill(
-                f"Tuner {hole.side} {hole.index} centre mark",
+                f"Tuner {hole.side} {hole.index} "
+                + ("hole" if tuners_bored else "centre mark"),
                 top_frame.point(hole.center),
-                flat.tool_diameter,
-                surface_depth + parameters.tuner_mark_depth,
+                hole.diameter if tuners_bored else flat.tool_diameter,
+                surface_depth
+                + (
+                    headstock.thickness + flat.through_overshoot
+                    if tuners_bored
+                    else parameters.tuner_mark_depth
+                ),
                 flat,
                 start_depth=surface_depth,
             )
         )
+    # What is cut on the headstock, a headless neck having no tuners.
+    face_work = "headstock face"
+    if tuners.holes:
+        face_work += ", tuner holes" if tuners_bored else ", tuner centre marks"
     # A one-piece neck's board is cut into the blank's top first, on its
     # own programs; then everything round it comes down to the glue face.
     board_setups: tuple[Setup, ...] = ()
@@ -1430,12 +1448,25 @@ def plan_neck_machining(
             else "The headstock is flat (0 degrees): its face is the blank's "
             "top, level with the glue face, and is not milled."
         ),
-        (
-            "Tuner holes get 0.5 mm centre marks only: drill them perpendicular "
-            "to the angled face on a drill press with a wedge."
-            if tangent > 0.0
-            else "Tuner holes get 0.5 mm centre marks only: drill them "
-            "straight through on a drill press."
+        *(
+            (
+                f"The {tuners.hole_diameter:g} mm tuner holes are bored right "
+                f"through, {flat.through_overshoot:g} mm past the headstock's "
+                "back: into the spoilboard, or in a thicker blank to be opened "
+                "when the back is milled."
+                if tuners_bored
+                else f"Tuner holes get {parameters.tuner_mark_depth:g} mm centre "
+                "marks only: drill them "
+                + (
+                    "perpendicular to the angled face on a drill press with a wedge."
+                    if tangent > 0.0
+                    else "straight through on a drill press (the "
+                    f"{flat.tool_diameter:g} mm end mill is wider than the "
+                    f"{tuners.hole_diameter:g} mm holes)."
+                ),
+            )
+            if tuners.holes
+            else ()
         ),
     )
     sleeve_from = "the spoke wheel's recess" if truss.wheel_in_neck else "the heel end"
@@ -1540,7 +1571,7 @@ def plan_neck_machining(
                 on_the_pins,
                 *(
                     (
-                        "The headstock face and the tuner marks wait for "
+                        f"The headstock's work ({face_work}) waits for "
                         "Headstock_top, after the block is glued on.",
                     )
                     if laminated
@@ -1556,7 +1587,7 @@ def plan_neck_machining(
     elif small_route:
         top = Setup(
             "Neck_top",
-            "Neck glue face - headstock face, tuner centre marks",
+            f"Neck glue face - {face_work}",
             tuple(face_paths),
             (
                 on_the_pins,
@@ -1573,7 +1604,7 @@ def plan_neck_machining(
             "Neck_top",
             "Neck glue face - "
             + ("truss-rod channel, " if from_top else "")
-            + "headstock face, tuner centre marks",
+            + face_work,
             # A bullet rod's trough goes into the finished face.
             (*truss_paths[:1], *face_paths, *truss_paths[1:])
             if from_top
@@ -2065,7 +2096,7 @@ def plan_neck_machining(
         )
         headstock_top = Setup(
             "Headstock_top",
-            "Headstock face and tuner centre marks, with the block glued on",
+            f"{face_work.capitalize()}, with the block glued on",
             tuple(face_paths),
             (
                 f"Glue the {block.length:.0f} x {block.width:.0f} x "
