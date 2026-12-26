@@ -1461,9 +1461,11 @@ const POSITIVE_WHILE_ON = {
 };
 
 // Settings with a least value that is not plain from their names: the
-// shape of the neck's back, a round C at 2 (0 is no shape at all).
+// shape of the neck's back, a sharp V at 1.2 (0 is no shape at all).
 const LEAST = {
-  neck_profile_exponent: { value: 2, why: "2 is a round C, 3 to 4 a fuller, flatter D or U" },
+  neck_profile_exponent: {
+    value: 1.2, why: "a sharp V; 1.5 is a soft V, 2 a round C, 3 to 4 a fuller, flatter D or U",
+  },
 };
 
 // Why a setting's value cannot stand, by itself or beside the others, or null.

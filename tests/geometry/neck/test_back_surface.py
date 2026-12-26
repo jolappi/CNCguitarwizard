@@ -8,6 +8,7 @@ import pytest
 
 from cncguitarwizard.geometry.exceptions import NeckGeometryError
 from cncguitarwizard.geometry.neck import NeckBackSurface, NeckOutline
+from cncguitarwizard.geometry.primitives import Point3D
 
 
 def make_outline() -> NeckOutline:
@@ -521,9 +522,27 @@ def test_surface_rejects_invalid_parameters(
         create_surface()
 
 
-@pytest.mark.parametrize("exponent", [0.0, 1.9, math.nan, math.inf])
-def test_the_backs_shape_under_2_is_refused_by_its_settings_name(
+@pytest.mark.parametrize("exponent", [0.0, 1.1, math.nan, math.inf])
+def test_the_backs_shape_under_its_least_is_refused_by_its_settings_name(
     exponent: float,
 ) -> None:
-    with pytest.raises(NeckGeometryError, match="neck_profile_exponent.*at least 2"):
+    with pytest.raises(NeckGeometryError, match="neck_profile_exponent.*at least 1.2"):
         NeckBackSurface(make_outline(), 17.0, 19.0, 20.0, exponent=exponent)
+
+
+def test_a_lesser_exponent_takes_the_shoulders_off_to_a_v() -> None:
+    def fret_1(exponent: float) -> tuple[Point3D, ...]:
+        surface = NeckBackSurface(make_outline(), 17.0, 19.0, 20.0, exponent=exponent)
+        return surface.plain_profile_row(surface.station_positions_reference(1))
+
+    round_c, soft_v, sharp_v = fret_1(2.0), fret_1(1.5), fret_1(1.2)
+    middle = len(round_c) // 2
+    halfway = middle // 2
+
+    # As deep down the middle, the shoulders ever shallower ...
+    for row in (round_c, soft_v, sharp_v):
+        assert row[middle].z == pytest.approx(-17.0)
+        assert row[0].z == row[-1].z == 0.0
+    assert round_c[halfway].z < soft_v[halfway].z < sharp_v[halfway].z
+    # ... but never hollow: still outside the straight line of a V.
+    assert sharp_v[halfway].z < -17.0 / 2.0

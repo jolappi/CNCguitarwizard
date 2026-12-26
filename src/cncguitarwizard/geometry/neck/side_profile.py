@@ -11,6 +11,10 @@ from ..fret import FretCalculator
 from ..primitives import Line2D, Point2D
 from .outline import NeckOutline
 
+MIN_PROFILE_EXPONENT = 1.2
+"""The least superellipse exponent of the neck's back, a sharp V: under it
+the sides run all but straight, and meet the fretboard in a thin edge."""
+
 
 @dataclass(frozen=True, slots=True)
 class NeckSideProfile:
@@ -134,7 +138,8 @@ class NeckBackCrossSection:
 
     A superellipse is used as a deterministic approximation of a thin D
     profile. An exponent of 2 produces a half ellipse; larger values flatten
-    the center and retain fuller shoulders.
+    the center and retain fuller shoulders, smaller ones (down to
+    ``MIN_PROFILE_EXPONENT``) take the shoulders off to a V.
 
     Args:
         width: Neck width at the section in millimetres.
@@ -161,8 +166,10 @@ class NeckBackCrossSection:
             raise NeckGeometryError(
                 "Neck cross-section dimensions must be finite and positive."
             )
-        if self.exponent < 2.0:
-            raise NeckGeometryError("Neck profile exponent must be at least two.")
+        if self.exponent < MIN_PROFILE_EXPONENT:
+            raise NeckGeometryError(
+                f"Neck profile exponent must be at least {MIN_PROFILE_EXPONENT:g}."
+            )
         if self.sample_count < 3 or self.sample_count % 2 == 0:
             raise NeckGeometryError(
                 "Profile sample count must be an odd integer of at least three."

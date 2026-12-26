@@ -8,8 +8,18 @@ with a thin D shape.
 (|x| / half_width)^n + (|depth| / center_depth)^n = 1
 ```
 
-Prototype001 starts with an exponent of `3.5`. This is deliberately a
-parameter, not a claim to duplicate a proprietary Ibanez profile.
+The exponent `n` (`neck_profile_exponent`) sets the shape:
+
+| Exponent | Shape |
+| ---: | --- |
+| 1.2 (`MIN_PROFILE_EXPONENT`, the least) | a sharp V |
+| 1.5 | a soft V |
+| 2 | a round C, half an ellipse |
+| 3–4 | a fuller, flatter D or U |
+
+Prototype001 started with an exponent of `3.5` and now has `2.0`. This is
+deliberately a parameter, not a claim to duplicate a proprietary profile. A
+V has less wood at the shoulders at the same center depth.
 
 The neck taper determines the local widths:
 

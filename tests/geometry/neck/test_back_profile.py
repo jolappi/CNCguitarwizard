@@ -62,7 +62,7 @@ def test_profile_geometry_is_immutable() -> None:
     [
         lambda: NeckBackCrossSection(0.0, 17.0),
         lambda: NeckBackCrossSection(43.0, 0.0),
-        lambda: NeckBackCrossSection(43.0, 17.0, exponent=1.9),
+        lambda: NeckBackCrossSection(43.0, 17.0, exponent=1.1),
         lambda: NeckBackCrossSection(43.0, 17.0, sample_count=2),
         lambda: NeckBackCrossSection(43.0, 17.0, sample_count=32),
         lambda: NeckProfileStations(make_outline(), 20.0, 19.0),

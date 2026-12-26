@@ -4,6 +4,9 @@
 
 ### Changed
 
+- The neck's back can be a V: `neck_profile_exponent` goes down to 1.2
+  (`MIN_PROFILE_EXPONENT`), a sharp V, 1.5 being a soft one and 2 the round
+  C it stopped at before.
 - A zero fret has at least 3 mm of full-height board behind its slot
   (`MIN_ZERO_FRET_WOOD`), 5 mm before a locking nut
   (`MIN_ZERO_FRET_WOOD_LOCKING`), so it can be pressed in without breaking
@@ -2155,7 +2158,7 @@
 ### Fixed
 
 - The shape of the neck's back (`neck_profile_exponent`) can no longer be
-  set under 2 in the web app: at 0 the neck and the fretboard were not
+  set under its least in the web app: at 0 the neck and the fretboard were not
   drawn, and the error did not say which setting was wrong. The field is
   marked red with the reason, a design saved with such a value has it put
   back to 2 as it is loaded, and the model's error names the setting.

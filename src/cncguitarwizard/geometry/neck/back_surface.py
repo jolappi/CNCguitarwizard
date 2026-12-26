@@ -11,6 +11,7 @@ from ..fret.calculator import FretCalculator
 from ..primitives import Point3D, QuadFace, SurfaceMesh
 from .back_transition import BackTransition
 from .outline import NeckOutline
+from .side_profile import MIN_PROFILE_EXPONENT
 
 HEEL_SUPERELLIPSE_EXPONENT = 32.0
 """The squarish superellipse a section passes through on its way from the
@@ -34,7 +35,8 @@ class NeckBackSurface:
         first_fret_thickness: Wood depth at fret 1.
         twelfth_fret_thickness: Wood depth at fret 12.
         final_fret_thickness: Wood depth at the final fret.
-        exponent: Superellipse exponent controlling the D profile.
+        exponent: Superellipse exponent controlling the profile: a V under
+            2 (``MIN_PROFILE_EXPONENT`` the least), 2 a round C, a D over it.
         profile_sample_count: Odd number of points across each section.
         segments_per_region: Longitudinal segments between reference stations.
         preserve_d_profile_at_heel: Keep the rounded playing profile through
@@ -159,10 +161,11 @@ class NeckBackSurface:
             raise NeckGeometryError(
                 "Neck-back thickness must not decrease toward the heel."
             )
-        if not math.isfinite(self.exponent) or self.exponent < 2.0:
+        if not math.isfinite(self.exponent) or self.exponent < MIN_PROFILE_EXPONENT:
             raise NeckGeometryError(
                 "The neck back's shape (neck_profile_exponent) must be at least "
-                "2: 2 is a round C, 3 to 4 a fuller, flatter D or U."
+                f"{MIN_PROFILE_EXPONENT:g}: that is a sharp V, 1.5 a soft V, 2 a "
+                "round C, 3 to 4 a fuller, flatter D or U."
             )
         if self.profile_sample_count < 3 or self.profile_sample_count % 2 == 0:
             raise NeckGeometryError(

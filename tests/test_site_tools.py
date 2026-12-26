@@ -14,6 +14,7 @@ from types import ModuleType
 
 import pytest
 
+from cncguitarwizard.geometry.neck.side_profile import MIN_PROFILE_EXPONENT
 from cncguitarwizard.render.preview3d import DETAILS
 
 ROOT = Path(__file__).resolve().parent.parent
@@ -614,7 +615,9 @@ def test_the_shape_of_the_necks_back_is_refused_under_its_least() -> None:
 
     rules = script[script.index("const LEAST = {") :]
     rules = rules[: rules.index("};")]
-    assert "neck_profile_exponent: { value: 2, why:" in rules
+    assert (
+        f"neck_profile_exponent: {{\n    value: {MIN_PROFILE_EXPONENT}, why:" in rules
+    )
     assert "if (least && value < least.value) return" in script
 
 
