@@ -122,6 +122,7 @@ from ..geometry.neck.nut_jig import (
 from ..geometry.neck.outline import HEEL_FLARE_SAMPLES, clip_to_heel_end
 from ..geometry.neck.reinforcement import CLEARANCE as CARBON_ROD_CLEARANCE
 from ..geometry.neck.reinforcement import CarbonRods
+from ..geometry.neck.side_profile import MIN_PROFILE_EXPONENT
 from ..geometry.neck.truss_rod import LEAST_WHEEL_GAP, WHEEL_GAP, wheel_room
 from ..geometry.primitives import (
     ROUND,
@@ -463,8 +464,8 @@ two frets and either one's slot, in mm: a 6 mm wheel's recess just fits the
 last space of 24 frets on a 609.6 mm scale."""
 
 TRUSS_ROD_MIN_FLOOR = 1.0
-"""Wood left under a headstock-adjusted standard rod's deepest pocket, in
-mm: the neck is made this much thicker than the pocket's depth."""
+"""Wood left under a truss rod's channel, and under a headstock-adjusted
+standard rod's deepest pocket, in mm: the neck is made thick enough for it."""
 
 VINTAGE_ROD_DIAMETER = 4.76
 """A vintage (back-routed) truss rod's diameter, in mm (3/16 in)."""
@@ -4084,38 +4085,34 @@ class Prototype001Parameters:
     def first_fret_thickness_needed(self) -> float:
         """Return the neck's thickness at the first fret, board included.
 
-        ``first_fret_thickness``, made thick enough for a standard truss
-        rod adjusted at the headstock: its deepest pocket or step, which
-        lies in the neck by the nut, keeps ``TRUSS_ROD_MIN_FLOOR`` of wood
-        under it.
+        ``first_fret_thickness``, made thick enough for the truss rod's
+        channel to keep ``TRUSS_ROD_MIN_FLOOR`` of wood under it; so too a
+        standard rod's pocket and step where it is adjusted at the
+        headstock, which lie in the neck by the nut. (One laid in from the
+        back and adjusted at the heel has only its own check,
+        ``vintage_truss_rod``.)
         """
-        if (
-            self.truss_rod_adjustment != "headstock"
-            or self.truss_rod_profile != "standard"
-        ):
+        headstock = self.truss_rod_adjustment == "headstock"
+        if self.truss_rod_from_back and not headstock:
             return self.first_fret_thickness
-        # The neck's back curves up toward its sides (the D profile), so
-        # each part needs its floor at its edges, where the neck is
-        # thinnest under it; the narrow neck by the nut is the worst.
-        half_neck = self.nut_width / 2.0
-        exponent = self.neck_profile_exponent
+        if self.truss_rod_profile == "low_profile":
+            parts = [
+                (self.truss_rod_low_profile_width, self.truss_rod_low_profile_depth)
+            ]
+        else:
+            parts = [(self.truss_rod_width, self.truss_rod_depth)]
+            if headstock and self.truss_rod_pocket_length > 0.0:
+                parts.append((self.truss_rod_pocket_width, self.truss_rod_pocket_depth))
+            if headstock and self.truss_rod_step_length > 0.0:
+                parts.append((self.truss_rod_step_width, self.truss_rod_step_depth))
+        # The neck's back curves up toward its sides, the sooner the more of
+        # a V it is, so each part needs its floor at its edges, where the
+        # neck is thinnest under it; the narrow neck by the nut is the worst.
+        # (A lesser exponent or a width of 0 is refused as the neck is built.)
+        exponent = max(MIN_PROFILE_EXPONENT, self.neck_profile_exponent)
         needed = 0.0
-        for length, width, depth in (
-            (
-                self.truss_rod_pocket_length,
-                self.truss_rod_pocket_width,
-                self.truss_rod_pocket_depth,
-            ),
-            (
-                self.truss_rod_step_length,
-                self.truss_rod_step_width,
-                self.truss_rod_step_depth,
-            ),
-            (1.0, self.truss_rod_width, self.truss_rod_depth),
-        ):
-            if length <= 0.0:
-                continue
-            edge = min(width / 2.0 / half_neck, 0.99)
+        for width, depth in parts:
+            edge = max(0.0, min(width / self.nut_width, 0.99))
             share = (1.0 - edge**exponent) ** (1.0 / exponent)
             needed = max(needed, (depth + TRUSS_ROD_MIN_FLOOR) / share)
         return max(
@@ -8321,6 +8318,12 @@ class Prototype001Parameters:
             )
         if not math.isfinite(self.heel_root_length) or self.heel_root_length <= 0.0:
             raise NeckGeometryError("Heel root length must be finite and positive.")
+        if not self.first_fret_thickness > self.fretboard_thickness:
+            # (Else made thick enough for the truss rod all the same.)
+            raise NeckGeometryError(
+                "first_fret_thickness is the whole neck's, fretboard included: it "
+                f"must be more than the fretboard's {self.fretboard_thickness:g} mm."
+            )
         outline = self.neck_outline()
         first_fret_wood_thickness = (
             self.first_fret_thickness_needed() - self.fretboard_thickness
@@ -8328,6 +8331,11 @@ class Prototype001Parameters:
         twelfth_fret_wood_thickness = (
             self.twelfth_fret_thickness - self.fretboard_thickness
         )
+        if self.first_fret_thickness_needed() > self.first_fret_thickness:
+            # Made thicker for the truss rod, no thinner further on.
+            twelfth_fret_wood_thickness = max(
+                twelfth_fret_wood_thickness, first_fret_wood_thickness
+            )
         # The body first: a neck-through neck's back falls to the body's
         # thickness where the body begins.
         headstock_plan, tuner_layout = self.headstock_design()

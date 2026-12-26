@@ -19,7 +19,9 @@ The exponent `n` (`neck_profile_exponent`) sets the shape:
 
 Prototype001 started with an exponent of `3.5` and now has `2.0`. This is
 deliberately a parameter, not a claim to duplicate a proprietary profile. A
-V has less wood at the shoulders at the same center depth.
+V has less wood at the shoulders at the same center depth, and so under the
+edges of the truss rod's channel: the neck is made thicker where that would
+leave less than `TRUSS_ROD_MIN_FLOOR` (1 mm, `first_fret_thickness_needed()`).
 
 The neck taper determines the local widths:
 

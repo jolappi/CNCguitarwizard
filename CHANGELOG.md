@@ -7,6 +7,11 @@
 - The neck's back can be a V: `neck_profile_exponent` goes down to 1.2
   (`MIN_PROFILE_EXPONENT`), a sharp V, 1.5 being a soft one and 2 the round
   C it stopped at before.
+- The neck is made thick enough at the first fret to keep 1 mm of wood
+  (`TRUSS_ROD_MIN_FLOOR`) under the channel of any truss rod routed from
+  the top, not only under a headstock-adjusted one's pocket: a thin neck's
+  channel could come out through its back, a V's the sooner. Made thicker
+  so, the neck is no thinner at the twelfth fret.
 - A zero fret has at least 3 mm of full-height board behind its slot
   (`MIN_ZERO_FRET_WOOD`), 5 mm before a locking nut
   (`MIN_ZERO_FRET_WOOD_LOCKING`), so it can be pressed in without breaking

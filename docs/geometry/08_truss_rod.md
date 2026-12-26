@@ -130,7 +130,10 @@ outline.
   `TRUSS_ROD_MIN_FLOOR` (1 mm) under each part at its edges, where the D
   profile has curved up — 18.3 mm instead of 17 on the default neck
   (`first_fret_thickness_needed()`; a thicker `first_fret_thickness` is
-  kept). A low-profile rod (below) needs no thicker neck. The route
+  kept, and the twelfth fret is made no thinner than the first). A
+  low-profile rod (below) needs no thicker neck. The plain channel of any
+  rod routed from the top keeps the same 1 mm, which only a thin neck, the
+  sooner a V-shaped one, is made thicker for. The route
   under the nut is open at the top (a router cannot cut a tunnel, and a
   bore drilled along the axis from the headstock would groove its angled
   face), so the nut seat is solid only either side of the 9 mm pocket;

@@ -87,7 +87,8 @@ FIELD_HELP: dict[str, str] = {
     ),
     "first_fret_thickness": (
         "The neck's whole thickness at the first fret, from the fretboard's "
-        "playing surface to the back of the neck, in mm."
+        "playing surface to the back of the neck, in mm. Made thicker where "
+        "the truss rod's channel would leave under 1 mm of wood under it."
     ),
     "twelfth_fret_thickness": (
         "The neck's whole thickness at the twelfth fret, fretboard included, "

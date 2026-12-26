@@ -4,8 +4,13 @@ from dataclasses import replace
 
 import pytest
 
+from cncguitarwizard.geometry.exceptions import NeckGeometryError
 from cncguitarwizard.presets import Prototype001Parameters
-from cncguitarwizard.presets.prototype001 import TELECASTER_NECK, TRUSS_ROD_MIN_FLOOR
+from cncguitarwizard.presets.prototype001 import (
+    TELECASTER_NECK,
+    TRUSS_ROD_MIN_FLOOR,
+    _back_z,
+)
 from cncguitarwizard.webapp import parameter_schema
 
 HEADSTOCK = replace(Prototype001Parameters(), truss_rod_adjustment="headstock")
@@ -22,7 +27,7 @@ def test_a_headstock_adjusted_standard_rod_thickens_the_neck() -> None:
     # At the heel, or with a low-profile rod, the neck stays as set.
     assert Prototype001Parameters().first_fret_thickness_needed() == 17.0
     assert LOW.first_fret_thickness_needed() == 17.0
-    # A neck already thick enough is left alone.
+    # A neck already thick enough for its rod is left alone.
     thick = replace(HEADSTOCK, first_fret_thickness=21.0)
     assert thick.first_fret_thickness_needed() == 21.0
 
@@ -80,3 +85,52 @@ def test_the_web_form_offers_the_rod_profile() -> None:
     profile = fields["truss_rod_profile"]
     assert profile["type"] == "choice" and not profile["advanced"]
     assert profile["options"] == ["standard", "low_profile"]
+
+
+def _wood_under_the_channel(design: Prototype001Parameters) -> float:
+    """Return the least wood under the plain channel's edges, in mm."""
+    geometry = design.build()
+    channel, surface = geometry.truss_rod_channel, geometry.neck_surface
+    block = surface.neck_outline.last_fret_position - surface.heel_flat_start_offset
+    end = min(channel.start_position + channel.length, block)
+    x, least = max(channel.start_position, 0.0), 99.0
+    while x < end:
+        back = _back_z(surface.mesh.rows, x, channel.width / 2.0)
+        least = min(least, -back - channel.depth)
+        x += 5.0
+    return least
+
+
+@pytest.mark.parametrize("exponent", [2.0, 1.5, 1.2])
+@pytest.mark.parametrize(
+    "design",
+    [
+        Prototype001Parameters(),
+        HEADSTOCK,
+        LOW,
+        replace(Prototype001Parameters(), first_fret_thickness=13.0),
+        replace(LOW, first_fret_thickness=13.0),
+    ],
+    ids=["heel", "headstock", "low-profile", "thin", "thin low-profile"],
+)
+def test_a_v_shaped_or_thin_neck_keeps_wood_under_the_channel(
+    design: Prototype001Parameters, exponent: float
+) -> None:
+    # A V's back rises the sooner from the centre line, to the channel's
+    # edges; a thin neck's channel came out through its back.
+    wood = _wood_under_the_channel(replace(design, neck_profile_exponent=exponent))
+    # The back's mesh is straight between its points: a hair inside.
+    assert wood > TRUSS_ROD_MIN_FLOOR - 0.05
+
+
+def test_a_neck_thickened_for_its_rod_is_no_thinner_at_the_twelfth_fret() -> None:
+    sharp = replace(HEADSTOCK, neck_profile_exponent=1.2)
+    needed = sharp.first_fret_thickness_needed()
+    assert needed > sharp.twelfth_fret_thickness
+
+    surface = sharp.build().neck_surface
+    assert surface.twelfth_fret_thickness == surface.first_fret_thickness
+    assert surface.first_fret_thickness == pytest.approx(needed - 6.0)
+    # One set thicker at the first fret than at the twelfth is still refused.
+    with pytest.raises(NeckGeometryError, match="must not decrease"):
+        replace(HEADSTOCK, first_fret_thickness=20.0).build()
