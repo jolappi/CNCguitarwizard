@@ -1470,6 +1470,9 @@ const LEAST = {
 function settingProblem(name, value) {
   const least = LEAST[name];
   if (least && value < least.value) return `At least ${least.value}: ${least.why}`;
+  // Those the design does not build with at 0 (setting_limits.MORE_THAN_0);
+  // one left empty (null) is worked out.
+  if (value !== null && value <= 0 && schema.more_than_0.includes(name)) return "More than 0";
   const switchName = POSITIVE_WHILE_ON[name];
   if (!switchName || value > 0) return null;
   const on = form.querySelector(`[data-set='prototype'][data-name='${switchName}']`);

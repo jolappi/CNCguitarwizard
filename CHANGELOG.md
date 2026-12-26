@@ -2159,6 +2159,12 @@
   drawn, and the error did not say which setting was wrong. The field is
   marked red with the reason, a design saved with such a value has it put
   back to 2 as it is loaded, and the model's error names the setting.
+- The web app refuses 0 and less for every size a design does not build
+  with at 0 (`setting_limits.MORE_THAN_0`: the neck's, the fretboard's, the
+  headstock's, the body's and the bridges'), as it does for the shape of
+  the neck's back: the field is marked red, the design
+  keeps the value it had, and one saved with such a value has it put back
+  to its default as it is loaded.
 - An engraved pattern's spacing (`body_engraving_spacing`) of 0 or less is
   refused by name: under 0 the scrolls were laid out without end, which
   froze the page.

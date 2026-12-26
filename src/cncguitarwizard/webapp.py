@@ -142,6 +142,7 @@ from .render.svg import (
     render_volute_view_svg,
 )
 from .setting_conditions import ABOVE_ZERO, APPLIES_WHEN, NOT_EMPTY
+from .setting_limits import MORE_THAN_0
 from .setting_pictures import SETTING_PICTURES
 from .workflows import PART_ORDER, Prototype001Build
 
@@ -600,7 +601,8 @@ def parameter_schema() -> dict[str, Any]:
         (``setting_conditions.APPLIES_WHEN``), each to its conditions, any
         one of them the values other settings must have (``any_text``
         standing for any text but none), the page hiding it while none
-        hold. ``locking_nut_widths``
+        hold; ``more_than_0`` the settings the page refuses at 0 or less
+        (``setting_limits.MORE_THAN_0``). ``locking_nut_widths``
         maps each locking nut to its width, the least ``nut_width`` it fits
         (the form widens the neck to it);
         ``neck_templates`` each neck template (``NECK_TEMPLATES``) to
@@ -657,6 +659,7 @@ def parameter_schema() -> dict[str, Any]:
         },
         "any_text": NOT_EMPTY,
         "above_zero": ABOVE_ZERO,
+        "more_than_0": sorted(MORE_THAN_0),
         "styles": {
             key: {"label": style.label, "instruments": list(style.instruments)}
             for key, style in STYLES.items()

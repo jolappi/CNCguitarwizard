@@ -74,7 +74,10 @@ Python.
    — none would be no volute, so it is turned off for that — checked
    again as the switch is turned on or off; and one under its least
    (`LEAST`): the shape of the neck's back (`neck_profile_exponent`) under
-   2, a round C. A design loaded with such a value has it put back to its
+   2, a round C; and any of the sizes a design does not build with at 0
+   (`setting_limits.MORE_THAN_0`: the nut's width, the fretboard's radius, a
+   hole's diameter…) at 0 or less, a place, an angle or a size that is off
+   at 0 taking it as before. A design loaded with such a value has it put back to its
    default, and the status line says so. An editor's copy is checked as
    the field it copies (`data-copy-of`) and passes only a value that reads
    and stands on to its form field, and Build names the field it stops
