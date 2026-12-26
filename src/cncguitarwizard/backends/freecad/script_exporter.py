@@ -593,6 +593,18 @@ class FreeCADScriptExporter:
         body_source = self._render_body(
             body, body_object_name, neck_through, tray_tool_radius
         )
+        if body_source and neck_through is not None:
+            # The block runs on under the neck, one piece of wood with it:
+            # the rods' routes go on into it.
+            block_routes = self._render_truss_rod_cut(
+                truss_rod_channel, "neck_block_shape"
+            ) + self._render_carbon_rod_cut(carbon_rods, "neck_block_shape")
+            if block_routes:
+                body_source += (
+                    "neck_block_shape = neck_block_feature.Shape\n"
+                    f"{block_routes}"
+                    "neck_block_feature.Shape = neck_block_shape\n"
+                )
         # A round heel end cuts the neck, the fretboard and its binding
         # back to it.
         heel_trim_source = self._render_heel_end_trim(neck_surface.neck_outline)
@@ -3258,6 +3270,7 @@ class FreeCADScriptExporter:
     @staticmethod
     def _render_truss_rod_cut(
         channel: TrussRodChannel | None,
+        target: str = "neck_shape",
     ) -> str:
         """Return FreeCAD commands that subtract a rectangular rod channel.
 
@@ -3265,6 +3278,9 @@ class FreeCADScriptExporter:
         behind the nut, or its hole's start and the hole drilled on from it
         under the nut: its channel is cut with its walnut
         (``_render_vintage_truss_rod``).
+
+        ``target`` is the shape it is cut from: the neck, or the body's
+        block that is one piece of wood with it.
         """
         if channel is None or (
             channel.routed_from == "back" and not channel.adjuster_boundary
@@ -3294,8 +3310,8 @@ class FreeCADScriptExporter:
                 "    )\n"
                 f"    for index in range({count})\n"
                 "]\n"
-                "neck_shape = require_shape(\n"
-                f"    neck_shape.cut({name}).removeSplitter(),\n"
+                f"{target} = require_shape(\n"
+                f"    {target}.cut({name}).removeSplitter(),\n"
                 f"    {label!r},\n"
                 ")\n"
             )
@@ -3309,8 +3325,8 @@ class FreeCADScriptExporter:
                 f"    App.Vector({start!r}, 0.0, {-bore.axis_depth!r}),\n"
                 "    App.Vector(1.0, 0.0, 0.0),\n"
                 ")\n"
-                "neck_shape = require_shape(\n"
-                "    neck_shape.cut(truss_rod_bore),\n"
+                f"{target} = require_shape(\n"
+                f"    {target}.cut(truss_rod_bore),\n"
                 f"    {label!r},\n"
                 ")\n"
             )
@@ -3346,8 +3362,8 @@ class FreeCADScriptExporter:
             "truss_rod_shape = Part.makeBox("
             f"{max(xs) - min(xs)!r}, {channel.width!r}, {channel.depth + 5.0!r}, "
             f"App.Vector({min(xs)!r}, {-channel.width / 2.0!r}, {-channel.depth!r}))\n"
-            "neck_shape = require_shape(\n"
-            "    neck_shape.cut(truss_rod_shape),\n"
+            f"{target} = require_shape(\n"
+            f"    {target}.cut(truss_rod_shape),\n"
             '    "truss-rod cut",\n'
             ")\n"
         )
@@ -3389,8 +3405,11 @@ class FreeCADScriptExporter:
         return source
 
     @staticmethod
-    def _render_carbon_rod_cut(rods: CarbonRods | None) -> str:
-        """Return the carbon fibre bars' channels cut into the neck's top.
+    def _render_carbon_rod_cut(
+        rods: CarbonRods | None, target: str = "neck_shape"
+    ) -> str:
+        """Return the carbon fibre bars' channels cut into the neck's top,
+        or into ``target`` as the truss rod's route is.
 
         Each as a row of short boxes reaching 5 mm above the top, as the
         truss rod's route is (see ``_render_truss_rod_cut``).
@@ -3412,8 +3431,8 @@ class FreeCADScriptExporter:
             "    for y in carbon_rod_channel_ys\n"
             f"    for index in range({count})\n"
             "]\n"
-            "neck_shape = require_shape(\n"
-            "    neck_shape.cut(carbon_rod_channels).removeSplitter(),\n"
+            f"{target} = require_shape(\n"
+            f"    {target}.cut(carbon_rod_channels).removeSplitter(),\n"
             '    "carbon rod channels",\n'
             ")\n"
         )

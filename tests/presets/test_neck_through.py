@@ -226,3 +226,23 @@ def test_a_one_piece_guitar_is_cut_whole_with_its_neck() -> None:
     assert layout["neck_through"] is None
     assert not any(polygon["name"] == "Neck pocket" for polygon in layout["polygons"])
     assert replace(parameters, neck_angle=2.0).neck_angle_degrees == 0.0
+
+
+@pytest.mark.parametrize("joint", ["neck_through", "one_piece"])
+def test_the_models_block_has_the_rods_routes_in_it(joint: str) -> None:
+    # The block and the neck are drawn as two solids in one place: a route
+    # cut in the neck alone was filled by the block.
+    parameters = replace(
+        Prototype001Parameters(), neck_joint=joint, neck_carbon_rods=True
+    )
+    source = FreeCADScriptExporter().render_prototype001(parameters.build())
+    block = source[source.index("neck_block_shape = neck_block_feature.Shape") :]
+    assert "neck_block_shape.cut(truss_rod_shape)" in block
+    assert "neck_block_shape.cut(truss_rod_sleeve_shapes)" in block
+    assert "neck_block_shape.cut(carbon_rod_channels)" in block
+    assert "neck_block_feature.Shape = neck_block_shape" in block
+    # A bolt-on neck's body has no block.
+    bolt_on = FreeCADScriptExporter().render_prototype001(
+        Prototype001Parameters().build()
+    )
+    assert "neck_block" not in bolt_on
