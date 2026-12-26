@@ -1,5 +1,6 @@
 """Tests for the loft-ready three-dimensional neck-back surface."""
 
+import math
 from dataclasses import FrozenInstanceError
 from typing import Callable
 
@@ -518,3 +519,11 @@ def test_surface_rejects_invalid_parameters(
 ) -> None:
     with pytest.raises(NeckGeometryError):
         create_surface()
+
+
+@pytest.mark.parametrize("exponent", [0.0, 1.9, math.nan, math.inf])
+def test_the_backs_shape_under_2_is_refused_by_its_settings_name(
+    exponent: float,
+) -> None:
+    with pytest.raises(NeckGeometryError, match="neck_profile_exponent.*at least 2"):
+        NeckBackSurface(make_outline(), 17.0, 19.0, 20.0, exponent=exponent)

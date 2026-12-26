@@ -146,7 +146,6 @@ class NeckBackSurface:
             self.first_fret_thickness,
             self.twelfth_fret_thickness,
             self.final_fret_thickness,
-            self.exponent,
         )
         if not all(math.isfinite(value) and value > 0.0 for value in dimensions):
             raise NeckGeometryError(
@@ -160,8 +159,11 @@ class NeckBackSurface:
             raise NeckGeometryError(
                 "Neck-back thickness must not decrease toward the heel."
             )
-        if self.exponent < 2.0:
-            raise NeckGeometryError("Neck-back surface exponent must be at least two.")
+        if not math.isfinite(self.exponent) or self.exponent < 2.0:
+            raise NeckGeometryError(
+                "The neck back's shape (neck_profile_exponent) must be at least "
+                "2: 2 is a round C, 3 to 4 a fuller, flatter D or U."
+            )
         if self.profile_sample_count < 3 or self.profile_sample_count % 2 == 0:
             raise NeckGeometryError(
                 "Profile sample count must be an odd integer of at least three."

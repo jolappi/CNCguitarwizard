@@ -608,6 +608,16 @@ def test_the_volutes_depth_is_refused_at_0_while_the_volute_is_on() -> None:
     assert "if (event.target.dataset.name !== switchName) continue;" in script
 
 
+def test_the_shape_of_the_necks_back_is_refused_under_its_least() -> None:
+    # At 0 the neck and the fretboard were not drawn at all.
+    script = (ROOT / "site" / "app.js").read_text(encoding="utf-8")
+
+    rules = script[script.index("const LEAST = {") :]
+    rules = rules[: rules.index("};")]
+    assert "neck_profile_exponent: { value: 2, why:" in rules
+    assert "if (least && value < least.value) return" in script
+
+
 def test_a_flat_headstocks_root_and_the_heel_are_drawn_as_two_lines() -> None:
     script = (ROOT / "site" / "app.js").read_text(encoding="utf-8")
     layout = (ROOT / "site" / "desktop.js").read_text(encoding="utf-8")

@@ -99,8 +99,8 @@ FIELD_HELP: dict[str, str] = {
         "body_neck_pocket_depth sets it."
     ),
     "neck_profile_exponent": (
-        "The shape of the neck's back in cross-section: 2 is a round C; "
-        "larger values (3 to 4) a fuller, flatter D or U."
+        "The shape of the neck's back in cross-section: 2, the least it can "
+        "be, is a round C; larger values (3 to 4) a fuller, flatter D or U."
     ),
     "neck_angle": (
         "Tilts a bolt-on neck back by this many degrees, the headstock toward "

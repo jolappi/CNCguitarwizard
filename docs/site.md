@@ -72,7 +72,10 @@ Python.
    switch (`POSITIVE_WHILE_ON`, `settingProblem`): the volute's depth
    (`headstock_pointed_volute_depth`) at 0 or less while the volute is on
    — none would be no volute, so it is turned off for that — checked
-   again as the switch is turned on or off. An editor's copy is checked as
+   again as the switch is turned on or off; and one under its least
+   (`LEAST`): the shape of the neck's back (`neck_profile_exponent`) under
+   2, a round C. A design loaded with such a value has it put back to its
+   default, and the status line says so. An editor's copy is checked as
    the field it copies (`data-copy-of`) and passes only a value that reads
    and stands on to its form field, and Build names the field it stops
    at (*Thickness (body_thickness): Needs a number*), marks it, and

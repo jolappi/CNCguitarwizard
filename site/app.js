@@ -1460,8 +1460,16 @@ const POSITIVE_WHILE_ON = {
   headstock_pointed_volute_depth: "headstock_pointed_volute",
 };
 
-// Why a setting's value cannot stand beside the others, or null.
+// Settings with a least value that is not plain from their names: the
+// shape of the neck's back, a round C at 2 (0 is no shape at all).
+const LEAST = {
+  neck_profile_exponent: { value: 2, why: "2 is a round C, 3 to 4 a fuller, flatter D or U" },
+};
+
+// Why a setting's value cannot stand, by itself or beside the others, or null.
 function settingProblem(name, value) {
+  const least = LEAST[name];
+  if (least && value < least.value) return `At least ${least.value}: ${least.why}`;
   const switchName = POSITIVE_WHILE_ON[name];
   if (!switchName || value > 0) return null;
   const on = form.querySelector(`[data-set='prototype'][data-name='${switchName}']`);

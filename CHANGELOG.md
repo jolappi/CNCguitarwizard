@@ -2154,6 +2154,11 @@
 
 ### Fixed
 
+- The shape of the neck's back (`neck_profile_exponent`) can no longer be
+  set under 2 in the web app: at 0 the neck and the fretboard were not
+  drawn, and the error did not say which setting was wrong. The field is
+  marked red with the reason, a design saved with such a value has it put
+  back to 2 as it is loaded, and the model's error names the setting.
 - The FreeCAD model of a neck-through or one-piece guitar has the truss
   rod's route, its sleeve's and the carbon bars' channels in the body's
   block too: cut in the neck alone, they were filled again by the block,
