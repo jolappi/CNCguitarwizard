@@ -623,9 +623,26 @@ def _nut_filler_note(truss: TrussRodChannel, shelf: float) -> tuple[str, ...]:
 
 
 def _adjuster_notes(geometry: Prototype001Geometry) -> tuple[str, ...]:
-    """Return how the truss rod's adjuster without a spoke wheel is reached."""
+    """Return how the truss rod's adjuster is reached: a spoke wheel's in
+    the neck, or one without a spoke wheel."""
     truss = geometry.truss_rod_channel
-    heel_end = truss.neck_outline.last_fret_position + truss.neck_outline.heel_length
+    heel_end = truss.neck_outline.heel_end_position
+    if truss.wheel_recess is not None:
+        front, back = truss.wheel_recess
+        where, board = (
+            ("the neck's end", "the fretboard's end")
+            if truss.recess_in_end
+            else ("the neck between its last two frets", "the fretboard")
+        )
+        return (
+            f"The truss rod's {truss.nut_diameter:g} x {truss.nut_length:g} mm "
+            f"spoke wheel turns in a recess in {where}, "
+            f"{2.0 * max(p.y for p in truss.adjuster_boundary):g} mm wide, "
+            f"{back - front:g} mm long and {truss.adjuster_depth:g} mm deep "
+            f"from the glue face; the same recess is cut through {board} "
+            "(Fretboard_outline). Lay the rod in before the fretboard is "
+            "glued on, and keep glue out of the recess.",
+        )
     if truss.adjustment_side == "heel" and math.isclose(truss.end_position, heel_end):
         return (
             "The route runs out through the heel's end: the rod's adjuster nut "
@@ -1238,15 +1255,26 @@ def plan_neck_machining(
                 )
             )
         if truss.adjuster_boundary:
+            opening = truss.adjuster_boundary
+            if truss.wheel_in_neck and geometry.neck_through is None:
+                # A spoke wheel's recess: out past the heel's end, so it
+                # opens cleanly through its end face.
+                past = tool.tool_radius + 1.0
+                heel_end = truss.neck_outline.heel_end_position
+                opening = tuple(
+                    Point2D(p.x + past, p.y) if p.x >= heel_end else p for p in opening
+                )
             paths.append(
                 pocket(
                     # A bullet rod's nut sits in it, or goes in through it.
-                    "Truss-rod access trough"
+                    "Truss-rod spoke wheel recess"
+                    if truss.wheel_in_neck
+                    else "Truss-rod access trough"
                     if from_top
                     else "Truss-rod bullet hole start"
                     if drilled
                     else "Truss-rod bullet trough",
-                    top_frame.polygon(truss.adjuster_boundary),
+                    top_frame.polygon(opening),
                     board + (truss.axis_depth if round_floor else truss.adjuster_depth),
                     tool,
                 )
@@ -1410,6 +1438,7 @@ def plan_neck_machining(
             "straight through on a drill press."
         ),
     )
+    sleeve_from = "the spoke wheel's recess" if truss.wheel_in_neck else "the heel end"
     truss_notes = (
         *(
             (
@@ -1424,7 +1453,7 @@ def plan_neck_machining(
             (
                 f"The truss-rod adjuster's sleeve sits in a {truss.bore.diameter:g} "
                 f"mm slot cut here along the rod's axis, "
-                f"{truss.bore.end - truss.bore.start:g} mm in from the heel end "
+                f"{truss.bore.end - truss.bore.start:g} mm in from {sleeve_from} "
                 f"and {truss.bore.floor_depth:g} mm deep (its axis "
                 f"{truss.bore.axis_depth:g} mm below the glue face): the "
                 "fretboard closes it over, so no bore is drilled.",
@@ -1433,8 +1462,8 @@ def plan_neck_machining(
             else (
                 f"Drill the truss-rod adjuster's sleeve bore by hand: "
                 f"{truss.bore.diameter:g} mm, "
-                f"{truss.bore.end - truss.bore.start:g} mm in from the heel "
-                "end along the rod's axis, "
+                f"{truss.bore.end - truss.bore.start:g} mm in from "
+                f"{sleeve_from} along the rod's axis, "
                 f"{truss.bore.axis_depth:g} mm below the glue face.",
             )
             if from_top and truss.bore is not None

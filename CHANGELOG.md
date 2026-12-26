@@ -232,6 +232,24 @@
 
 ### Added
 
+- A truss rod's spoke wheel in the fretboard's end
+  (`truss_rod_spoke_wheel` "fretboard_end"): a recess for the wheel
+  through the end of the board and down into the neck, so it is turned
+  from above and the body gets no notch. `truss_rod_sleeve_length` (12 mm)
+  is the sleeve from the rod to the wheel, `truss_rod_nut_length` x
+  `truss_rod_nut_diameter` (6 x 15 mm) the wheel, with 1 mm of room all
+  round it. The neck runs on past the last fret as far as that needs
+  (`neck_end_length`, 11.3 mm on the default guitar), keeping
+  `MIN_WHEEL_FRET_WOOD` (3 mm) of board behind the last fret's slot, and
+  the board to the heel's end. Cut in `Neck_top` and `Fretboard_outline`,
+  and shown in the FreeCAD model, the drawings and the quick 3D model. The
+  wheel's and sleeve's sizes are no longer behind *Advanced* in the web app.
+- That recess between the last two frets instead (`truss_rod_spoke_wheel`
+  "between_frets"): a hole through the board in the middle of the last fret
+  space, 7 x 18 mm for a 6 x 15 mm wheel, the neck's end and length left as
+  they are. It is refused where less than `MIN_WHEEL_SPACE_WOOD` (0.7 mm)
+  of board would be left beside either fret's slot, and a marker at the
+  last fret is left out.
 - Scythe fret markers: the reaper's scythe, traced from one a builder drew
   and imported for a guitar, its blade toward the bass edge. `scythe`
   sets one at every marker fret, `scythe_pair` two at the 12th and 24th,
@@ -2135,6 +2153,8 @@
 - The parameter sheet's `fretboard_end_position` is the board's end where
   it is cut back to the heel's end (fanned or slanted frets), no longer its
   uncut surface's, 2 mm and more further on.
+- The web app shows the truss rod's sleeve and access settings for a
+  low-profile rod with a spoke wheel, which they change.
 - An imported marker shrunk into a short fret space is thickened there
   evenly until the inlay cutter gets into all of it but its pointed tips.
   A handle under 1 mm wide was left out of the G-code without a word (most

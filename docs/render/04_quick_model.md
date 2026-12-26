@@ -7,7 +7,8 @@ draws the design's own surfaces as triangle meshes instead, in a second or
 two (`render.preview3d`, `webapp.quick_model`).
 
 It is a model to look at, not to build from: holes, the truss-rod
-channel and the wiring are left out, and the hardware is in typical
+channel and the wiring are left out (a spoke wheel's recess in the neck
+shows), and the hardware is in typical
 sizes; the build's STEP and FreeCAD model are the exact ones.
 
 ## The parts

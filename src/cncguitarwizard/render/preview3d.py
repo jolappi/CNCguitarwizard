@@ -19,7 +19,8 @@ two — to try a change and see it at once.
 The neck and the fretboard are tilted back onto the body as the build
 tilts them (``Prototype001Geometry.neck_tilt``).
 
-Holes, the truss-rod channel and the wiring are left out. The hardware is
+Holes, the truss-rod channel and the wiring are left out, but a spoke
+wheel's recess in the neck shows, open to its top. The hardware is
 in detail sets of its own (``DETAILS``, ``detail_parts``), each drawn or
 not: frets, markers and the nut; tuners; pickguard, pickups and knobs;
 bridge and strings — each in typical sizes, to look right, not to build
@@ -47,6 +48,9 @@ if TYPE_CHECKING:
 
 PREVIEW_SPACING = 2.0
 """The body's sampling grid, in mm."""
+
+_RECESS_SPACING = 1.0
+"""The grid the neck's end round a spoke wheel's recess is sampled on, in mm."""
 
 _THROUGH = 0.05
 """How thin, in mm, the body (or a separate top) may be at a point and
@@ -159,16 +163,21 @@ def preview_parts(
     if nut is not None and not nut.is_locking:
         # A slotted nut: the board runs on past the nut line to hold it.
         rows = [*_board_past_the_nut(rows[0], nut), *rows]
-    board = tilt.piece(_rows_piece([_down_to_glue(row) for row in rows]))
-    body = _body_pieces(geometry.body, spacing)
-    neck = tilt.piece(_rows_piece(neck_rows))
+    if geometry.truss_rod_channel.wheel_in_neck:
+        board_pieces, neck_pieces = _round_the_wheel(geometry, rows, neck_rows)
+    else:
+        board_pieces = [_rows_piece([_down_to_glue(row) for row in rows])]
+        neck_pieces = [_rows_piece(neck_rows)]
+    board = [tilt.piece(piece) for piece in board_pieces]
+    body = _body_pieces(geometry.body, spacing, _wheel_in_the_block(geometry, spacing))
+    neck = [tilt.piece(piece) for piece in neck_pieces]
     parts = [
         _part("Body", body[:1]),
         # A one-piece neck's board is the neck's own wood.
         *(
-            (_part("Neck", [neck, board]),)
+            (_part("Neck", [*neck, *board]),)
             if geometry.fretboard_one_piece
-            else (_part("Neck", [neck]), _part("Fretboard", [board]))
+            else (_part("Neck", neck), _part("Fretboard", board))
         ),
     ]
     if len(body) > 1:
@@ -295,6 +304,73 @@ def _down_to_glue(row: Sequence[Point3D]) -> list[Point3D]:
     return [Point3D(first.x, first.y, 0.0), *row, Point3D(last.x, last.y, 0.0)]
 
 
+def _round_the_wheel(
+    geometry: Prototype001Geometry,
+    board_rows: Sequence[Sequence[Point3D]],
+    neck_rows: Sequence[Sequence[Point3D]],
+) -> tuple[list[_Piece], list[_Piece]]:
+    """Return the board's and the neck's pieces round a spoke wheel's recess.
+
+    The board's rows as far as the last fret ahead of the recess and the
+    neck's as far as the recess, then plates cut to the recess's shape on to
+    the board's and the heel's end: the board's, the neck's round the recess,
+    and the wood under its floor.
+    """
+    truss, outline = geometry.truss_rod_channel, geometry.neck_outline
+    surface = geometry.fretboard_surface
+    front = min(p.x for p in truss.adjuster_boundary)
+
+    def end_from(x: float, end: float) -> tuple[Point2D, ...]:
+        half = outline.half_width_at(front)
+        plate = truss.notched(outline.trimmed(_rectangle(x, end, -half, half)))
+        if truss.recess_in_end:
+            return plate
+        # A hole in the plate, a slit from its corner nearest the hole's.
+        hole = truss.adjuster_boundary
+        nearest = min(
+            range(len(plate)),
+            key=lambda k: math.dist((plate[k].x, plate[k].y), (hole[0].x, hole[0].y)),
+        )
+        plate = (*plate[nearest:], *plate[:nearest])
+        return (*plate, plate[0], *hole, hole[0])
+
+    def back(at: Point2D) -> float:
+        # The neck's back under a point: its last row's lowest there.
+        heights = [
+            a.z + (b.z - a.z) * (at.y - a.y) / (b.y - a.y)
+            for a, b in zip(neck_rows[-1], neck_rows[-1][1:], strict=False)
+            if min(a.y, b.y) <= at.y <= max(a.y, b.y) and a.y != b.y
+        ]
+        return min(heights, default=0.0)
+
+    ahead = [row for row in board_rows if max(point.x for point in row) < front]
+    heel_end = outline.heel_end_position + 1.0
+    board = [
+        _rows_piece([_down_to_glue(row) for row in ahead]),
+        _plate_piece(
+            end_from(
+                min(point.x for point in ahead[-1]),
+                outline.fretboard_end(surface.station_positions[-1]),
+            ),
+            _RECESS_SPACING,
+            _level(0.0),
+            lambda at: _board_top(surface, at.y),
+        ),
+    ]
+    before = [row for row in neck_rows if row[0].x < front]
+    neck = [
+        _rows_piece([*before, [Point3D(front, p.y, p.z) for p in neck_rows[-1]]]),
+        _plate_piece(end_from(front, heel_end), _RECESS_SPACING, back, _level(0.0)),
+        _plate_piece(
+            truss.adjuster_boundary,
+            _RECESS_SPACING,
+            back,
+            _level(-truss.adjuster_depth),
+        ),
+    ]
+    return board, neck
+
+
 def _rows_piece(rows: Sequence[Sequence[Point3D]]) -> _Piece:
     """Return a solid through ``rows`` (each across it, as many points
     each), closed between each row's two ends and at both end rows."""
@@ -340,8 +416,33 @@ def _cap(positions: list[float], loop: list[int]) -> list[int]:
 # ---- the body: heights on a grid ----------------------------------------------
 
 
-def _body_pieces(body: BodySolid, spacing: float) -> list[_Piece]:
-    """Return the body, or with a separate top the core and the cap."""
+def _wheel_in_the_block(
+    geometry: Prototype001Geometry, spacing: float
+) -> list[tuple[tuple[Point2D, ...], float]]:
+    """Return the spoke wheel's recess as a route in a neck-through's block,
+    which fills the neck's end, and its depth; none for any other neck.
+
+    It is a grid step wider and longer than the recess, inside the neck's own
+    wood, whose walls stand round it.
+    """
+    channel = geometry.truss_rod_channel
+    if geometry.neck_through is None or channel.wheel_recess is None:
+        return []
+    front, back = channel.wheel_recess
+    half = max(p.y for p in channel.adjuster_boundary) + spacing
+    if not channel.recess_in_end:
+        back += spacing
+    opening = _rectangle(front - spacing, back, -half, half)
+    return [(opening, channel.adjuster_depth)]
+
+
+def _body_pieces(
+    body: BodySolid,
+    spacing: float,
+    neck_routes: Sequence[tuple[tuple[Point2D, ...], float]] = (),
+) -> list[_Piece]:
+    """Return the body, or with a separate top the core and the cap, with
+    ``neck_routes`` (outline and depth) cut in its top as its own are."""
     outline = body.outline.points
     edge = _SegmentIndex(body.edge_points)
     x0, y0, columns, rows = _grid(outline, spacing)
@@ -361,9 +462,12 @@ def _body_pieces(body: BodySolid, spacing: float) -> list[_Piece]:
     # Routes from the top and from the back: the depth each cuts to.
     top_routes = _route_depths(
         [
-            (cavity.outline, cavity.depth)
-            for cavity in body.top_cavities
-            if cavity not in body.through_cavities
+            *(
+                (cavity.outline, cavity.depth)
+                for cavity in body.top_cavities
+                if cavity not in body.through_cavities
+            ),
+            *neck_routes,
         ],
         x0,
         y0,

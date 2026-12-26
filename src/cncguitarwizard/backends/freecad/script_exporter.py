@@ -615,6 +615,19 @@ class FreeCADScriptExporter:
             if heel_trim_source
             else ""
         )
+        if truss_rod_channel is not None and truss_rod_channel.wheel_in_neck:
+            # The spoke wheel's recess, through the board.
+            opening = _spoke_wheel_opening(truss_rod_channel)
+            front, side = opening[0].x, opening[0].y
+            board_trim_source += (
+                "fretboard_shape = require_shape(\n"
+                "    fretboard_shape.cut(Part.makeBox(\n"
+                f"        {opening[1].x - front!r}, {-2.0 * side!r}, 60.0,\n"
+                f"        App.Vector({front!r}, {side!r}, -30.0),\n"
+                "    )),\n"
+                "    'spoke wheel recess in the board',\n"
+                ")\n"
+            )
         binding_source = self._render_fretboard_binding(
             surface_rows, fretboard_binding_width, fretboard_object_name
         )
@@ -3374,7 +3387,18 @@ class FreeCADScriptExporter:
                 f"truss_rod_pocket_shapes_{index}",
                 f"{part.name.lower()} cut",
             )
-        if channel.adjuster_boundary:
+        if channel.wheel_in_neck:
+            # A spoke wheel's recess, one in the neck's end out through the
+            # heel end, but no further into a block that runs on.
+            source += pieces(
+                _spoke_wheel_opening(channel)
+                if target == "neck_shape"
+                else channel.adjuster_boundary,
+                channel.adjuster_depth,
+                "truss_rod_nut_shapes",
+                "truss-rod spoke wheel recess",
+            )
+        elif channel.adjuster_boundary:
             source += pieces(
                 channel.adjuster_boundary,
                 channel.adjuster_depth,
@@ -4067,6 +4091,16 @@ CARVE_PLATEAU_LIFT = 0.3
 stands, in mm: the first 0.3 mm of the fall's start is left (the G-code
 cuts it), and the cut crosses the top cleanly instead of nearly tangent,
 where it failed quietly."""
+
+
+def _spoke_wheel_opening(channel: TrussRodChannel) -> tuple[Point2D, ...]:
+    """Return a spoke wheel's recess in the neck in plan, one in its end 1 mm
+    on out past the heel end, so that no face of the cut lies in the end's."""
+    heel_end = channel.neck_outline.heel_end_position
+    return tuple(
+        Point2D(p.x + 1.0, p.y) if p.x >= heel_end else p
+        for p in channel.adjuster_boundary
+    )
 
 
 def _wing_sides(neck_through: NeckThrough) -> dict[str, tuple[float, float]]:

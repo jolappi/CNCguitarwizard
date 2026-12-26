@@ -44,6 +44,13 @@ NO_LOCKING_NUT = ("auto", "none")
 """``locking_nut`` values that may leave the nut a nut ("auto" fits one
 only with a Floyd Rose bridge)."""
 
+NO_WHEEL_IN_THE_END = ("auto", "yes", "between_frets", "no")
+"""``truss_rod_spoke_wheel``'s values but ``"fretboard_end"``: with a wheel's
+recess in the fretboard's end the board always ends at the heel's end."""
+
+ALWAYS_A_WHEEL = ("yes", "fretboard_end", "between_frets")
+"""``truss_rod_spoke_wheel``'s values that fit a wheel to any rod."""
+
 ANY_LOCKING_NUT = ("auto", "r2", "r3", "r7", "r8")
 """``locking_nut`` values that may fit a locking nut."""
 
@@ -190,7 +197,14 @@ APPLIES_WHEN: dict[str, tuple[Condition, ...]] = {
     # The fretboard's end and scallops; a one-piece neck's top is its
     # playing surface: its truss rod goes in from the back, and it has no
     # board of its own to bind.
-    **_when("fretboard_end_extension", {"fretboard_end": ("auto", "fret")}),
+    **_when("fretboard_end", {"truss_rod_spoke_wheel": NO_WHEEL_IN_THE_END}),
+    **_when(
+        "fretboard_end_extension",
+        {
+            "fretboard_end": ("auto", "fret"),
+            "truss_rod_spoke_wheel": NO_WHEEL_IN_THE_END,
+        },
+    ),
     **_when(
         "truss_rod_install fretboard_binding_width neck_carbon_rods",
         {"fretboard_one_piece": (False,)},
@@ -224,31 +238,35 @@ APPLIES_WHEN: dict[str, tuple[Condition, ...]] = {
     ),
     **_when(
         "truss_rod_access_length",
-        {"truss_rod_profile": ("standard",), "truss_rod_spoke_wheel": ("auto", "yes")},
+        {"truss_rod_profile": ("standard",), "truss_rod_spoke_wheel": ("auto",)},
+        {"truss_rod_spoke_wheel": ALWAYS_A_WHEEL},
     ),
     **_when("truss_rod_start", {"truss_rod_adjustment": ("heel",)}),
+    # An adjuster's sleeve is a spoke wheel's at the heel ("auto" fits a
+    # low-profile rod none).
     **_when(
-        "truss_rod_sleeve_bore",
+        "truss_rod_sleeve_bore truss_rod_sleeve_length",
         {
             "truss_rod_adjustment": ("heel",),
-            "truss_rod_spoke_wheel": ("auto", "yes"),
+            "truss_rod_spoke_wheel": ("auto",),
             "truss_rod_profile": ("standard",),
         },
-    ),
-    **_when(
-        "truss_rod_sleeve_length",
         {
             "truss_rod_adjustment": ("heel",),
-            "truss_rod_spoke_wheel": ("auto", "yes"),
-            "truss_rod_profile": ("standard",),
+            "truss_rod_spoke_wheel": ALWAYS_A_WHEEL,
         },
     ),
     **_when(
         "truss_rod_sleeve_diameter",
         {
             "truss_rod_adjustment": ("heel",),
-            "truss_rod_spoke_wheel": ("auto", "yes"),
+            "truss_rod_spoke_wheel": ("auto",),
             "truss_rod_profile": ("standard",),
+            "truss_rod_sleeve_bore": (True,),
+        },
+        {
+            "truss_rod_adjustment": ("heel",),
+            "truss_rod_spoke_wheel": ALWAYS_A_WHEEL,
             "truss_rod_sleeve_bore": (True,),
         },
     ),

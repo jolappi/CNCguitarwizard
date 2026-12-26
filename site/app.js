@@ -1300,10 +1300,13 @@ document.addEventListener("keydown", (event) => {
 });
 
 // Names that read better otherwise: the machine's travel is the area it
-// can machine.
+// can machine, the truss rod's nut its spoke wheel where it has one.
 const FIELD_LABELS = {
   machine_x_travel: "Machining area X",
   machine_y_travel: "Machining area Y",
+  truss_rod_sleeve_diameter: "Truss rod sleeve hole diameter",
+  truss_rod_nut_diameter: "Truss rod spoke wheel (nut) diameter",
+  truss_rod_nut_length: "Truss rod spoke wheel (nut) length",
 };
 
 // A field's name in words: "body_pickup_frame_direction" reads "Pickup
@@ -7938,7 +7941,7 @@ form.addEventListener("change", (event) => {
 // otherwise for one of them while it is chosen goes back to a rod routed
 // from the top.
 const VINTAGE_ROD = {
-  truss_rod_spoke_wheel: [(value) => value !== "yes", "auto"],
+  truss_rod_spoke_wheel: [(value) => value === "auto" || value === "no", "auto"],
   truss_rod_profile: [(value) => value === "standard", "standard"],
   headstock_angle: [(value) => Number(value) === 0, 0],
 };
@@ -7976,6 +7979,20 @@ form.addEventListener("change", (event) => {
   if (!changed.length) return;
   syncMirrors();
   setStatus(`For the truss rod chosen: ${changed.join(", ")}`, "ok");
+});
+// A spoke wheel in the neck is turned at the heel: choosing it
+// adjusts the rod there, and adjusting the rod at the headstock instead
+// goes back to the usual wheel. The last choice wins.
+form.addEventListener("change", (event) => {
+  const field = (name) => form.querySelector(`[data-set='prototype'][data-name='${name}']`);
+  const wheel = field("truss_rod_spoke_wheel");
+  const adjustment = field("truss_rod_adjustment");
+  if (!wheel || !adjustment || ![wheel, adjustment].includes(event.target)) return;
+  if (!["fretboard_end", "between_frets"].includes(wheel.value) || adjustment.value === "heel") return;
+  const [control, value] = event.target === wheel ? [adjustment, "heel"] : [wheel, "auto"];
+  setControlValue(control, value);
+  syncMirrors();
+  setStatus(`For the truss rod chosen: ${fieldLabel(control.dataset.name)} ${value}`, "ok");
 });
 // What a change makes apply, or not, is shown or hidden at once.
 form.addEventListener("change", showApplicableSettings);

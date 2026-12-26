@@ -298,6 +298,13 @@ def _given_blank(
 
 
 def fretboard_outline_polygon(geometry: Prototype001Geometry) -> tuple[Point2D, ...]:
+    """Return the board's plan outline as it is cut: with a truss rod's
+    spoke wheel's recess in its end, if it has one
+    (``TrussRodChannel.notched``)."""
+    return geometry.truss_rod_channel.notched(_whole_board_polygon(geometry))
+
+
+def _whole_board_polygon(geometry: Prototype001Geometry) -> tuple[Point2D, ...]:
     """Return the board's plan outline with its rounded nut corners.
 
     The corners are the surface's own end rows, so slanted frets give a
@@ -806,11 +813,31 @@ def plan_fretboard_machining(
         if carrier is None and waste < flat.tool_diameter + 2.0
         else ()
     )
+    # A spoke wheel's recess between the last two frets is a hole of its own;
+    # one in the board's end is in its outline.
+    truss = geometry.truss_rod_channel
+    recess_paths: list[Toolpath] = []
+    recess_notes: tuple[str, ...] = ()
+    if truss.wheel_in_neck and not truss.recess_in_end:
+        recess_paths.append(
+            pocket(
+                "Truss-rod spoke wheel recess",
+                machine_polygon(truss.adjuster_boundary),
+                parameters.blank_thickness + flat.through_overshoot,
+                flat,
+            )
+        )
+        recess_notes = (
+            "The truss rod's spoke wheel's recess is cut through the board "
+            "between its last two frets. The wood between it and their slots is "
+            "thin: press those two frets in with a caul, do not hammer them.",
+        )
     outline_setup = Setup(
         "Fretboard_outline",
         "Fretboard outline - tapered profile with tabs",
         (
             *shelf_paths,
+            *recess_paths,
             profile(
                 "Fretboard outline with tabs",
                 machine_polygon(outline),
@@ -825,6 +852,7 @@ def plan_fretboard_machining(
             "sand them off.",
             *thin_frame,
             *shelf_notes,
+            *recess_notes,
             *binding_notes(
                 f"The board is cut {binding:g} mm narrower each side for its "
                 f"binding: glue {binding:g} mm strips along both long edges, "
@@ -888,7 +916,7 @@ def plan_fretboard_radius(
             "as the fretboard's thickness it is cut to."
         )
     ball = parameters.ball
-    outline = fretboard_outline_polygon(geometry)
+    outline = _whole_board_polygon(geometry)
     nut_x = min(point.x for point in outline)
     end_x = _centre_line_end(outline)
 

@@ -204,8 +204,8 @@ instead of bolting it: no neck bolts or ferrules, and the pocket only
 joint (a bolt-on pocket keeps `body_neck_pocket_clearance`, 0.15 mm). A
 neck angle works as for a bolt-on neck (the pocket's floor slopes; a Les
 Paul's 4 degrees, say). The neck never comes off, so a heel-adjusted
-truss rod needs its spoke wheel, turned through the body's notch; the
-neck's notes say to glue and clamp it in once it is finished and
+truss rod needs its spoke wheel, turned through the body's notch (or in
+the fretboard's end); the neck's notes say to glue and clamp it in once it is finished and
 fretted. A long tenon reaching under the neck pickup is not modelled.
 
 ## Neck-through

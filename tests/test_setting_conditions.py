@@ -198,6 +198,22 @@ def test_a_heel_setting_does_something_on_a_bolt_on_neck_only() -> None:
     assert model(through) == model((*through, ("heel_thickness", 24.0)))
 
 
+def test_a_low_profile_rods_spoke_wheel_shows_its_sleeve() -> None:
+    # "auto" fits a low-profile rod no wheel; one asked for has a sleeve.
+    low = replace(Prototype001Parameters(), truss_rod_profile="low_profile")
+    for wheel in ("yes", "fretboard_end", "between_frets"):
+        fitted = replace(low, truss_rod_spoke_wheel=wheel)
+        other = replace(fitted, truss_rod_sleeve_length=10.0)
+        assert (
+            other.build().truss_rod_channel.end_position
+            != fitted.build().truss_rod_channel.end_position
+        )
+        assert any(
+            all(getattr(fitted, name) in wanted for name, wanted in condition.items())
+            for condition in APPLIES_WHEN["truss_rod_sleeve_length"]
+        )
+
+
 def test_lettering_settings_wait_for_lettering() -> None:
     values = {f: getattr(DEFAULTS, f) for f in HINTS}
 

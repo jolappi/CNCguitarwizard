@@ -215,6 +215,15 @@ def _board_side(
     ]
 
 
+def _wheel_recess(geometry: Prototype001Geometry, plan: _View) -> list[str]:
+    """Return a spoke wheel's recess through the board, from above."""
+    truss = geometry.truss_rod_channel
+    if not truss.wheel_in_neck:
+        return []
+    opening = _plan(truss.adjuster_boundary)
+    return [plan.polygon(opening, HOLE, "Truss rod spoke wheel recess")]
+
+
 def _twelfth_row(geometry: Prototype001Geometry) -> Sequence[Point3D]:
     """Return the board's section at the twelfth fret (or its last)."""
     surface = geometry.fretboard_surface
@@ -252,6 +261,7 @@ def render_neck_svg(
             _plan(_fretboard_polygon(geometry)), _board_style(geometry), "The fretboard"
         )
     )
+    parts += _wheel_recess(geometry, plan)
     for slot in geometry.fret_layout.slots:
         parts.append(
             plan.line((slot.start.x, slot.start.y), (slot.end.x, slot.end.y), FRET)
@@ -431,6 +441,7 @@ def render_fretboard_svg(
                     )
                 )
             parts.append(plan.polygon(corners, SCALLOP, f"Scallop after fret {number}"))
+    parts += _wheel_recess(geometry, plan)
     zero = layout.zero_fret_slot
     named_slots = [
         *(((zero, "Zero fret slot"),) if zero is not None else ()),
@@ -477,6 +488,14 @@ def render_fretboard_svg(
             "The fretboard from the side",
         )
     )
+    recess = geometry.truss_rod_channel.wheel_recess
+    if recess is not None:
+        front, back = recess[0], min(recess[1], end)
+        opening = [(front, 0.0), (back, 0.0)]
+        opening += [(x, _board_top(geometry, x)) for x in (back, front)]
+        parts.append(
+            side.polygon(opening, HOLE, "Truss rod spoke wheel recess, from the side")
+        )
     depth = geometry.fret_slot_depth
     for number, slot in enumerate(layout.slots, 1):
         x = (slot.start.x + slot.end.x) / 2.0

@@ -181,10 +181,16 @@ def render_plan_view_svg(
                 f"Tuner hole, {tuner.side} {tuner.index}",
             )
         )
-    # A headstock-adjusted truss rod's trough shows in the headstock face.
+    # A headstock-adjusted truss rod's trough shows in the headstock face, a
+    # spoke wheel's recess in the fretboard.
     truss = geometry.truss_rod_channel
-    if truss.adjustment_side == "nut" and truss.adjuster_boundary:
-        parts.append(path(truss.adjuster_boundary, pocket, "Truss rod adjuster trough"))
+    if truss.adjuster_boundary:
+        title = (
+            "Truss rod spoke wheel recess"
+            if truss.wheel_in_neck
+            else "Truss rod adjuster trough"
+        )
+        parts.append(path(truss.adjuster_boundary, pocket, title))
     # A vintage rod's walnut in the neck's back, dashed as the carbon bars
     # under the fretboard: the strip over the rod and the teardrop plug
     # over its anchor.
@@ -362,12 +368,13 @@ def _fretboard_polygon(geometry: Prototype001Geometry) -> Sequence[Point2D]:
     Taken from the surface's end rows, so slanted frets slant both ends,
     and through the rows along a heel's flare.
     A board that runs on under the nut reaches the nut's seat further back,
-    and one reaching a round heel's end is rounded with it.
+    and one reaching a round heel's end is rounded with it. A spoke wheel's
+    recess is cut out of its end.
     """
     first, *rest = geometry.fretboard_surface.outline_rows()
     nut = geometry.locking_nut
     back = nut.seat_length if nut is not None and nut.on_fretboard else 0.0
-    return geometry.neck_outline.trimmed(
+    board = geometry.neck_outline.trimmed(
         (
             Point2D(first[0].x - back, first[0].y),
             *(Point2D(row[0].x, row[0].y) for row in rest),
@@ -375,6 +382,7 @@ def _fretboard_polygon(geometry: Prototype001Geometry) -> Sequence[Point2D]:
             Point2D(first[-1].x - back, first[-1].y),
         )
     )
+    return geometry.truss_rod_channel.notched(board)
 
 
 def _nut_polygon(geometry: Prototype001Geometry) -> Sequence[Point2D]:

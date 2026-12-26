@@ -122,6 +122,7 @@ from ..geometry.neck.nut_jig import (
 from ..geometry.neck.outline import HEEL_FLARE_SAMPLES, clip_to_heel_end
 from ..geometry.neck.reinforcement import CLEARANCE as CARBON_ROD_CLEARANCE
 from ..geometry.neck.reinforcement import CarbonRods
+from ..geometry.neck.truss_rod import LEAST_WHEEL_GAP, WHEEL_GAP, wheel_room
 from ..geometry.primitives import (
     ROUND,
     DrawnPoint,
@@ -451,6 +452,15 @@ a carved Les Paul top takes 3-5)."""
 
 MAX_NECK_ANGLE = 6.0
 """The steepest neck angle accepted, in degrees."""
+
+MIN_WHEEL_FRET_WOOD = 3.0
+"""The least fretboard left between the last fret's slot and a spoke wheel's
+recess in the board's end, in mm: wood for the fret to be pressed into."""
+
+MIN_WHEEL_SPACE_WOOD = 0.7
+"""The least fretboard left between a spoke wheel's recess between the last
+two frets and either one's slot, in mm: a 6 mm wheel's recess just fits the
+last space of 24 frets on a 609.6 mm scale."""
 
 TRUSS_ROD_MIN_FLOOR = 1.0
 """Wood left under a headstock-adjusted standard rod's deepest pocket, in
@@ -1700,13 +1710,25 @@ class Prototype001Parameters:
     # heel yes, at the headstock no). At the heel the wheel turns past the
     # heel end (above); without it the route runs right to the heel end,
     # the adjuster nut at its end face (no bore, no notch in the body:
-    # adjust with the neck off). At the headstock the wheel sits in an
-    # open trough behind the nut (truss_rod_nut_length + 4 mm, no cover);
-    # without it, behind a slotted (Fender) nut the key reaches the
-    # adjuster through a notch truss_rod_key_hole_diameter wide
-    # (truss_rod_nut_length + 2 mm long: the open start of its hole, all a
-    # router can cut), and behind a shelf nut the covered trough is cut.
-    truss_rod_spoke_wheel: Literal["auto", "yes", "no"] = "auto"
+    # adjust with the neck off). "fretboard_end": at the heel too, but the
+    # wheel in the neck itself, in a recess at its end through the
+    # fretboard and down into the neck, truss_rod_access_length long (empty:
+    # the wheel's length and 1 mm either side of it), the body left whole.
+    # The neck then runs on past the last fret as far as the recess and
+    # MIN_WHEEL_FRET_WOOD of board ahead of it need (neck_end_length), its
+    # board to the heel's end. "between_frets": in a recess in the middle of
+    # the last fret space instead, closed all round, the neck's end as it is
+    # without one; the wheel has 0.5 mm of room ahead of it and behind it
+    # there, and a marker at the last fret is left out. At the headstock
+    # the wheel sits in an open trough behind the nut
+    # (truss_rod_nut_length + 4 mm, no cover); without it, behind a
+    # slotted (Fender) nut the key reaches the adjuster through a notch
+    # truss_rod_key_hole_diameter wide (truss_rod_nut_length + 2 mm long:
+    # the open start of its hole, all a router can cut), and behind a
+    # shelf nut the covered trough is cut.
+    truss_rod_spoke_wheel: Literal[
+        "auto", "yes", "fretboard_end", "between_frets", "no"
+    ] = "auto"
     # truss_rod_trough: rout that trough (or the key's notch) in the
     # headstock face and cut its cover; off, leave it to be made by hand,
     # or not at all.
@@ -2153,11 +2175,81 @@ class Prototype001Parameters:
         """Return the derived distance from fret 24 to the flat heel start.
 
         ``heel_mounting_length`` is the user-facing, total length of the
-        bolt-on mounting block.  The small ``heel_length`` extension after
-        fret 24 is part of that total, so the flat block begins this far
-        before fret 24.
+        bolt-on mounting block.  The small ``neck_end_length`` extension
+        after fret 24 is part of that total, so the flat block begins this
+        far before fret 24.
         """
-        return self.heel_mounting_length - self.heel_length
+        return self.heel_mounting_length - self.neck_end_length
+
+    @property
+    def neck_end_length(self) -> float:
+        """Return how far the neck runs on past the last fret, in mm.
+
+        ``heel_length``; or, where a spoke wheel's recess in the fretboard's
+        end (``truss_rod_wheel_in_end``) needs more, the recess and
+        ``MIN_WHEEL_FRET_WOOD`` of board between it and the last fret's
+        slot, however that fret leans.
+        """
+        if not self.truss_rod_wheel_in_end:
+            return self.heel_length
+        _, (_, slot_reach) = self._slots_by_the_wheel()
+        wood = slot_reach + MIN_WHEEL_FRET_WOOD
+        return max(self.heel_length, wood + self._wheel_recess_length())
+
+    def _wheel_recess_length(self) -> float:
+        """Return how long a spoke wheel's recess in the neck is."""
+        if self.truss_rod_access_length is not None:
+            return self.truss_rod_access_length
+        gap = WHEEL_GAP if self.truss_rod_wheel_in_end else LEAST_WHEEL_GAP
+        return self.truss_rod_nut_length + 2.0 * gap
+
+    def _slots_by_the_wheel(self) -> tuple[tuple[float, float], tuple[float, float]]:
+        """Return where the last two frets cross the centre line, each with
+        how far its slot reaches from there along the neck over the width
+        of a spoke wheel's recess, however the fret leans."""
+        _, beside = wheel_room(self._wheel_recess_length(), self.truss_rod_nut_length)
+        half = self.truss_rod_nut_diameter / 2.0 + beside
+        before, last = (
+            (
+                fret.distance_from_nut,
+                abs(self.fret_skew.at(fret.distance_from_nut)) * half
+                + self.fret_slot_width / 2.0,
+            )
+            for fret in FretCalculator.calculate(
+                self.centre_scale, self.fret_count, self.checked_frets_per_octave
+            )[-2:]
+        )
+        return before, last
+
+    def _wheel_recess(self, outline: NeckOutline) -> tuple[float, float] | None:
+        """Return where a spoke wheel's recess in the neck starts and ends
+        along it, or ``None`` for a wheel elsewhere, or none.
+
+        Raises:
+            NeckGeometryError: When the last fret space is too short for it.
+        """
+        if not self.truss_rod_wheel_in_neck:
+            return None
+        length = self._wheel_recess_length()
+        if self.truss_rod_wheel_in_end:
+            end = outline.heel_end_position
+            return end - length, end
+        (before, reach), (last, last_reach) = self._slots_by_the_wheel()
+        front, back = before + reach, last - last_reach
+        spare = back - front - 2.0 * MIN_WHEEL_SPACE_WOOD
+        if length > spare + 1e-9:
+            longest = max(0.0, spare - 2.0 * LEAST_WHEEL_GAP)
+            raise NeckGeometryError(
+                f"The spoke wheel's recess, {length:g} mm long, does not fit between "
+                f"frets {self.fret_count - 1} and {self.fret_count}: their slots leave "
+                f"{back - front:.1f} mm, and {MIN_WHEEL_SPACE_WOOD:g} mm of wood must "
+                "stand beside each. Take a wheel at most "
+                f"{math.floor(longest * 10.0) / 10.0:g} mm long "
+                "(truss_rod_nut_length), or put it in the fretboard's end "
+                "(truss_rod_spoke_wheel fretboard_end)."
+            )
+        middle = (front + back) / 2.0
+        return middle - length / 2.0, middle + length / 2.0
 
     @property
     def headstock_shoulder_distance(self) -> float:
@@ -3531,7 +3623,8 @@ class Prototype001Parameters:
     @property
     def board_to_heel_end(self) -> bool:
         """Return whether the fretboard ends at the heel's end
-        (``fretboard_end``), cut back to it.
+        (``fretboard_end``), cut back to it: always with a spoke wheel's
+        recess in the board's end.
 
         Raises:
             FretboardGeometryError: For an unknown ``fretboard_end``.
@@ -3541,6 +3634,8 @@ class Prototype001Parameters:
                 f"Unknown fretboard end {self.fretboard_end!r}: choose auto, "
                 "fret or heel."
             )
+        if self.truss_rod_wheel_in_end:
+            return True
         if self.fretboard_end == "auto":
             return self.bass_scale_length is not None or self.fret_slant_angle != 0.0
         return self.fretboard_end == "heel"
@@ -3626,14 +3721,25 @@ class Prototype001Parameters:
         on a standard rod laid in from the top (a vintage rod's nut is
         plain).
         """
-        if self.truss_rod_from_back:
-            return self.truss_rod_spoke_wheel == "yes"
         if self.truss_rod_spoke_wheel == "auto":
             return (
                 self.truss_rod_adjustment == "heel"
                 and self.truss_rod_profile == "standard"
+                and not self.truss_rod_from_back
             )
-        return self.truss_rod_spoke_wheel == "yes"
+        return self.truss_rod_spoke_wheel != "no"
+
+    @property
+    def truss_rod_wheel_in_neck(self) -> bool:
+        """Return whether the spoke wheel turns in a recess in the neck and
+        the fretboard (``truss_rod_spoke_wheel`` "fretboard_end" or
+        "between_frets")."""
+        return self.truss_rod_spoke_wheel in ("fretboard_end", "between_frets")
+
+    @property
+    def truss_rod_wheel_in_end(self) -> bool:
+        """Return whether that recess is in the neck's end (``"fretboard_end"``)."""
+        return self.truss_rod_spoke_wheel == "fretboard_end"
 
     @property
     def truss_rod_from_back(self) -> bool:
@@ -3698,6 +3804,13 @@ class Prototype001Parameters:
             return back
         heel = self.truss_rod_adjustment == "heel"
         wheel = self.truss_rod_spoke_wheel_fitted
+        recess = self._wheel_recess(outline)
+        if recess is not None and not heel:
+            raise NeckGeometryError(
+                "A spoke wheel in the neck is turned at the heel: set "
+                "truss_rod_adjustment to heel, or truss_rod_spoke_wheel to auto, "
+                "yes or no."
+            )
         key_notch = self._truss_rod_key_notch()
         shelf = self.nut_seat_length() + self.nut_shelf_reach()
         access = self.truss_rod_access_length
@@ -3751,7 +3864,20 @@ class Prototype001Parameters:
                 if low
                 else self.truss_rod_axis_depth
             ),
+            wheel_recess=recess,
         )
+        if (
+            recess is not None
+            and not self.neck_runs_through
+            and channel.adjuster_depth + TRUSS_ROD_MIN_FLOOR
+            > self.heel_thickness + 1e-9
+        ):
+            raise NeckGeometryError(
+                f"The spoke wheel's recess is {channel.adjuster_depth:g} mm deep, "
+                f"which would break through the {self.heel_thickness:g} mm heel "
+                "(heel_thickness): make the heel thicker, or let the wheel turn "
+                "past it in the body (truss_rod_spoke_wheel yes)."
+            )
         if not heel and wheel and channel.adjuster_boundary:
             # The wheel's trough by the nut: an angled headstock's root is
             # only its thickness deep there, a flat one's set down too.
@@ -3831,7 +3957,7 @@ class Prototype001Parameters:
                 text
                 for wrong, text in (
                     (
-                        self.truss_rod_spoke_wheel == "yes",
+                        self.truss_rod_spoke_wheel not in ("auto", "no"),
                         "has a plain nut: set truss_rod_spoke_wheel to auto or no",
                     ),
                     (
@@ -4026,6 +4152,11 @@ class Prototype001Parameters:
             end, outside = heel_end - 12.0, 0.0
         else:
             end = heel_end - (self.truss_rod_sleeve_length if heel else 12.0)
+            recess = self._wheel_recess(outline)
+            if recess is not None:
+                # The wheel in its recess, clear of the recess's front.
+                ahead, _ = wheel_room(recess[1] - recess[0], self.truss_rod_nut_length)
+                end += recess[0] + ahead - heel_end
             outside = self.truss_rod_nut_length + (
                 self.truss_rod_sleeve_length if heel else 0.0
             )
@@ -4448,7 +4579,7 @@ class Prototype001Parameters:
             self.nut_width,
             self.final_fret_width,
             self.heel_width,
-            self.heel_length,
+            self.neck_end_length,
             FENDER_HEEL_END_RADIUS if round_end else 0.0,
             FENDER_HEEL_CORNER_RADIUS if round_end else 0.0,
             self.frets_per_octave,
@@ -4472,7 +4603,7 @@ class Prototype001Parameters:
         if self.body_thickness <= 0.0:
             raise BodyGeometryError("Body thickness must be greater than zero.")
         self._check_cap()
-        heel_end = outline.last_fret_position + self.heel_length
+        heel_end = outline.heel_end_position
         # Body features ride with the heel end, bridge features with the
         # scale length (see the body_* parameter comments).
         widening = self.body_widening_amount()
@@ -6544,7 +6675,8 @@ class Prototype001Parameters:
         ``inlay_first_fret``) and ``_double_``, counted in semitones, each
         on the fret nearest that pitch (``FretCalculator.nearest_fret``:
         the fret itself on an ordinary neck); those past the last fret left
-        out (the 24th-fret pair on a 22-fret neck, say). A fret both lists
+        out (the 24th-fret pair on a 22-fret neck, say), and one in a last
+        space a spoke wheel's recess takes. A fret both lists
         reach takes the pair.
         """
         first = (1,) if self.inlay_first_fret else ()
@@ -6558,14 +6690,15 @@ class Prototype001Parameters:
 
     def _frets_at(self, semitones: tuple[int, ...]) -> tuple[int, ...]:
         """Return the frets nearest these pitches, those on the neck, each
-        once."""
+        once; not the last, whose space a spoke wheel's recess takes
+        (``truss_rod_spoke_wheel`` "between_frets")."""
+        taken = self.truss_rod_wheel_in_neck and not self.truss_rod_wheel_in_end
+        last = self.fret_count - 1 if taken else self.fret_count
         frets = (
             FretCalculator.nearest_fret(step, self.frets_per_octave)
             for step in semitones
         )
-        return tuple(
-            dict.fromkeys(fret for fret in frets if 1 <= fret <= self.fret_count)
-        )
+        return tuple(dict.fromkeys(fret for fret in frets if 1 <= fret <= last))
 
     def marker_choice_frets(self) -> tuple[int, ...]:
         """Return the marker frets in the order ``inlay_runes``,

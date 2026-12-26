@@ -108,4 +108,10 @@ def test_the_web_form_offers_the_spoke_wheel() -> None:
     }
     wheel = fields["truss_rod_spoke_wheel"]
     assert wheel["type"] == "choice" and not wheel["advanced"]
-    assert wheel["options"] == ["auto", "yes", "no"]
+    assert wheel["options"] == [
+        "auto",
+        "yes",
+        "fretboard_end",
+        "between_frets",
+        "no",
+    ]

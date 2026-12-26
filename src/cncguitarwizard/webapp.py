@@ -202,7 +202,15 @@ _CHOICE_LABELS: dict[str, dict[str, str]] = {
     },
     "truss_rod_spoke_wheel": {
         "auto": "Auto (a spoke wheel at the heel, none at the headstock)",
-        "yes": "Spoke wheel",
+        "yes": "Spoke wheel (at the heel past the neck's end, in the body)",
+        "fretboard_end": (
+            "Spoke wheel in the neck: a recess for it through the fretboard's "
+            "end (at the heel)"
+        ),
+        "between_frets": (
+            "Spoke wheel in the neck: a recess for it between the last two "
+            "frets (at the heel)"
+        ),
         "no": "No spoke wheel: a nut at the heel's end, a key notch at the head",
     },
     "nut_style": {
@@ -365,6 +373,10 @@ _BASIC_FIELDS: frozenset[str] = frozenset(
         "truss_rod_spoke_wheel",
         "truss_rod_profile",
         "truss_rod_rod_length",
+        "truss_rod_sleeve_length",
+        "truss_rod_sleeve_diameter",
+        "truss_rod_nut_length",
+        "truss_rod_nut_diameter",
         "bass_scale_length",
         "perpendicular_fret",
         "nut_width",

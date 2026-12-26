@@ -3,12 +3,33 @@
 from __future__ import annotations
 
 import math
+from collections.abc import Sequence
 from dataclasses import dataclass, field
 from typing import Literal
 
 from ..exceptions import TrussRodGeometryError
 from ..primitives import Line2D, Point2D
 from .outline import NeckOutline
+
+WHEEL_GAP = 1.0
+"""Free room round a spoke wheel in its opening, in mm: at its sides, and
+ahead of it and behind it in a recess in the neck (see ``wheel_room``)."""
+
+LEAST_WHEEL_GAP = 0.5
+"""The least room ahead of a spoke wheel and behind it in a recess in the
+neck, in mm."""
+
+
+def wheel_room(recess_length: float, wheel_length: float) -> tuple[float, float]:
+    """Return the room ahead of a spoke wheel in a recess in the neck, and
+    at each of its sides.
+
+    ``WHEEL_GAP`` each; in a recess too short for that the wheel stands in
+    its middle, and what is missing ahead of it is added at its sides: the
+    round corners a 6 mm cutter leaves keep clear of the wheel either way.
+    """
+    ahead = min(WHEEL_GAP, (recess_length - wheel_length) / 2.0)
+    return ahead, 2.0 * WHEEL_GAP - ahead
 
 
 @dataclass(frozen=True, slots=True)
@@ -73,7 +94,13 @@ class TrussRodChannel:
       top as a slot down to the bore's floor, under the fretboard) and its round
       head, ``nut_diameter`` × ``nut_length``, sits past the heel end on
       the body side, in the body's ``access_boundary`` notch
-      (``access_length`` long, 1 mm clear of the head all round).
+      (``access_length`` long, 1 mm clear of the head all round). With a
+      ``wheel_recess`` the head is a spoke wheel in the neck itself: in a
+      recess open to the top (``adjuster_boundary``) and through the
+      fretboard over it, at the heel's end (``recess_in_end``: the board is
+      ``notched``) or before it, between two frets (a hole in the board);
+      ``wheel_room`` clear round the wheel. The sleeve and the route end
+      that much sooner, and the body gets no notch.
     * ``"nut"`` — the route starts at least ``shelf_length`` behind the
       nut, with the pockets there; the adjuster sits in a trough
       (``adjuster_boundary``) ``access_length`` long in the headstock face
@@ -121,6 +148,9 @@ class TrussRodChannel:
             ``"back"``, a vintage rod laid in from the neck's back (see
             ``vintage_rod.VintageTrussRod``), where this is only its plan,
             for what must keep clear of it, and nothing is cut from the top.
+        wheel_recess: At the heel, where a recess in the neck and the
+            fretboard starts and ends along the neck, the head turning in it
+            and not past the heel end in the body; ``None`` for no recess.
 
     Raises:
         TrussRodGeometryError: If the route does not fit safely in the neck.
@@ -149,6 +179,7 @@ class TrussRodChannel:
     shelf_length: float = 0.0
     rod_axis_depth: float = 0.0
     routed_from: Literal["top", "back"] = "top"
+    wheel_recess: tuple[float, float] | None = None
     end_position: float = field(init=False)
     centerline: Line2D = field(init=False)
     top_boundary: tuple[Point2D, ...] = field(init=False)
@@ -232,11 +263,29 @@ class TrussRodChannel:
         access: tuple[Point2D, ...] = ()
         adjuster_depth = 0.0
         if self.nut_diameter > 0.0:
-            half = self.nut_diameter / 2.0 + 1.0
+            half = self.nut_diameter / 2.0 + WHEEL_GAP
+            recess = self.wheel_recess
             # The head is centred on the rod's axis, 0.5 mm clear below it.
             adjuster_depth = axis_depth + self.nut_diameter / 2.0 + 0.5
             if heel:
+                # The sleeve ends at the head: past the heel end, or in the
+                # recess in the neck.
+                sleeve_end = heel_end
                 front = heel_end - self.sleeve_length
+                if recess is not None:
+                    sleeve_end = recess[0]
+                    ahead, beside = wheel_room(recess[1] - recess[0], self.nut_length)
+                    front = sleeve_end + ahead - self.sleeve_length
+                    if end_position > sleeve_end + 1e-6:
+                        raise TrussRodGeometryError(
+                            "The truss rod's route ends "
+                            f"{end_position - sleeve_end:.1f} mm inside its spoke "
+                            "wheel's recess: make the route shorter "
+                            "(truss_rod_length) or the sleeve longer "
+                            "(truss_rod_sleeve_length)."
+                        )
+                    half = self.nut_diameter / 2.0 + beside
+                    adjuster = _rectangle(*recess, half)
                 if end_position < front - 1e-6:
                     raise TrussRodGeometryError(
                         f"The truss rod ends {front - end_position:.1f} mm short of "
@@ -245,12 +294,12 @@ class TrussRodChannel:
                 if self.sleeve_length > 0.0 and self.sleeve_diameter > 0.0:
                     bore = TrussRodBore(
                         end_position,
-                        heel_end,
+                        sleeve_end,
                         axis_depth,
                         self.sleeve_diameter,
                         self.sleeve_routed,
                     )
-                if self.access_length > 0.0:
+                if self.access_length > 0.0 and recess is None:
                     access = _rectangle(heel_end, heel_end + self.access_length, half)
             else:
                 # The sleeve's bore behind the route's start, the trough
@@ -289,6 +338,18 @@ class TrussRodChannel:
         object.__setattr__(self, "access_boundary", access)
 
     @property
+    def wheel_in_neck(self) -> bool:
+        """Return whether the head turns in a recess in the neck."""
+        return self.wheel_recess is not None
+
+    @property
+    def recess_in_end(self) -> bool:
+        """Return whether that recess is open at the neck's heel end, not
+        closed all round between two frets."""
+        heel_end = self.neck_outline.heel_end_position
+        return self.wheel_recess is not None and self.wheel_recess[1] > heel_end - 1e-6
+
+    @property
     def channel_start(self) -> float:
         """Return where the plain channel starts along the neck."""
         return min(point.x for point in self.top_boundary)
@@ -318,6 +379,36 @@ class TrussRodChannel:
         if self.bore is not None:
             spans.append((self.bore.start, self.bore.end, self.bore.diameter / 2.0))
         return tuple(spans)
+
+    def notched(self, board: Sequence[Point2D]) -> tuple[Point2D, ...]:
+        """Return the fretboard's plan outline with a spoke wheel's recess
+        cut out of its end (``recess_in_end``); as given without one there.
+
+        Args:
+            board: The board's outline, a closed polygon either way round,
+                its end reaching past the recess's front.
+        """
+        if not self.recess_in_end:
+            return tuple(board)
+        front = min(p.x for p in self.adjuster_boundary)
+        half = max(p.y for p in self.adjuster_boundary)
+        points: list[Point2D] = []
+        for here, after in zip(board, (*board[1:], board[0]), strict=True):
+            if here.x <= front or abs(here.y) > half:
+                points.append(here)
+            # Where the board's end crosses the recess's sides, in the order
+            # the outline comes to them: in along one, out along the other.
+            sides = (half, -half) if here.y > after.y else (-half, half)
+            for side in sides:
+                if (here.y > side) == (after.y > side):
+                    continue
+                share = (side - here.y) / (after.y - here.y)
+                end = here.x + (after.x - here.x) * share
+                if end > front:
+                    corner, mouth = Point2D(front, side), Point2D(end, side)
+                    first = side == sides[0]
+                    points += (mouth, corner) if first else (corner, mouth)
+        return tuple(points)
 
     def _validate_parameters(self) -> None:
         """Reject invalid route dimensions and configuration."""
@@ -371,6 +462,24 @@ class TrussRodChannel:
                 raise TrussRodGeometryError(
                     f"The truss rod's {name} needs a width and a depth."
                 )
+        if self.wheel_recess is not None:
+            if self.adjustment_side != "heel" or self.routed_from != "top":
+                raise TrussRodGeometryError(
+                    "A spoke wheel in the neck is on a rod routed from the top "
+                    "and adjusted at the heel."
+                )
+            front, back = self.wheel_recess
+            least = self.nut_length + 2.0 * LEAST_WHEEL_GAP
+            if self.nut_diameter <= 0.0 or back - front < least - 1e-9:
+                raise TrussRodGeometryError(
+                    f"A spoke wheel's recess (truss_rod_access_length) must be at "
+                    f"least {least:g} mm long: the wheel and {LEAST_WHEEL_GAP:g} mm "
+                    "of room either side of it."
+                )
+            if back > self.neck_outline.heel_end_position + 1e-6:
+                raise TrussRodGeometryError(
+                    "A spoke wheel's recess in the neck must end by its heel end."
+                )
         # A key's notch need not hold the head.
         if (
             self.adjustment_side == "nut"
@@ -409,6 +518,15 @@ class TrussRodChannel:
             raise TrussRodGeometryError(
                 "Truss-rod channel violates the requested side clearance."
             )
+        if self.wheel_recess is not None:
+            front, back = self.wheel_recess
+            _, beside = wheel_room(back - front, self.nut_length)
+            across = self.nut_diameter + 2.0 * (beside + self.minimum_side_clearance)
+            if min(self._neck_width_at(front), self._neck_width_at(back)) < across:
+                raise TrussRodGeometryError(
+                    f"A {self.nut_diameter:g} mm spoke wheel is too wide for a "
+                    "recess in this neck."
+                )
 
     def _neck_width_at(self, position: float) -> float:
         """Return the neck width at a centerline position."""

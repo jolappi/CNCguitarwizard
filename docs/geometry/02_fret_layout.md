@@ -117,7 +117,11 @@ board and its binding by the heel end's trim), so it covers the heel and
 goes no further than the neck pocket; a slot leaning past the end is cut
 short there (`FretLayout.end_x`), its program too. `"auto"`, the default,
 is `"heel"` while the frets lean (`bass_scale_length`, `fret_slant_angle`)
-and `"fret"` while they are square, where the two are the same.
+and `"fret"` while they are square, where the two are the same. A truss
+rod's spoke wheel in the board's end
+([Truss rod](08_truss_rod.md#spoke-wheel-in-the-fretboards-end)) always
+ends it at the heel's end, its recess cut out of it; one between the last
+two frets leaves the end as it is, a hole in the board.
 
 **Multiscale** — with `bass_scale_length` set, `scale_length` is the treble
 (outermost string's) scale and `bass_scale_length` the bass one (longer,

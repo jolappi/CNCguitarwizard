@@ -141,12 +141,20 @@ outline.
 
 ### Spoke wheel or not
 
-`truss_rod_spoke_wheel` (`"auto"`, `"yes"`, `"no"`) says whether the
-adjuster is a spoke wheel; `"auto"` fits one at the heel and none at the
-headstock, on a standard rod only (`Prototype001Parameters.truss_rod_spoke_wheel_fitted`).
+`truss_rod_spoke_wheel` (`"auto"`, `"yes"`, `"fretboard_end"`,
+`"between_frets"`, `"no"`) says whether the adjuster is a spoke wheel, and
+where it turns; `"auto"` fits one at the heel and none at the headstock, on
+a standard rod only (`Prototype001Parameters.truss_rod_spoke_wheel_fitted`).
 
 - **Heel, wheel**: as above — the sleeve's bore and the wheel past the
   heel end in the body's notch.
+- **Heel, wheel in the neck** (`"fretboard_end"`): the wheel turns in the
+  neck itself, in a recess at its very end, open to the top through the
+  fretboard and out through the heel's end face; the body gets no notch.
+  See *Spoke wheel in the fretboard's end* below.
+- **Heel, wheel between the last two frets** (`"between_frets"`): the same
+  recess in the last fret space instead, the neck's end left whole. See
+  *Spoke wheel between the last two frets* below.
 - **Heel, no wheel**: no bore can be routed there, so none is needed: the
   route runs right out through the heel's end, the rod's adjuster nut at
   the heel's end face (the whole rod lies in the route, `outside` 0), and
@@ -167,6 +175,74 @@ headstock, on a standard rod only (`Prototype001Parameters.truss_rod_spoke_wheel
   route, its end at the route's start, so the whole rod does (`outside`
   0). It is covered behind a shelf nut and open behind a slotted one;
   `Neck_top.nc`'s notes say to drill any longer hole on by hand.
+
+### Spoke wheel in the fretboard's end
+
+`truss_rod_spoke_wheel="fretboard_end"` (heel adjustment only) lays the
+rod's spoke wheel in a recess cut through the end of the fretboard and
+down into the neck (`TrussRodChannel.wheel_recess`), so it is turned
+from above with the neck on and the body stays whole. From the rod toward
+the neck's end:
+
+| Part | Setting | Default |
+| --- | --- | ---: |
+| Sleeve joining the wheel to the rod, from the route's end to the wheel | `truss_rod_sleeve_length` | 12 mm |
+| The sleeve's hole (a slot under the fretboard), for an 8 mm sleeve | `truss_rod_sleeve_diameter` | 9 mm |
+| Wheel, along the neck | `truss_rod_nut_length` | 6 mm |
+| Wheel's diameter | `truss_rod_nut_diameter` | 15 mm |
+| Recess, along the neck | `truss_rod_access_length` (empty: the wheel and 1 mm either side) | 8 mm |
+
+The recess is `WHEEL_GAP` (1 mm) wider than the wheel each side (17 mm)
+and 0.5 mm deeper than its underside (15.5 mm below the glue face); the
+round corners a 6 mm cutter leaves in it keep clear of the wheel. The
+wheel stands 1 mm behind the recess's front, 1 mm short of the neck's end.
+
+The neck runs on past the last fret only `heel_length` (4 mm), too little
+for it, so it is made longer where it must be
+(`Prototype001Parameters.neck_end_length`): the recess, and at least
+`MIN_WHEEL_FRET_WOOD` (3 mm) of board between it and the last fret's slot,
+however the fret leans — 11.3 mm on the default guitar. The neck pocket and
+the body, placed from the heel's end, move with it; the scale and the
+bridge stay. The fretboard always runs to the heel's end, square or round
+(`fretboard_end` is then not asked).
+
+`Neck_top.nc` cuts the recess with the rest of the route (`Truss-rod spoke
+wheel recess`), on out through the heel's end (but not into a neck-through's
+body), and `Fretboard_outline.nc` follows it as part of the board's outline
+(`TrussRodChannel.notched`). The FreeCAD model, the plan view, the plan DXF
+(`TRUSS_ROD_ACCESS`), the neck's drawing and the quick 3D model show it. It
+is refused with a rod adjusted at the headstock or laid in from the back,
+with a heel too thin to leave `TRUSS_ROD_MIN_FLOOR` under it, and with a
+recess shorter than the wheel and its room. In the web app, choosing it sets
+the adjustment to the heel.
+
+### Spoke wheel between the last two frets
+
+`truss_rod_spoke_wheel="between_frets"` puts that recess in the middle of
+the last fret space, closed all round: the neck ends where it does without
+a wheel in it (`heel_length` past the last fret), and so the pocket and the
+body stay where they are. The sleeve and the wheel are set as above.
+
+A fret space there is short: on a 609.6 mm scale the slots of frets 23 and
+24 leave 8.46 mm. So the recess is only `LEAST_WHEEL_GAP` (0.5 mm) longer
+than the wheel at either end, 7 mm for a 6 mm wheel, and 1.5 mm wider at
+its sides (18 mm; `wheel_room`), which keeps the round corners a 6 mm cutter
+leaves clear of the wheel. At least `MIN_WHEEL_SPACE_WOOD` (0.7 mm) of board
+must be left beside each slot, or the design is refused, with the longest
+wheel that fits:
+
+| Scale, frets | Between the last two slots | Wood by each slot, 6 mm wheel |
+| --- | ---: | ---: |
+| 609.6 mm, 24 | 8.46 mm | 0.73 mm |
+| 647.7 mm, 24 | 9.03 mm | 1.01 mm |
+| 647.7 mm, 22 | 10.21 mm | 1.60 mm |
+| 863.6 mm, 21 | 14.67 mm | 3.83 mm |
+
+Slanted frets take from that room as far as they lean over the recess's
+width. Walls that thin want their frets pressed in, not hammered, as
+`Fretboard_outline.nc`'s notes say: that program cuts the hole (`Truss-rod
+spoke wheel recess`) before the board's outline. A marker at the last fret
+would lie in the hole and is left out (`marker_frets`).
 
 ### Low-profile rod
 

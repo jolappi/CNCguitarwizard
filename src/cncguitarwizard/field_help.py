@@ -166,7 +166,14 @@ FIELD_HELP: dict[str, str] = {
     ),
     "truss_rod_spoke_wheel": (
         "A spoke-wheel adjuster, turned with a rod through its holes: auto "
-        "fits one at the heel and none at the headstock."
+        "fits one at the heel and none at the headstock. At the heel it turns "
+        "past the neck's end, in a notch in the body; fretboard_end puts it in "
+        "the neck instead, in a recess cut through the fretboard's end and "
+        "down into the neck (the neck then runs far enough past the last fret "
+        "for it, with 3 mm of wood behind the fret, and the body has no notch); "
+        "between_frets puts that recess between the last two frets, the neck's "
+        "end left whole (only a thin wall stands by each fret's slot, and the "
+        "last fret gets no marker)."
     ),
     "truss_rod_profile": (
         "standard: a two-way rod whose adjusting end steps down into a deeper "
@@ -283,7 +290,8 @@ FIELD_HELP: dict[str, str] = {
     ),
     "heel_length": (
         "How far the neck runs on past the last fret to its heel end, in mm; "
-        "the body's features are placed from that heel end."
+        "the body's features are placed from that heel end. A spoke wheel in "
+        "the fretboard's end makes it as long as the wheel needs."
     ),
     "heel_nose_radius": (
         "Rounds the heel block's front corner, its radius in mm (0: square)."
@@ -824,25 +832,31 @@ FIELD_HELP: dict[str, str] = {
     "truss_rod_pocket_width": "That pocket's width, in mm.",
     "truss_rod_pocket_depth": "That pocket's depth, in mm.",
     "truss_rod_sleeve_length": (
-        "With the rod adjusted at the heel: how far before the neck's end "
-        "the channel stops, the adjuster's sleeve running on in a hole, in "
-        "mm."
+        "With the rod adjusted at the heel by a spoke wheel: the sleeve that "
+        "joins the wheel to the rod, its length in mm from the rod's channel "
+        "to the wheel; it runs in a hole."
     ),
     "truss_rod_sleeve_diameter": (
-        "The hole for the heel adjuster's sleeve: its diameter, in mm."
+        "The hole for the heel adjuster's sleeve: its diameter, in mm, a "
+        "little wider than the sleeve (9 mm for an 8 mm one)."
     ),
     "truss_rod_axis_depth": (
         "How deep below the neck's top the rod's centre lies, in mm; the "
         "heel adjuster's hole is centred on it."
     ),
     "truss_rod_nut_diameter": (
-        "The heel adjuster's round head, the nut you turn: its diameter, in"
-        " mm. The body gets a notch for it past the neck pocket."
+        "The adjuster's round head, the spoke wheel or nut you turn: its "
+        "diameter, in mm. Its opening (in the body past the neck pocket, or in "
+        "the neck and fretboard) is 1 mm wider each side, 1.5 mm between two "
+        "frets."
     ),
-    "truss_rod_nut_length": "That head's length along the neck, in mm.",
+    "truss_rod_nut_length": (
+        "The spoke wheel's (or nut's) length along the neck, in mm."
+    ),
     "truss_rod_access_length": (
         "How long the opening is where you reach the adjuster: a notch in "
-        "the body past the neck pocket (adjusted at the heel) or a trough "
+        "the body past the neck pocket (adjusted at the heel), the recess in "
+        "the neck and fretboard (a spoke wheel there) or a trough "
         "in the headstock face (adjusted at the headstock), in mm. Empty: "
         "sized for the adjuster."
     ),

@@ -62,7 +62,7 @@ def render_plan_dxf(geometry: Prototype001Geometry) -> str:
     for tuner in geometry.tuner_layout.holes:
         dxf.circle(tuner.center, tuner.diameter / 2.0, tuners)
     truss = geometry.truss_rod_channel
-    if truss.adjustment_side == "nut" and truss.adjuster_boundary:
+    if truss.adjuster_boundary:
         dxf.polyline(truss.adjuster_boundary, dxf.layer("TRUSS_ROD_ACCESS", 1))
     if geometry.vintage_truss_rod is not None:
         walnut = dxf.layer("TRUSS_ROD_WALNUT", 30)
