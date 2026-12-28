@@ -567,20 +567,26 @@ def _round_up(depth: float) -> float:
     return math.ceil(round(depth * 10.0, 6)) / 10.0
 
 
+NECK_THROUGH_BLOCK = 10.0
+"""The least thickness, in mm, of a block glued under a neck-through
+blank's headstock: thin, as the blank is the body's thickness already and
+the outline is cut through both."""
+
+
 def _headstock_block(
     headstock: HeadstockSolid,
     plank: float,
     needed: float,
     tool_diameter: float,
+    least: float,
 ) -> HeadstockBlock | None:
     """Return the block a ``plank``-thick blank needs under its headstock.
 
     It starts where the headstock's back first falls below the plank and
     runs just past the tip (room for the outline cut, short of the tip's
     index pin); it is as wide as the headstock plus that room either side
-    and as thick as the plank — a block is usually cut from the same wood
-    — or thicker when the headstock needs more. ``None`` when the plank
-    alone holds the headstock.
+    and ``least`` thick, or thicker when the headstock needs more.
+    ``None`` when the plank alone holds the headstock.
     """
     if needed - plank <= 1e-9:
         return None
@@ -599,7 +605,7 @@ def _headstock_block(
     end = math.floor(-headstock.plan.reach - room)
     half = max(abs(point.y) for point in headstock.plan.boundary)
     width = math.ceil(2.0 * (half + room))
-    return HeadstockBlock(start, end, width, max(plank, _round_up(needed - plank)))
+    return HeadstockBlock(start, end, width, max(least, _round_up(needed - plank)))
 
 
 def _nut_filler_note(truss: TrussRodChannel, shelf: float) -> tuple[str, ...]:
@@ -1016,8 +1022,8 @@ def plan_neck_machining(
     blank — so over the neck the first passes cut air.
 
     A neck-through blank runs on through the body as its centre block, as
-    thick as the body (a deeper headstock always gets its block): its
-    outline is the neck and the block together, its
+    thick as the body (a deeper headstock always gets its block, at least
+    ``NECK_THROUGH_BLOCK`` thick): its outline is the neck and the block together, its
     back is milled only up to where the body begins (the block's back is
     the blank's), and the block's own features are cut by the body's
     programs (``body_parameters``, else the flat tool's) on the neck's
@@ -1077,7 +1083,14 @@ def plan_neck_machining(
         Point2D(min_x - radius, max_y + radius),
     )
     stock = StockBounds.around(outline, flat.stock_margin)
-    block = _headstock_block(headstock, plank, needed, flat.tool_diameter)
+    # A block is usually cut from the plank's own wood, so as thick as it.
+    block = _headstock_block(
+        headstock,
+        plank,
+        needed,
+        flat.tool_diameter,
+        plank if through is None else NECK_THROUGH_BLOCK,
+    )
     # One plank cannot be thicker than the body it runs through: there, a
     # headstock that needs more always gets its block.
     laminated = block is not None and (
@@ -2119,7 +2132,7 @@ def plan_neck_machining(
                 "it cure.",
                 "Glue face up again on the two index pins, the block down: "
                 f"rest the neck end on a {block.thickness:g} mm spacer (an "
-                "offcut of the same plank) and use dowels long enough to "
+                "offcut of the block's board) and use dowels long enough to "
                 "reach the plank.",
                 "Same X/Y zero; Z zero on the glue face, as before.",
                 *face_notes,

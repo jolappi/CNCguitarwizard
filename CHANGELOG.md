@@ -2182,6 +2182,10 @@
   eight-string Jackson RR and the seven-string Alexi Hexed styles, and for
   most styles with easy mode's *Neck-through*, where the setting is hidden.
   Both styles ask for the laminated blank on any number of strings now.
+- The block under a neck-through's headstock is as thin as the headstock
+  needs, at least 10 mm (`NECK_THROUGH_BLOCK`), not as thick as the body: a
+  44 mm one was milled away for up to an hour and a quarter, and the
+  outline cut through 88 mm of wood.
 - The build's summary names an engraving's cutter by its angle ("60 degree
   V-bit"), as its file and its G-code do: it said "2.3094 mm vee", which is
   the width of the groove. The toolpath plot calls that width the groove's.

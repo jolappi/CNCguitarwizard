@@ -228,7 +228,8 @@ A neck-through blank (`geometry.neck_through`) runs from the headstock tip
 to the body's tail and is exactly as thick as the body. A headstock
 deeper than that always gets a block glued under it, as a laminated blank
 does (`blank` "solid" too: no one plank can be thicker than the body it
-runs through). The notes
+runs through), as thin as the headstock needs but at least
+`NECK_THROUGH_BLOCK` (10 mm): the outline is cut through both. The notes
 say how deep the headstock is, as one a little flatter or thinner may need
 no block. A `blank_thickness` over the body's is refused.
 Its outline is the neck and the body's centre block joined
