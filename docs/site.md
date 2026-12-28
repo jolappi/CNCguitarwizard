@@ -859,7 +859,7 @@ as tabs).
 Build opens the result page at once, a panel at its head saying what
 the build is doing: *Building …* with a turning ring, a bar and the time
 so far and about how long is left, the step running (*Step 3 of 8:
-Planning the neck toolpaths — about 29 s*), each step passed with its
+Planning the neck toolpaths — about 8 s*), each step passed with its
 time and each to come with its likely time; the menu bar's *Build* says
 *Building… 25%* and goes back to it. A step's likely time is this
 browser's own from its builds so far (kept, the mean of each build's and

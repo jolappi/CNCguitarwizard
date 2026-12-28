@@ -99,12 +99,30 @@ def sample_surface(
     """
     x_count = max(2, math.ceil((x_range[1] - x_range[0]) / spacing_x) + 1)
     y_count = max(2, math.ceil((y_range[1] - y_range[0]) / spacing_y) + 1)
-    xs = [x_range[0] + index * spacing_x for index in range(x_count)]
     ys = [y_range[0] + index * spacing_y for index in range(y_count)]
-    sub_x = _cell_offsets(spacing_x, max(1, edge_samples_x))
-    sub_y = _cell_offsets(spacing_y, max(1, edge_samples_y))
+    # Along X, a cell's last sample is the next one's first: taken once.
+    steps = max(1, edge_samples_x - 1)
+    start = _cell_offsets(spacing_x, edge_samples_x)[0]
+    xs = [
+        x_range[0] + start + index * spacing_x / steps
+        for index in range(x_count * steps + (edge_samples_x > 1))
+    ]
+    sub_y = _cell_offsets(spacing_y, edge_samples_y)
+
+    def highest_in_cells(y: float) -> list[float]:
+        samples = [surface(x, y) for x in xs]
+        if edge_samples_x <= 1:
+            return samples
+        return [
+            max(samples[first : first + steps + 1])
+            for first in range(0, x_count * steps, steps)
+        ]
+
     heights = tuple(
-        tuple(max(surface(x + ox, y + oy) for ox in sub_x for oy in sub_y) for x in xs)
+        tuple(
+            max(cell)
+            for cell in zip(*(highest_in_cells(y + oy) for oy in sub_y), strict=True)
+        )
         for y in ys
     )
     return SampledSurface(x_range[0], y_range[0], spacing_x, spacing_y, heights)
@@ -148,44 +166,44 @@ def offset_sampled_surface(
     ``z + sqrt(r² - d²) - r``. A node counts as being at the *closest*
     point of its cell to the tool centre, so together with the
     conservative sampling the tool can only hover a little, never gouge.
+
+    The footprint is the same to either side, so the higher of the two
+    nodes ``dix`` to the left and right is found once for all rows, and
+    raised once for the rows ``diy`` below and above. Whole rows go
+    through ``max`` at a time: this is most of a neck's planning.
     """
     radius = tool.tool_radius
     spacing_x, spacing_y = sampled.spacing_x, sampled.spacing_y
-    heights = [list(row) for row in sampled.heights]
+    heights = sampled.heights
     y_count = len(heights)
-    x_count = len(heights[0])
 
     ball = tool.tool_tip == "ball"
     span_x = math.ceil((radius + spacing_x / 2.0) / spacing_x)
     span_y = math.ceil((radius + spacing_y / 2.0) / spacing_y)
-    offsets: list[tuple[int, int, float]] = []
-    for dix in range(-span_x, span_x + 1):
-        for diy in range(-span_y, span_y + 1):
-            nearest_x = max(0.0, abs(dix) * spacing_x - spacing_x / 2.0)
-            nearest_y = max(0.0, abs(diy) * spacing_y - spacing_y / 2.0)
+    very_low = -1e9
+    tips = [list(row) for row in heights]
+    for dix in range(span_x + 1):
+        off_grid = (very_low,) * dix
+        beside = [
+            list(map(max, row[dix:] + off_grid, off_grid + row[: len(row) - dix]))
+            for row in heights
+        ]
+        for diy in range(span_y + 1):
+            nearest_x = max(0.0, dix * spacing_x - spacing_x / 2.0)
+            nearest_y = max(0.0, diy * spacing_y - spacing_y / 2.0)
             distance = math.hypot(nearest_x, nearest_y)
             if distance > radius + 1e-9:
-                continue
-            lift = math.sqrt(max(0.0, radius * radius - distance * distance)) - radius
-            offsets.append((dix, diy, lift if ball else 0.0))
-
-    very_low = -1e9
-    tips = [[very_low] * x_count for _ in range(y_count)]
-    for dix, diy, lift in offsets:
-        for iy in range(y_count):
-            jy = iy + diy
-            if jy < 0 or jy >= y_count:
-                continue
-            source = heights[jy]
-            target = tips[iy]
-            if dix >= 0:
-                shifted = source[dix:] + [very_low] * dix
-            else:
-                shifted = [very_low] * (-dix) + source[:dix]
-            tips[iy] = [
-                max(current, candidate + lift)
-                for current, candidate in zip(target, shifted, strict=True)
-            ]
+                break
+            raised = beside
+            if ball:
+                lift = (
+                    math.sqrt(max(0.0, radius * radius - distance * distance)) - radius
+                )
+                raised = [[z + lift for z in row] for row in beside]
+            for iy, tip in enumerate(tips):
+                rows = [raised[jy] for jy in (iy - diy, iy + diy) if 0 <= jy < y_count]
+                if rows:
+                    tips[iy] = list(map(max, tip, *rows))
     return OffsetGrid(
         sampled.x0,
         sampled.y0,

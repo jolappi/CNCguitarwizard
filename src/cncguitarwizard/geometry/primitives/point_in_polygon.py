@@ -7,6 +7,31 @@ from collections.abc import Sequence
 from .point2d import Point2D
 
 
+def row_crossings(polygon: Sequence[Point2D], y: float) -> list[float]:
+    """Return the X of every edge a horizontal line at ``y`` crosses.
+
+    A point on that line is inside the polygon when an odd number of them
+    lie beyond it, so many points on one line need the edges only once.
+
+    Args:
+        polygon: Ordered vertices of one closed polygon loop.
+        y: The line's height.
+
+    Returns:
+        The crossings' X, in the edges' order.
+    """
+    crossings = []
+    count = len(polygon)
+    for index in range(count):
+        first = polygon[index]
+        second = polygon[(index + 1) % count]
+        if (first.y > y) != (second.y > y):
+            crossings.append(
+                (second.x - first.x) * (y - first.y) / (second.y - first.y) + first.x
+            )
+    return crossings
+
+
 def point_in_polygon(point: Point2D, polygon: Sequence[Point2D]) -> bool:
     """Return whether a point lies inside a closed polygon.
 
@@ -23,17 +48,5 @@ def point_in_polygon(point: Point2D, polygon: Sequence[Point2D]) -> bool:
     Returns:
         True if the point lies inside the polygon.
     """
-    inside = False
-    count = len(polygon)
-    for index in range(count):
-        first = polygon[index]
-        second = polygon[(index + 1) % count]
-        crosses = (first.y > point.y) != (second.y > point.y)
-        if not crosses:
-            continue
-        intersect_x = (second.x - first.x) * (point.y - first.y) / (
-            second.y - first.y
-        ) + first.x
-        if point.x < intersect_x:
-            inside = not inside
-    return inside
+    beyond = [x for x in row_crossings(polygon, point.y) if point.x < x]
+    return len(beyond) % 2 == 1

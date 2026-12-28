@@ -21,7 +21,7 @@ from .offset import (
 )
 from .point2d import Point2D
 from .point3d import Point3D
-from .point_in_polygon import point_in_polygon
+from .point_in_polygon import point_in_polygon, row_crossings
 from .rounded_polygon import rounded_polygon_points
 from .spline import (
     CORNER,
@@ -68,6 +68,7 @@ __all__ = [
     "oriented",
     "point_in_polygon",
     "rounded_polygon_points",
+    "row_crossings",
     "segment_distance",
     "signed_area",
     "stroke_outlines",

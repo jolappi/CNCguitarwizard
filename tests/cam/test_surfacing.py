@@ -12,7 +12,12 @@ from cncguitarwizard.cam import (
     raster_rough,
     sample_surface,
 )
-from cncguitarwizard.cam.surfacing import LINK_CLEARANCE, face_tips, interpolate_rows
+from cncguitarwizard.cam.surfacing import (
+    LINK_CLEARANCE,
+    SampledSurface,
+    face_tips,
+    interpolate_rows,
+)
 from cncguitarwizard.cam.toolpath import Move
 
 
@@ -58,6 +63,55 @@ def test_ball_tool_never_gouges_a_cylinder() -> None:
             if abs(dy) <= r:
                 clearance = surface(5.0, y + dy) + math.sqrt(r * r - dy * dy)
                 assert centre_z >= clearance - 0.01
+
+
+@pytest.mark.parametrize("tip", ["flat", "ball"])
+def test_the_offset_is_the_highest_of_the_tools_footprint_at_every_node(
+    tip: str,
+) -> None:
+    # Rough ground, no two nodes alike, wider and then narrower than the tool.
+    for x_count, y_count in ((23, 31), (3, 9)):
+        heights = tuple(
+            tuple(-abs(math.sin(7.3 * i + 3.1 * j)) * 5.0 for i in range(x_count))
+            for j in range(y_count)
+        )
+        tool = MachiningParameters(tool_tip=tip)
+        grid = offset_sampled_surface(
+            SampledSurface(0.0, 0.0, 1.0, 0.25, heights), tool
+        )
+
+        def lift(across: int, along: int, r: float = tool.tool_radius) -> float | None:
+            nearest = (max(0.0, across - 0.5), max(0.0, along * 0.25 - 0.125))
+            distance = math.hypot(*nearest)
+            if distance > r + 1e-9:
+                return None
+            ball = math.sqrt(max(0.0, r * r - distance * distance)) - r
+            return ball if tip == "ball" else 0.0
+
+        for j in range(y_count):
+            for i in range(x_count):
+                under = [
+                    heights[b][a] + raised
+                    for b in range(y_count)
+                    for a in range(x_count)
+                    if (raised := lift(abs(a - i), abs(b - j))) is not None
+                ]
+                assert grid.tips[j][i] == max(under)
+
+
+def test_a_cells_highest_sample_is_kept_its_edges_taken_once() -> None:
+    asked: list[float] = []
+
+    def ridge(x: float, y: float) -> float:
+        asked.append(x)
+        return 0.0 if abs(x - 2.5) < 1e-6 else -1.0
+
+    sampled = sample_surface(ridge, (0.0, 4.0), (0.0, 1.0), spacing_y=1.0)
+
+    # On the edge between two cells, the ridge is in both.
+    assert sampled.heights == ((-1.0, -1.0, 0.0, 0.0, -1.0),) * 2
+    # Five cells, their centres and the six edges round them, in two rows.
+    assert len(asked) == 2 * 11
 
 
 def test_raster_finish_follows_the_offset_surface() -> None:

@@ -4,6 +4,10 @@
 
 ### Changed
 
+- The neck's toolpaths, by far a build's slowest step, are planned three to
+  seven times as fast, the G-code the same to the byte: the back is sampled
+  once where two cells meet, the headstock's edge is gone through once a
+  row, and the tool's offset takes whole rows at a time.
 - A flat headstock's tuner holes (`headstock_angle` 0) are bored right
   through by `Neck_top` instead of only marked, 0.5 mm past the
   headstock's back: they stand square to the blank. An angled headstock's

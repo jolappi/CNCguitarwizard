@@ -675,11 +675,11 @@
   // (pace): after the first step the rest are about known.
   const TYPICAL_STEPS = {
     "Building the geometry": 0.6,
-    "Planning the body toolpaths": 7.8,
-    "Planning the fretboard toolpaths": 0.9,
+    "Planning the body toolpaths": 3.6,
+    "Planning the fretboard toolpaths": 2.5,
     "Planning the cover plates": 0.5,
     "Checking what fits the machine": 1.2,
-    "Planning the neck toolpaths": 29.4,
+    "Planning the neck toolpaths": 7.6,
     "Writing G-code and toolpath previews": 0.6,
     "Writing the DXF outlines": 0.1,
     "Writing the FreeCAD script and report": 0.2,

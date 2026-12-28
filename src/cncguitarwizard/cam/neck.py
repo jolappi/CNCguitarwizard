@@ -28,13 +28,14 @@ offset grids in ``surfacing`` keep the tool from gouging.
 from __future__ import annotations
 
 import math
+from bisect import bisect_right
 from collections.abc import Callable, Sequence
 from dataclasses import dataclass, field, replace
 from typing import TYPE_CHECKING, Literal
 
 from ..geometry.body import body_part
 from ..geometry.neck import side_share
-from ..geometry.primitives import Point2D, point_in_polygon
+from ..geometry.primitives import Point2D, row_crossings
 from .body import plan_body_machining
 from .engraving import engraving_path, engraving_tool
 from .exceptions import ToolpathError
@@ -2502,6 +2503,18 @@ class _BackSurface:
         )
         self._volute = geometry.volute
         self._root = geometry.neck_surface.root_drawn
+        # Where the row at each Y crosses the headstock's edge: the surface
+        # is sampled a row at a time.
+        self._headstock_crossings: dict[float, list[float]] = {}
+
+    def _on_headstock(self, x: float, y: float) -> bool:
+        """Return whether the headstock's back covers the point, as
+        ``point_in_polygon`` says, its edges gone through once a row."""
+        crossings = self._headstock_crossings.get(y)
+        if crossings is None:
+            crossings = sorted(row_crossings(self._headstock_back, y))
+            self._headstock_crossings[y] = crossings
+        return (len(crossings) - bisect_right(crossings, x)) % 2 == 1
 
     def model_z(self, x: float, y: float) -> float:
         """Return the part's back height in the model frame (glue plane = 0)."""
@@ -2534,7 +2547,7 @@ class _BackSurface:
         mesh_z = interpolate_rows(self._stations, self._rows, x, y)
         if mesh_z is not None:
             candidates.append(mesh_z)
-        if point_in_polygon(Point2D(x, y), self._headstock_back):
+        if self._on_headstock(x, y):
             plane = self._headstock.face_z(x) - self._plane_offset
             if self._root is None:
                 candidates.append(plane)
