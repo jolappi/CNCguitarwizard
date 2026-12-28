@@ -417,7 +417,12 @@ class Prototype001Build:
                     "step": step,
                     "file": gcode_path.name,
                     "preview": preview_path.name,
-                    "tool": f"{tool.tool_diameter:g} mm {tool.tool_tip}",
+                    # A V-bit by its angle: its diameter is its groove's.
+                    "tool": (
+                        f"{tool.engraving_tool_angle:g} degree V-bit"
+                        if tool.tool_tip == "vee"
+                        else f"{tool.tool_diameter:g} mm {tool.tool_tip}"
+                    ),
                     "operations": [path.name for path in setup.toolpaths],
                     "cutting_length_mm": round(setup.cutting_length(), 1),
                     "estimated_minutes": round(

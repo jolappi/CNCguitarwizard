@@ -34,12 +34,16 @@ def render_setup_svg(
         tool_diameter = setup.tool.tool_diameter
     min_x, min_y, max_x, max_y = polygon_bounds(outline)
     margin = 20.0
-    band_note = (
-        f"Shaded bands show the {tool_diameter:g} mm tool width; thin lines are "
-        "the tool centre."
-        if tool_diameter
-        else ""
-    )
+    band_note = ""
+    if tool_diameter:
+        # A V-bit's diameter is the width of the groove it cuts.
+        vee = setup.tool is not None and setup.tool.tool_tip == "vee"
+        band = (
+            f"{tool_diameter:.2f} mm wide groove"
+            if vee
+            else f"{tool_diameter:g} mm tool width"
+        )
+        band_note = f"Shaded bands show the {band}; thin lines are the tool centre."
     # Wide enough for the title lines over a small part (a sans-serif
     # letter is about 0.55 of its size wide), and for the depth bar.
     width = max(

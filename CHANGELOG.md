@@ -2172,6 +2172,9 @@
 
 ### Fixed
 
+- The build's summary names an engraving's cutter by its angle ("60 degree
+  V-bit"), as its file and its G-code do: it said "2.3094 mm vee", which is
+  the width of the groove. The toolpath plot calls that width the groove's.
 - A hole over three times its cutter's width (a 10 mm one bored with a 3 mm
   end mill) is bored in several rings out to its wall: a thin tube of wood
   was left standing between the plunge at its centre and the one pass

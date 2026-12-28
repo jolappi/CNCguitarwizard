@@ -310,6 +310,27 @@ def test_build_writes_every_program_in_the_chosen_dialect(tmp_path: Path) -> Non
         assert "G4 X2.000" in lines, path.name
 
 
+def test_build_names_the_engravings_v_bit_by_its_angle(tmp_path: Path) -> None:
+    # Its diameter, 2.3094 mm, is the width of the groove 2 mm deep.
+    result = build_prototype001(
+        tmp_path / "output",
+        replace(
+            Prototype001Parameters(),
+            body_engraving=True,
+            body_engraving_pattern="evh_stripes",
+        ),
+        run_freecad=False,
+    )
+    report = json.loads(result.report_path.read_text(encoding="utf-8"))
+    program = report["gcode"]["Body_top_engraving"]
+    plot = (result.report_path.parent / program["preview"]).read_text(encoding="utf-8")
+
+    assert program["file"] == "Body_top_engraving_60deg_vbit.nc"
+    assert program["tool"] == "60 degree V-bit"
+    assert "Shaded bands show the 2.31 mm wide groove" in plot
+    assert "2.3094" not in plot
+
+
 def test_build_feeds_every_programs_air_at_the_air_feed(tmp_path: Path) -> None:
     result = build_prototype001(
         tmp_path / "output",
