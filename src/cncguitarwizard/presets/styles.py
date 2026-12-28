@@ -45,10 +45,8 @@ class InstrumentStyle:
             to keep the instrument's own neck; drawn round six tuners, it
             is set on a six-string instrument only.
         values: Its other ``Prototype001Parameters`` settings.
-        neck_machining: The ``MachiningParameters`` settings its neck
-            template needs (a laminated blank under a pitched headstock
-            on a neck run through the body), set with the template: on a
-            six-string instrument only.
+        machining: Its ``MachiningParameters`` settings (a laminated blank
+            under a pitched headstock on a neck run through the body).
     """
 
     label: str
@@ -56,14 +54,7 @@ class InstrumentStyle:
     body: str
     neck: str | None = None
     values: Mapping[str, Any] = field(default_factory=dict)
-    neck_machining: Mapping[str, Any] = field(default_factory=dict)
-
-    def machining_values(self, instrument: Instrument) -> dict[str, Any]:
-        """Return the machining settings it makes for ``instrument``."""
-        strings = Prototype001Parameters.for_instrument(instrument).string_count
-        if self.neck is None or strings != 6:
-            return {}
-        return dict(self.neck_machining)
+    machining: Mapping[str, Any] = field(default_factory=dict)
 
     def prototype_values(self, instrument: Instrument) -> dict[str, Any]:
         """Return every setting it makes for ``instrument``, over the
@@ -287,7 +278,7 @@ STYLES: dict[str, InstrumentStyle] = {
         GUITARS,
         "jackson_rr",
         "jackson",
-        neck_machining={"neck_blank": "laminated"},
+        machining={"neck_blank": "laminated"},
         values={
             "neck_joint": "neck_through",
             "body_pickups": "HH",
@@ -316,9 +307,9 @@ STYLES: dict[str, InstrumentStyle] = {
         "alexi_hexed",
         "alexi",
         {"neck_joint": "neck_through", "inlay_style": "sharktooth"},
-        # Its 13 degree headstock is deeper than the 44 mm body the neck
-        # runs through: a block glued under it.
-        neck_machining={"neck_blank": "laminated"},
+        # Its headstock is deeper than the 44 mm body the neck runs
+        # through: a block glued under it.
+        machining={"neck_blank": "laminated"},
     ),
     "music_man_axis": InstrumentStyle(
         "Music Man Axis style",

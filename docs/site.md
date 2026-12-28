@@ -33,9 +33,9 @@ Python.
    staggered pots, an SG's jack in the top, an Explorer's row of pots and
    a Rhoads' toggle among its pots. The Jackson RR and Alexi Hexed styles
    have their pointed headstocks (the `jackson` and `alexi` neck
-   templates, on six strings), with the laminated neck blank they need on
-   a neck run through the body (the style's machining,
-   `InstrumentStyle.machining_values`, in the design's `machining`). The
+   templates, on six strings), and on any the laminated neck blank they
+   need on a neck run through the body (`InstrumentStyle.machining`, in the
+   design's `machining`). The
    SG and Mockingbird styles bevel their edges all round
    (`body_top_bevel_width`, `body_back_bevel_width`), rounding over 5 mm
    the stretches their templates' `top_round_points` /

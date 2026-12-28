@@ -2,6 +2,7 @@
 
 import pytest
 
+from cncguitarwizard.cam.neck import NeckMachiningParameters, plan_neck_machining
 from cncguitarwizard.presets.prototype001 import INSTRUMENT_OVERRIDES, NECK_TEMPLATES
 from cncguitarwizard.presets.styles import STYLES
 from cncguitarwizard.webapp import (
@@ -100,9 +101,18 @@ def test_every_style_builds_neck_through_from_easy_mode(
     changes = neck_through_changes(design["prototype"])
     design["prototype"].update(changes)
 
-    parameters = load_design(design).parameters
-    assert parameters.neck_joint == "neck_through"
-    parameters.build()
+    loaded = load_design(design)
+    assert loaded.parameters.neck_joint == "neck_through"
+    # Its neck is planned too (coarsely, to be quick): regression, a
+    # headstock deeper than the body stopped the build.
+    plan = plan_neck_machining(
+        loaded.parameters.build(),
+        NeckMachiningParameters(
+            blank=loaded.machining.neck_blank, grid_spacing_x=10.0, grid_spacing_y=5.0
+        ),
+        loaded.machining,
+    )
+    assert plan.setups
 
 
 def test_neck_through_changes_only_what_it_must() -> None:

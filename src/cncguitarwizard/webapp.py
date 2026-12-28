@@ -812,7 +812,7 @@ def style_design(instrument: str, style: str, name: str = "") -> dict[str, Any]:
         "name": name,
         "instrument": instrument,
         "prototype": _jsonable(chosen.prototype_values(instrument)),
-        "machining": _jsonable(chosen.machining_values(instrument)),
+        "machining": _jsonable(dict(chosen.machining)),
     }
 
 

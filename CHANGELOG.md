@@ -2176,6 +2176,12 @@
 
 ### Fixed
 
+- A neck-through whose headstock is deeper than the body builds: the block
+  it needs under the headstock is planned without `neck_blank` "laminated"
+  being chosen. The build stopped with an error for the seven- and
+  eight-string Jackson RR and the seven-string Alexi Hexed styles, and for
+  most styles with easy mode's *Neck-through*, where the setting is hidden.
+  Both styles ask for the laminated blank on any number of strings now.
 - The build's summary names an engraving's cutter by its angle ("60 degree
   V-bit"), as its file and its G-code do: it said "2.3094 mm vee", which is
   the width of the groove. The toolpath plot calls that width the groove's.

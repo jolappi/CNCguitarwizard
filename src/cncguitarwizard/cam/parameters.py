@@ -213,7 +213,9 @@ class MachiningParameters:
             lengthways, its length running away from the operator, every
             program turned a quarter (``cam.fitted_to_machine``).
         neck_blank: The neck blank the build plans for: ``"solid"``, one
-            plank as thick as the headstock needs; ``"laminated"``, the
+            plank as thick as the headstock needs (the body's thickness on
+            a neck-through, a block glued under a headstock deeper than
+            that); ``"laminated"``, the
             neck cut from its own plank first and the headstock after a
             block is glued under it; or ``"scarf"``, the headstock glued on
             at its angle first with a scarf joint, the glued blank then cut

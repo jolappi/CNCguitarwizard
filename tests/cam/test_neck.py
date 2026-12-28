@@ -607,6 +607,27 @@ def test_a_scarf_blank_needs_an_angled_headstock_off_the_body() -> None:
         plan_neck_machining(through, NeckMachiningParameters(blank="scarf"))
 
 
+def test_a_neck_through_glues_a_block_under_a_deeper_headstock() -> None:
+    flat = NeckMachiningParameters(grid_spacing_x=10.0, grid_spacing_y=5.0)
+    base = replace(Prototype001Parameters(), neck_joint="neck_through")
+    # The body's 44 mm hold the default headstock: no block.
+    assert plan_neck_machining(base.build(), flat).headstock_block is None
+
+    # A 13 degree one is deeper: its block is planned unasked.
+    deeper = replace(base, headstock_angle=13.0).build()
+    plan = plan_neck_machining(deeper, flat)
+    block = plan.headstock_block
+    assert block is not None and plan.headstock_setups
+    assert plan.plank_thickness == 44.0
+    assert plan.stock_thickness == 44.0 + block.thickness
+    assert plan == plan_neck_machining(deeper, replace(flat, blank="laminated"))
+    # The way to do without is noted.
+    assert any("needs no block" in note for note in plan.index_pins.notes)
+
+    with pytest.raises(ToolpathError, match="as thick as the body"):
+        plan_neck_machining(base.build(), replace(flat, blank_thickness=60.0))
+
+
 def _traced_on_the_face(path) -> float:  # type: ignore[no-untyped-def]
     """Return how far a toolpath feeds along the blank's face (Z 0), in mm."""
     return sum(

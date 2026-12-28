@@ -64,7 +64,7 @@ def test_a_pointed_neck_through_style_plans_a_laminated_blank(key: str) -> None:
 
     design = style_design("electric_guitar", key)
     assert design["machining"] == {"neck_blank": "laminated"}
-    assert style_design("seven_string_guitar", key)["machining"] == {}
+    assert style_design("seven_string_guitar", key)["machining"] == design["machining"]
     loaded = load_design(design)
     machining = loaded.machining
     assert machining.neck_blank == "laminated"

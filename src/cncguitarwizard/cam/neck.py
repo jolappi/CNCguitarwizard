@@ -1016,7 +1016,8 @@ def plan_neck_machining(
     blank — so over the neck the first passes cut air.
 
     A neck-through blank runs on through the body as its centre block, as
-    thick as the body: its outline is the neck and the block together, its
+    thick as the body (a deeper headstock always gets its block): its
+    outline is the neck and the block together, its
     back is milled only up to where the body begins (the block's back is
     the blank's), and the block's own features are cut by the body's
     programs (``body_parameters``, else the flat tool's) on the neck's
@@ -1030,9 +1031,8 @@ def plan_neck_machining(
 
     Raises:
         ToolpathError: If an index pin cannot be placed, a neck-through
-            headstock needs a blank thicker than the body (glue a block
-            under it: ``blank="laminated"``), or a one-piece neck comes
-            without ``fretboard``.
+            blank is asked thicker than the body (``blank_thickness``) or
+            scarf-jointed, or a one-piece neck comes without ``fretboard``.
     """
     flat = parameters.flat
     ball = parameters.ball
@@ -1078,7 +1078,12 @@ def plan_neck_machining(
     )
     stock = StockBounds.around(outline, flat.stock_margin)
     block = _headstock_block(headstock, plank, needed, flat.tool_diameter)
-    laminated = parameters.blank == "laminated" and block is not None
+    # One plank cannot be thicker than the body it runs through: there, a
+    # headstock that needs more always gets its block.
+    laminated = block is not None and (
+        parameters.blank == "laminated"
+        or (through is not None and parameters.blank == "solid")
+    )
     # A scarf blank, where the headstock needs more than the plank: glued
     # up first, as deep as its headstock piece's far end.
     scarf: ScarfJoint | None = None
@@ -1097,9 +1102,8 @@ def plan_neck_machining(
         thickness = plank + block.thickness
     elif through is not None and thickness > plank + 1e-6:
         raise ToolpathError(
-            f"The neck-through blank must be the body's {plank:g} mm thick, but "
-            f"the headstock needs {thickness:g} mm: glue a block under it "
-            "(neck_blank 'laminated') or set the headstock flatter."
+            f"A neck-through blank is as thick as the body, {plank:g} mm, not "
+            f"{thickness:g} mm (blank_thickness)."
         )
     pins, stock = resolve_index_pins(outline, [sweep], flat, stock)
     # Work zero at index pin 1, the others checked from there; a scarf
@@ -1128,6 +1132,15 @@ def plan_neck_machining(
             "behind the nut to just past the tip (the tip's dowel stays in "
             "the plank alone); then run the Headstock_ programs and "
             "Neck_back_outline.",
+            *(
+                (
+                    f"The headstock needs {needed:g} mm, the body is {plank:g} mm: "
+                    "a flatter or thinner headstock (headstock_angle, "
+                    "headstock_thickness) that fits it needs no block.",
+                )
+                if through is not None
+                else ()
+            ),
         )
     else:
         blank_notes = (
