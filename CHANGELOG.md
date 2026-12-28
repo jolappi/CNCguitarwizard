@@ -250,6 +250,12 @@
 
 ### Added
 
+- Routing templates to cut from sheet with a laser, in every build: DXF
+  files (`Template_*.dxf`) of the body's outline and drill centres, its
+  routes from the top and the back, the neck, an angled headstock laid flat
+  and the fretboard, 1:1 in millimetres, with what is cut, marked and only
+  noted on layers of their own. *Download DXF templates (.zip)* under
+  Downloads gives them all, with the cover plates and the plan.
 - *Save as…* beside *Save design*, in the *File* menu and on
   Ctrl/Cmd+Shift+S: the design saved under another name, which the guitar
   takes too. Chrome and Edge ask the folder as well; in other browsers

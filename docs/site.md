@@ -748,7 +748,7 @@ Python.
    toolpath plot below and bringing it into sight; then the download
    links for the FreeCAD script (`.py` and `.FCMacro`), every `.nc`
    program (body, electronics, neck, fretboard, the nut-slot jig and one per cover plate), the SVG plots, the DXF outlines
-   (`Prototype001_plan.dxf`, `Prototype001_covers.dxf`; see [DXF](render/02_dxf.md)) and `build.json`;
+   (`Prototype001_plan.dxf`, `Prototype001_covers.dxf`, the laser templates `Template_*.dxf`; see [DXF](render/02_dxf.md)) and `build.json`;
    then the whole-instrument plan view (standing upright, headstock at
    the top, sized to fit the window; each part named under the pointer,
    `<title>` from `render_plan_view_svg`: *Neck pocket*, *Tuner hole,
@@ -770,7 +770,7 @@ Python.
    out (`print-result`, set on `beforeprint`, and the page's print CSS). The downloads come in one fold per part, closed
    until opened (its title says how many programs) — the
    model and report first (the [parameter sheet](workflows/parameter_sheet.md),
-   `Prototype001_parameters.csv`, among them), then body, neck, fretboard, the inlay pieces, the nut jig and covers — each
+   `Prototype001_parameters.csv`, among them), then body, neck, fretboard, the inlay pieces, the nut jig, covers and the DXF files — each
    program numbered in the order it is run (`build.json` gives it as the
    program's `step`), its toolpath plot a *Plot* link on its row; on a
    narrow screen a row's links wrap, its name breaks after an underscore
@@ -789,7 +789,9 @@ Python.
    a `README.txt` listing them with their
    tools and run times. The name is made safe for a file name
    (`webapp.archive_name`: letters, digits, spaces, dots, dashes and
-   underscores stay).
+   underscores stay). *Download DXF templates (.zip)* beside it gives every
+   DXF file the same way (`<Guitar name> DXF.zip`, `webapp.dxf_archive`),
+   with a `README.txt` telling the templates' layers apart.
 6. **Shortcuts**, at the right of the header (or `?` anywhere but a
    field), lists the page's keys and mouse moves in a dialog
    (`keys-dialog`): building, undo and redo, zooming and moving a

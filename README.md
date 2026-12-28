@@ -78,7 +78,7 @@ Everything lands in the `build/` directory (git-ignored):
 | `Body_*.nc` | GRBL G-code for the body (index pins, top, back) — see [Body G-code](docs/cam/01_body_gcode.md) |
 | `Neck_*.nc`, `Fretboard_*.nc` | GRBL G-code for the neck (five programs, flat + ball nose) and the fretboard (five programs, four tools) — see [Neck and fretboard G-code](docs/cam/02_neck_and_fretboard_gcode.md) |
 | `*.svg` next to each `.nc` | Toolpath plots of those programs |
-| `Prototype001_plan.dxf`, `Prototype001_covers.dxf` | The plan outlines (a layer a kind) and the sheet plates laid out for cutting, R12 DXF for other CAD, CAM and laser programs — see [DXF](docs/render/02_dxf.md) |
+| `Prototype001_plan.dxf`, `Prototype001_covers.dxf`, `Template_*.dxf` | The plan outlines (a layer a kind), the sheet plates laid out for cutting and routing templates to cut with a laser, R12 DXF for other CAD, CAM and laser programs — see [DXF](docs/render/02_dxf.md) |
 | `build.json` | Every parameter used, stock size, per-program time estimates, checksums, the parameter sheet |
 | `Prototype001_parameters.csv` | The parameter sheet: key dimensions with units and sources, values derived from the geometry, fret checks and a review status — see [Parameter sheet](docs/workflows/parameter_sheet.md) |
 | `Prototype001_check.py`, `freecad_check.log` | The finished model measured in FreeCAD and checked against the parameter sheet: its parts valid, the STEP matching it, the body's size; the result is `model_check` in `build.json` — see [Model check](docs/workflows/parameter_sheet.md#model-check) |

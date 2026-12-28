@@ -7,7 +7,7 @@
 <meta name="viewport" content="width=device-width, initial-scale=1">
 <meta http-equiv="Cache-Control" content="no-cache">
 <!-- This page's stamp, set by tools/build_site.py (see the loader below). -->
-<meta name="cgw-page" content="53635a6a6866">
+<meta name="cgw-page" content="7096a51a9260">
 <title>CNCguitarwizard</title>
 <!-- three.js for the quick 3D model's viewer (quick3d.js), loaded only
      when it is first shown. -->
@@ -755,6 +755,8 @@
       <div class="actions no-print">
         <button id="download-nc-zip" type="button"
           title="Every NC program in one ZIP, named for the guitar: a folder a part, each program numbered in running order">Download all NC files (.zip)</button>
+        <button id="download-dxf-zip" type="button"
+          title="Routing templates to cut from sheet with a laser, one a file, with the cover plates and the whole plan">Download DXF templates (.zip)</button>
       </div>
       <div id="export-formats" class="actions no-print">
         <span class="note">Other 3D formats:</span>
@@ -772,6 +774,9 @@
         opens <a href="https://ncviewer.com" target="_blank" rel="noopener">NC Viewer</a> below: click into its
         editor, select all (Ctrl/Cmd+A), paste (Ctrl/Cmd+V) and press <em>Plot</em> to see the toolpath
         simulated.</p>
+      <p class="note no-print">The <em>DXF</em> templates are for making parts by hand: cut from sheet with a laser, they
+        guide a router bit's bearing. They are 1:1 in millimetres: red is cut, blue only marked, green is notes to
+        leave out. Set the laser's kerf in its own program.</p>
       <div id="files" class="no-print"></div>
       <div id="simulator" class="simulator hidden no-print">
         <h2>Simulator <span id="simulator-file" class="note"></span></h2>

@@ -967,7 +967,12 @@ def test_the_nc_programs_download_as_one_zip_named_for_the_guitar(
     import io
     import zipfile
 
-    from cncguitarwizard.webapp import archive_name, nc_archive, run_build
+    from cncguitarwizard.webapp import (
+        archive_name,
+        dxf_archive,
+        nc_archive,
+        run_build,
+    )
 
     assert archive_name("Jone / #1") == "Jone-1"
     assert archive_name("Läpikaula 2026") == "Läpikaula 2026"
@@ -989,6 +994,16 @@ def test_the_nc_programs_download_as_one_zip_named_for_the_guitar(
         )
         readme = zipped.read("Jonen Strat/README.txt").decode()
         assert readme.index("Body:") < readme.index("Neck:")
+
+    # Its DXF files, the laser templates among them, in one of their own.
+    archive = dxf_archive("Jonen Strat")
+    assert archive["name"] == "Jonen Strat DXF.zip"
+    with zipfile.ZipFile(io.BytesIO(base64.b64decode(archive["data"]))) as zipped:
+        drawings = [name for name in result["files"] if name.endswith(".dxf")]
+        assert "Template_Neck.dxf" in drawings
+        assert sorted(zipped.namelist()) == sorted(
+            f"Jonen Strat DXF/{name}" for name in (*drawings, "README.txt")
+        )
 
 
 def test_every_form_field_explains_itself() -> None:

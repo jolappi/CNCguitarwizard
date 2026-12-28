@@ -163,11 +163,12 @@ def test_open_polylines_and_degenerate_ones() -> None:
     assert [len(e["vertices"]) for e in entities] == [2, 3]
 
 
-def test_the_build_writes_both_dxf_files(tmp_path: Path) -> None:
+def test_the_build_writes_the_dxf_files(tmp_path: Path) -> None:
     build = Prototype001Build(tmp_path, Prototype001Parameters(), run_freecad=False)
     assert "Writing the DXF outlines" in build.labels
     while build.advance():
         pass
     names = [path.name for path in build.result.dxf_paths]
-    assert names == ["Prototype001_plan.dxf", "Prototype001_covers.dxf"]
+    assert names[:2] == ["Prototype001_plan.dxf", "Prototype001_covers.dxf"]
+    assert "Template_Body_top_outline.dxf" in names[2:]
     assert all((tmp_path / name).read_text().endswith("EOF\n") for name in names)

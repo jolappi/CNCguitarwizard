@@ -24,6 +24,7 @@ const guitarName = document.getElementById("guitar-name");
 const styleSelect = document.getElementById("style");
 const easyMode = document.getElementById("easy-mode");
 const ncZipButton = document.getElementById("download-nc-zip");
+const dxfZipButton = document.getElementById("download-dxf-zip");
 const loadDesignButton = document.getElementById("load-design");
 const loadDesignFile = document.getElementById("load-design-file");
 
@@ -1692,12 +1693,12 @@ function showResult(result) {
   }
   const programOf = (name) => byFile.get(name);
   // build.json lists the programs alphabetically: order by part, then step.
-  const partOrder = ["Model and report", "Body", "Wing bass", "Wing treble", "Neck", "Fretboard", "Inlays", "Nut jig", "Covers"];
+  const partOrder = ["Model and report", "Body", "Wing bass", "Wing treble", "Neck", "Fretboard", "Inlays", "Nut jig", "Covers", "DXF"];
   const groups = new Map(partOrder.map((part) => [part, []]));
   for (const info of Object.values(gcode)) if (!groups.has(info.part)) groups.set(info.part, []);
   for (const name of Object.keys(result.files)) {
     const info = programOf(name);
-    groups.get(info ? info.part : "Model and report").push(name);
+    groups.get(info ? info.part : name.endsWith(".dxf") ? "DXF" : "Model and report").push(name);
   }
   const rank = (name) => programOf(name)?.step ?? 0;
   const titles = {
@@ -1709,6 +1710,7 @@ function showResult(result) {
     Inlays: "Inlays — the marker pieces, cut from sheet to fit the pockets",
     "Nut jig": "Nut jig — a comb for filing the nut's slots, cut from sheet",
     Covers: "Covers — cut from sheet, in any order",
+    DXF: "DXF — templates for a laser cutter, the cover plates and the whole plan",
   };
   for (const [part, members] of groups) {
     if (!members.length) continue;
@@ -2072,15 +2074,16 @@ function designDocument() {
   };
 }
 
-// Download every NC program of the last build in one ZIP, named for the
-// guitar (Python packs it: webapp.nc_archive).
-async function downloadNcZip() {
-  ncZipButton.disabled = true;
+// Download the last build's NC programs or DXF files in one ZIP, named for
+// the guitar (Python packs it: ``packer`` is webapp.nc_archive or
+// webapp.dxf_archive).
+async function downloadZip(button, packer) {
+  button.disabled = true;
   try {
     pyodide.globals.set("guitar_name", guitarName.value);
     const archive = await runPython(
-      "import json\nfrom cncguitarwizard.webapp import nc_archive\n" +
-      "json.dumps(nc_archive(guitar_name))"
+      `import json\nfrom cncguitarwizard.webapp import ${packer}\n` +
+      `json.dumps(${packer}(guitar_name))`
     );
     if (archive.error) {
       showError(archive.error);
@@ -2098,7 +2101,7 @@ async function downloadNcZip() {
   } catch (error) {
     showError(`Cannot make the ZIP: ${error}`);
   } finally {
-    ncZipButton.disabled = false;
+    button.disabled = false;
   }
 }
 
@@ -8165,7 +8168,8 @@ saveDesignAsButton.addEventListener("click", saveDesignAs);
 document.querySelector("#save-as-dialog .secondary").addEventListener("click", (event) => {
   event.target.closest("dialog").close();
 });
-ncZipButton.addEventListener("click", downloadNcZip);
+ncZipButton.addEventListener("click", () => downloadZip(ncZipButton, "nc_archive"));
+dxfZipButton.addEventListener("click", () => downloadZip(dxfZipButton, "dxf_archive"));
 // The file chooser opens straight from the click: a browser lets a page
 // open it only while handling the click itself (Safari not after a
 // dialog has been answered), so the question comes once a file is chosen.

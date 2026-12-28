@@ -49,7 +49,7 @@ from ..cam import (
 )
 from ..geometry.body import body_part
 from ..presets import Prototype001Geometry, Prototype001Parameters
-from ..render.dxf import render_covers_dxf, render_plan_dxf
+from ..render.dxf import render_covers_dxf, render_plan_dxf, render_template_dxfs
 from ..version import PROJECT_MARK, PROJECT_NAME, __version__
 from .exceptions import BuildWorkflowError, FreeCADExecutionError
 from .model_check import measured_model, model_check
@@ -513,7 +513,7 @@ class Prototype001Build:
                 }
 
     def _write_dxf(self) -> None:
-        """Write the plan outlines and the sheet plates as DXF."""
+        """Write the plan, the sheet plates and the templates as DXF."""
         assert self.geometry is not None
         plan_path = self.destination / "Prototype001_plan.dxf"
         plan_path.write_text(render_plan_dxf(self.geometry), encoding="utf-8")
@@ -523,6 +523,10 @@ class Prototype001Build:
             covers_path = self.destination / "Prototype001_covers.dxf"
             covers_path.write_text(covers, encoding="utf-8")
             self._dxf_paths.append(covers_path)
+        for stem, template in render_template_dxfs(self.geometry).items():
+            template_path = self.destination / f"{stem}.dxf"
+            template_path.write_text(template, encoding="utf-8")
+            self._dxf_paths.append(template_path)
 
     def _write_script_and_report(self) -> None:
         assert self.geometry is not None

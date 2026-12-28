@@ -3837,7 +3837,8 @@ def finish_build() -> dict[str, Any]:
 
 
 _LAST_BUILD: tuple[dict[str, str], dict[str, Any]] | None = None
-"""The last finished build's files and report, for ``nc_archive``."""
+"""The last finished build's files and report, for ``nc_archive`` and
+``dxf_archive``."""
 
 
 def archive_name(name: str) -> str:
@@ -3913,6 +3914,45 @@ def nc_archive(name: str = "") -> dict[str, str]:
                 f"about {info['estimated_minutes']:g} min"
             )
         archive.writestr(f"{title}/README.txt", "\n".join(lines) + "\n")
+    return {
+        "name": f"{title}.zip",
+        "data": base64.b64encode(buffer.getvalue()).decode("ascii"),
+    }
+
+
+DXF_README = """Drawn 1:1 in millimetres, one template a file.
+
+Layers of a Template_ file, each a colour of its own:
+  CUT    red    cut through, the outline last; drill centres are 2 mm holes
+  MARK   blue   marked on the surface only: the centreline, each hole's
+                size, the nut, the fret slots and the inlays
+  NOTES  green  the template's name and the routes' depths: leave it out
+
+Shapes are the finished size: set the laser's kerf in its own program.
+Routes that meet are on templates of their own, all with the same body
+outline to line them up by. Check one measure of the first cut.
+"""
+
+
+def dxf_archive(name: str = "") -> dict[str, str]:
+    """Return the last build's DXF files in one ZIP, named for the guitar.
+
+    Inside a folder named ``name``: every template, the cover plates and
+    the whole plan, with a ``README.txt`` telling the layers apart.
+
+    Returns:
+        ``{"name": "<name> DXF.zip", "data": base64}``, or
+        ``{"error": message}`` before a build has finished.
+    """
+    if _LAST_BUILD is None:
+        return {"error": "Build the guitar first."}
+    title = f"{archive_name(name)} DXF"
+    buffer = io.BytesIO()
+    with zipfile.ZipFile(buffer, "w", zipfile.ZIP_DEFLATED) as archive:
+        for file, text in _LAST_BUILD[0].items():
+            if file.endswith(".dxf"):
+                archive.writestr(f"{title}/{file}", text)
+        archive.writestr(f"{title}/README.txt", DXF_README)
     return {
         "name": f"{title}.zip",
         "data": base64.b64encode(buffer.getvalue()).decode("ascii"),
