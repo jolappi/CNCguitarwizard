@@ -19,6 +19,7 @@ const changedOnly = document.getElementById("changed-only");
 const filterEmpty = document.getElementById("filter-empty");
 const instrumentSelect = document.getElementById("instrument");
 const saveDesignButton = document.getElementById("save-design");
+const saveDesignAsButton = document.getElementById("save-design-as");
 const guitarName = document.getElementById("guitar-name");
 const styleSelect = document.getElementById("style");
 const easyMode = document.getElementById("easy-mode");
@@ -212,6 +213,7 @@ async function boot() {
     buildButton.disabled = false;
     resetButton.disabled = false;
     saveDesignButton.disabled = false;
+    saveDesignAsButton.disabled = false;
     loadDesignButton.disabled = false;
     showRecentDesigns();
     undoHistory.start();
@@ -2195,27 +2197,93 @@ function fileStem(name) {
 }
 
 function saveDesign() {
-  let design;
   try {
-    design = designDocument();
+    const design = designDocument();
+    const name = designFileName(design);
+    downloadDesign(design, name);
+    designSaved(design, name);
   } catch (error) {
     showError(`Cannot save the design: ${error.message}`);
-    return;
   }
-  const blob = new Blob([JSON.stringify(design, null, 2) + "\n"], { type: "application/json" });
-  const link = document.createElement("a");
-  link.href = URL.createObjectURL(blob);
-  const stem = fileStem(guitarName.value);
-  link.download = stem
+}
+
+// Save as…: the design under a name asked for, in a folder asked for where
+// the browser can. The guitar takes the name, so that Save design and the
+// NC download go on with it.
+async function saveDesignAs() {
+  try {
+    const design = designDocument();
+    const suggested = designFileName(design);
+    const file = await askDesignFile(suggested);
+    if (!file) return;
+    if (file.name !== suggested) design.name = file.name.replace(/\.json$/i, "");
+    if (file.stream) {
+      await file.stream.write(designText(design));
+      await file.stream.close();
+    } else {
+      downloadDesign(design, file.name);
+    }
+    guitarName.value = design.name;
+    guitarName.dispatchEvent(new Event("input"));
+    designSaved(design, file.name);
+  } catch (error) {
+    showError(`Cannot save the design: ${error.message}`);
+  }
+}
+
+// The file to save a design as, or null when called off: its name and the
+// stream to write it with, from the browser's own dialog. Safari and
+// Firefox have none, and a browser may let no page write files: the page
+// then asks the name alone, and the design is downloaded (no stream).
+async function askDesignFile(suggested) {
+  if (window.showSaveFilePicker) {
+    try {
+      const file = await window.showSaveFilePicker({
+        suggestedName: suggested,
+        types: [{ description: "CNCguitarwizard design", accept: { "application/json": [".json"] } }],
+      });
+      return { name: file.name, stream: await file.createWritable() };
+    } catch (error) {
+      if (error.name === "AbortError") return null;
+    }
+  }
+  const dialog = document.getElementById("save-as-dialog");
+  const input = dialog.querySelector("input");
+  input.value = suggested.replace(/\.json$/, "");
+  dialog.returnValue = "";
+  dialog.showModal();
+  input.select();
+  await new Promise((resolve) => dialog.addEventListener("close", resolve, { once: true }));
+  if (dialog.returnValue !== "save") return null;
+  const stem = fileStem(input.value);
+  return { name: stem ? `${stem}.json` : suggested, stream: null };
+}
+
+function designFileName(design) {
+  const stem = fileStem(design.name);
+  return stem
     ? `${stem}.json`
     : `cncguitarwizard-${design.instrument}-${design.saved.slice(0, 10)}.json`;
+}
+
+function designText(design) {
+  return JSON.stringify(design, null, 2) + "\n";
+}
+
+function downloadDesign(design, name) {
+  const link = document.createElement("a");
+  link.href = URL.createObjectURL(new Blob([designText(design)], { type: "application/json" }));
+  link.download = name;
   document.body.appendChild(link);
   link.click();
   link.remove();
   setTimeout(() => URL.revokeObjectURL(link.href), 1000);
-  setStatus(`Saved ${link.download}`, "ok");
+}
+
+function designSaved(design, name) {
+  setStatus(`Saved ${name}`, "ok");
   markSaved();
-  rememberDesign(design, link.download);
+  rememberDesign(design, name);
 }
 
 // An editor's outline as an SVG template to draw in another program, and
@@ -2814,15 +2882,16 @@ document.addEventListener("keydown", (event) => {
   build();
 });
 
-// Ctrl/Cmd+S saves the design and Ctrl/Cmd+O opens one, as Save design
-// and Load design do, in place of the browser's own saving and opening.
+// Ctrl/Cmd+S saves the design (with Shift as another) and Ctrl/Cmd+O opens
+// one, as Save design, Save as and Load design do, in place of the
+// browser's own saving and opening.
 document.addEventListener("keydown", (event) => {
-  if (!(event.ctrlKey || event.metaKey) || event.altKey || event.shiftKey) return;
+  if (!(event.ctrlKey || event.metaKey) || event.altKey) return;
   const key = event.key.toLowerCase();
-  if (key !== "s" && key !== "o") return;
+  if (key !== "s" && (key !== "o" || event.shiftKey)) return;
   event.preventDefault();
   if (document.querySelector("dialog[open]")) return;
-  if (key === "s" && !saveDesignButton.disabled) saveDesign();
+  if (key === "s" && !saveDesignButton.disabled) (event.shiftKey ? saveDesignAs : saveDesign)();
   if (key === "o" && !loadDesignButton.disabled) loadDesignFile.click();
 });
 
@@ -8092,6 +8161,10 @@ buildButton.addEventListener("click", build);
 document.getElementById("rebuild").addEventListener("click", build);
 resetButton.addEventListener("click", reset);
 saveDesignButton.addEventListener("click", saveDesign);
+saveDesignAsButton.addEventListener("click", saveDesignAs);
+document.querySelector("#save-as-dialog .secondary").addEventListener("click", (event) => {
+  event.target.closest("dialog").close();
+});
 ncZipButton.addEventListener("click", downloadNcZip);
 // The file chooser opens straight from the click: a browser lets a page
 // open it only while handling the click itself (Safari not after a

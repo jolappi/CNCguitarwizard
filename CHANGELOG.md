@@ -246,6 +246,10 @@
 
 ### Added
 
+- *Save as…* beside *Save design*, in the *File* menu and on
+  Ctrl/Cmd+Shift+S: the design saved under another name, which the guitar
+  takes too. Chrome and Edge ask the folder as well; in other browsers
+  the file is downloaded as *Save design*'s is.
 - A truss rod's spoke wheel in the fretboard's end
   (`truss_rod_spoke_wheel` "fretboard_end"): a recess for the wheel
   through the end of the board and down into the neck, so it is turned

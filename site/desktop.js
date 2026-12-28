@@ -1304,6 +1304,7 @@
       ...recentItems(),
       "-",
       { label: "Save design", key: "S", run: click("#save-design"), enabled: enabled("#save-design") },
+      { label: "Save design as…", key: "⇧S", run: click("#save-design-as"), enabled: enabled("#save-design-as") },
       "-",
       {
         label: "Print the result…",

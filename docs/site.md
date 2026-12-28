@@ -507,7 +507,13 @@ Python.
    differs from the one last saved or loaded in this browser (kept there,
    `cncguitarwizard.savedDesign`, so a reload still knows it); with none
    saved or loaded yet, once a setting is changed or the guitar named.
-   *Recent ▾* beside it lists the last six designs saved or loaded in
+   **Save as…** (Ctrl/Cmd+Shift+S, `saveDesignAs`) saves the design under
+   another name, which the guitar takes too, so that *Save design* and
+   the NC download go on with it. Chrome and Edge ask the name and the
+   folder in their own dialog (`showSaveFilePicker`); where there is none
+   (Safari, Firefox), or it may not write, the page asks the name
+   (`save-as-dialog`) and the file is downloaded.
+   *Recent ▾* beside them lists the last six designs saved or loaded in
    this browser, newest first by file name (one saved again takes its old
    place; `cncguitarwizard.recentDesigns`, `rememberDesign`): one chosen
    is loaded as its file would be (`putDesign`), asked first when
@@ -832,7 +838,7 @@ the Classic UI, the long single page, whose header's *Application like
 UI* comes back. The choice is kept in the browser, so the next visit
 opens the same (`?layout=desktop` or `?layout=classic` in the address
 chooses too). A menu bar runs along the top — *File* (new, open, recent
-designs, save, print the result), *Edit* (undo, redo, find a setting),
+designs, save, save as, print the result), *Edit* (undo, redo, find a setting),
 *Design* (the instrument and style, the body, the neck, the headstock,
 the fretboard, the inlays), *Preview* (the quick 3D model and its detail
 sets), *Settings* (each group of the form), *Build* (build, then the

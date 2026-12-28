@@ -399,6 +399,26 @@ def test_the_headstock_editor_names_its_sides() -> None:
     assert "#headstock-editor .side-label {" in page
 
 
+def test_a_design_can_be_saved_as_another() -> None:
+    page = (ROOT / "site" / "index.html").read_text(encoding="utf-8")
+    script = (ROOT / "site" / "app.js").read_text(encoding="utf-8")
+    layout = (ROOT / "site" / "desktop.js").read_text(encoding="utf-8")
+
+    assert 'id="save-design-as"' in page
+    assert 'saveDesignAsButton.addEventListener("click", saveDesignAs);' in script
+    assert "(event.shiftKey ? saveDesignAs : saveDesign)();" in script
+    assert 'label: "Save design as…", key: "⇧S"' in layout
+    # The browser's own dialog where there is one, called off quietly; else
+    # the page's, where Enter saves: Cancel is no submit button.
+    assert "await window.showSaveFilePicker({" in script
+    assert 'if (error.name === "AbortError") return null;' in script
+    dialog = page[page.index('<dialog id="save-as-dialog"') :]
+    dialog = dialog[: dialog.index("</dialog>")]
+    assert '<button type="button" class="secondary">Cancel</button>' in dialog
+    # The guitar takes the name, for Save design to go on with.
+    assert "guitarName.value = design.name;" in script
+
+
 def test_the_fretboard_page_saves_the_radius_alone() -> None:
     layout = (ROOT / "site" / "desktop.js").read_text(encoding="utf-8")
 

@@ -1146,7 +1146,10 @@ selitykset (`field_help.FIELD_HELP`).
 Web-sovelluksen **Save design** tallentaa kaikki asetukset, myös soittimen,
 kitaran nimen, piirretyn rungon ja lavan reunat, JSON-tiedostoksi omalle
 koneelle; kun kitaralla on nimi (*Guitar name*, soittimen valinnan alla),
-tiedosto nimetään sen mukaan. Rakennuksen jälkeen **Download all NC files
+tiedosto nimetään sen mukaan. **Save as…** (Ctrl/Cmd+Shift+S) tallentaa
+suunnitelman toisella nimellä, jonka myös kitara saa: Chrome ja Edge
+kysyvät nimen ja kansion omassa ikkunassaan, muissa selaimissa sivu kysyy
+nimen ja tiedosto latautuu kuten *Save design*. Rakennuksen jälkeen **Download all NC files
 (.zip)** lataa kaikki NC-ohjelmat yhtenä ZIP-tiedostona kitaran nimellä
 (`<Guitar name>.zip`): sen sisällä kitaran niminen kansio, siinä kansio
 osaa kohden ja ohjelmat numeroituina ajojärjestykseen
