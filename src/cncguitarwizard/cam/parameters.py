@@ -225,6 +225,12 @@ class MachiningParameters:
             two programs, or ``"ball"``, the ball nose alone in one program,
             roughing in layers and then finishing, no tool change
             (``NeckMachiningParameters.back_cut``).
+        fretboard_radius_tool: What cuts the fretboard's radius:
+            ``"ball"`` (the default), the ball nose, leaving fine ridges
+            alike all over; or ``"flat"``, the flat end mill, no change
+            to a ball nose: smoother along the middle, where it cuts with
+            its whole width, in low steps toward the edges. The scallops
+            are the ball nose's either way.
         engraving_tool_angle: The engraving V-bit's included angle, in
             degrees (its groove is ``2 * depth * tan(angle / 2)`` wide).
         engraving_step_down: Depth cut per engraving pass.
@@ -339,6 +345,7 @@ class MachiningParameters:
     machine_blank_axis: Literal["auto", "x", "y"] = "auto"
     neck_blank: Literal["solid", "laminated", "scarf"] = "solid"
     neck_back_cut: Literal["rough_and_finish", "ball"] = "rough_and_finish"
+    fretboard_radius_tool: Literal["ball", "flat"] = "ball"
     engraving_tool_angle: float = 60.0
     engraving_step_down: float = 1.0
     engraving_feed_rate: float = 600.0
@@ -452,6 +459,8 @@ class MachiningParameters:
             raise ToolpathError(
                 'neck_back_cut must be "rough_and_finish" or "ball".'
             )
+        if self.fretboard_radius_tool not in ("ball", "flat"):
+            raise ToolpathError('fretboard_radius_tool must be "ball" or "flat".')
         if self.corner_cleanup not in ("none", "neck_pocket", "all"):
             raise ToolpathError(
                 'corner_cleanup must be "none", "neck_pocket" or "all".'

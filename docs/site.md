@@ -982,7 +982,9 @@ well, which draws the cover; `SHARED_WITH_PAGES`). The fretboard's page
 has *Radius only (NC)*: the board's radius alone as one program, for a
 board already made to be given another radius
 (`webapp.fretboard_radius_program`, see
-[Neck and fretboard G-code](cam/02_neck_and_fretboard_gcode.md)).
+[Neck and fretboard G-code](cam/02_neck_and_fretboard_gcode.md)), and
+beside the radius what cuts it, a copy of *Settings › Machining*'s
+`fretboard_radius_tool`: the ball nose or the flat end mill.
 
 Only the settings that do something are shown, on every page. A setting
 that matters only beside other settings' values

@@ -303,7 +303,8 @@
     ],
     fretboard: [
       "fret_count", "frets_per_octave", "scale_length", "bass_scale_length", "perpendicular_fret", "fret_slant_angle",
-      "fretboard_radius", "fretboard_thickness", "fretboard_one_piece", "fretboard_end_extension",
+      "fretboard_radius", "machining.fretboard_radius_tool", "fretboard_thickness", "fretboard_one_piece",
+      "fretboard_end_extension",
       "fretboard_end",
       "fretboard_nut_corner_radius", "fret_slot_width", "fret_slot_depth", "fret_slot_end_inset",
       "fretboard_binding_width", "fretboard_scalloped", "fretboard_scallop_from_fret",
@@ -917,11 +918,12 @@
   // kind and its own fields.
   function changedOnPage(id) {
     const found = new Set();
-    for (const name of pageNames(id)) {
-      const variant = form.querySelector(`.variant[data-set="prototype"][data-name="${name}"]`);
+    for (const entry of pageNames(id)) {
+      const [set, name] = fieldOfEntry(entry);
+      const variant = form.querySelector(`.variant[data-set="${set}"][data-name="${name}"]`);
       const controls = variant
         ? variant.querySelectorAll("input, select")
-        : form.querySelectorAll(`:is(input, select)[data-set="prototype"][data-name="${name}"]`);
+        : form.querySelectorAll(`:is(input, select)[data-set="${set}"][data-name="${name}"]`);
       for (const control of controls) {
         if (control.classList.contains("changed") || control.classList.contains("invalid")) found.add(control);
       }

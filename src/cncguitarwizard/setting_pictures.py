@@ -68,7 +68,8 @@ SETTING_PICTURES: dict[str, SettingPicture] = {
     "fretboard_end": ("plan", (r"^Fretboard$|^Neck pocket$",)),
     **_same(
         "fretboard",
-        "fretboard_radius fretboard_thickness fretboard_one_piece",
+        "fretboard_radius fretboard_thickness fretboard_one_piece "
+        "fretboard_radius_tool",
         r"^The fretboard at fret 12$",
     ),
     "fretboard_binding_width": ("fretboard", (r"^The binding$", r"^The fretboard$")),

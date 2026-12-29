@@ -7,7 +7,7 @@ carrier board that takes them. Everything is cut from the top in one
 fixturing, with tool changes between programs (re-touch Z on the blank
 top after each):
 
-1. ball nose — the radiused playing surface;
+1. ball nose, or the flat end mill — the radiused playing surface;
 2. small end mill — the inlay pockets, measured from the crown;
 3. fret-slot bit — 24 slots that follow the radius across the board;
 4. flat end mill — a locking nut's shelf, when the board runs on under
@@ -19,7 +19,7 @@ from __future__ import annotations
 import math
 from collections.abc import Callable
 from dataclasses import dataclass, field, replace
-from typing import TYPE_CHECKING
+from typing import TYPE_CHECKING, Literal
 
 from ..geometry.fretboard import shortened
 from ..geometry.primitives import Line2D, Point2D, rounded_polygon_points
@@ -94,7 +94,7 @@ class FretboardMachiningParameters:
 
     Args:
         flat: Flat end mill for the index pins and the outline.
-        ball: Ball nose for the radiused surface.
+        ball: Ball nose for the radiused surface and the scallops.
         slot: The fret-slot cutter; its ``step_down`` is the depth per
             pass through the slot.
         inlay: The small end mill for the inlay pockets.
@@ -106,6 +106,8 @@ class FretboardMachiningParameters:
             at each end, lengthened where the index pins need it.
         blank_width: The blank's width, the board centred on it; ``None``
             leaves ``flat.stock_margin`` of waste each side.
+        radius_tool: What cuts the radius, ``"ball"`` or ``"flat"``
+            (``radius_cutter``).
         carrier_thickness: A carrier board the blank is glued on, which
             takes the index pins past a given blank's ends where it is too
             short for them; the pins are drilled through it. ``None``: no
@@ -128,6 +130,7 @@ class FretboardMachiningParameters:
     blank_length: float | None = None
     blank_width: float | None = None
     carrier_thickness: float | None = None
+    radius_tool: Literal["ball", "flat"] = "ball"
 
     def __post_init__(self) -> None:
         for name, value in (
@@ -148,6 +151,11 @@ class FretboardMachiningParameters:
         if self.ball.tool_tip != "ball":
             raise ToolpathError("The surfacing tool must be a ball nose.")
 
+    @property
+    def radius_cutter(self) -> MachiningParameters:
+        """Return the radius's cutter: the ball nose or the flat end mill."""
+        return self.flat if self.radius_tool == "flat" else self.ball
+
     def with_form_settings(
         self, machining: MachiningParameters
     ) -> FretboardMachiningParameters:
@@ -162,7 +170,8 @@ class FretboardMachiningParameters:
         ``fret_slot_feed_rate``) and the
         inlay cutter's (``inlay_tool_diameter``, ``inlay_spindle_speed``,
         ``inlay_step_down``) sizes, speeds and step-downs, and eco mode for
-        them all (``eco_mode``); the blank (``fretboard_blank_*``,
+        them all (``eco_mode``); what cuts the radius
+        (``fretboard_radius_tool``); the blank (``fretboard_blank_*``,
         ``fretboard_carrier_thickness``); and how far its dowels sit beyond
         its ends (``index_pin_distance``).
         """
@@ -178,6 +187,7 @@ class FretboardMachiningParameters:
                 index_pin_distance=machining.index_pin_distance,
             ),
             ball=with_cutter(self.ball, cutter.ball_cutter),
+            radius_tool=machining.fretboard_radius_tool,
             blank_thickness=machining.fretboard_blank_thickness,
             blank_length=machining.fretboard_blank_length,
             blank_width=machining.fretboard_blank_width,
@@ -485,15 +495,16 @@ def plan_fretboard_machining(
 
     x_range = (min(xs) - radius - origin_x, max(xs) + radius - origin_x)
     y_range = (min(ys) - radius - origin_y, max(ys) + radius - origin_y)
+    cutter = parameters.radius_cutter
     grid = build_offset_grid(
         lambda xm, ym: -surface_depth(ym + origin_y),
         x_range,
         y_range,
-        parameters.ball,
+        cutter,
         spacing_x=parameters.grid_spacing_x,
         spacing_y=parameters.grid_spacing_y,
     )
-    # A thick blank is roughed down in layers no deeper than the ball's
+    # A thick blank is roughed down in layers no deeper than the cutter's
     # step-down before the finishing pass follows the radius.
     deepest = surface_depth(max(abs(min(ys)), abs(max(ys))))
     roughing = (
@@ -501,24 +512,25 @@ def plan_fretboard_machining(
             raster_rough(
                 "Radius roughing",
                 grid,
-                parameters.ball,
+                cutter,
                 x_range=x_range,
                 y_range=y_range,
-                step_over=parameters.ball.raster_spacing,
+                step_over=cutter.raster_spacing,
             ),
         )
-        if deepest > parameters.ball.step_down
+        if deepest > cutter.step_down
         else ()
     )
     radius_setup = Setup(
         "Fretboard_radius",
-        f"Fretboard playing surface - {surface.radius:g} mm radius, ball nose",
+        f"Fretboard playing surface - {surface.radius:g} mm radius, "
+        + _cutter_name(cutter),
         (
             *roughing,
             raster_finish(
                 "Radius surface",
                 grid,
-                parameters.ball,
+                cutter,
                 x_range=x_range,
                 y_range=y_range,
                 step_over=parameters.finishing_step_over,
@@ -531,7 +543,7 @@ def plan_fretboard_machining(
             *(
                 (
                     f"Roughed first in layers of at most "
-                    f"{parameters.ball.step_down:g} mm: the surface goes down "
+                    f"{cutter.step_down:g} mm: the surface goes down "
                     f"to {deepest:.1f} mm.",
                 )
                 if roughing
@@ -539,7 +551,7 @@ def plan_fretboard_machining(
             ),
         ),
         reference_points,
-        parameters.ball,
+        cutter,
         fixture=FRETBOARD_FIXTURE,
     )
 
@@ -903,7 +915,7 @@ def plan_fretboard_radius(
     line, then out to one side and the other. The crown ends
     ``blank_thickness`` less the design's board thickness under the top:
     the blank is the board as it is now. Roughed first in layers when it
-    goes down deeper than the ball nose's step-down.
+    goes down deeper than the cutter's step-down.
 
     Raises:
         ToolpathError: If the board is not as thick now as the design's.
@@ -915,7 +927,7 @@ def plan_fretboard_radius(
             "The board must be at least as thick now (fretboard_blank_thickness) "
             "as the fretboard's thickness it is cut to."
         )
-    ball = parameters.ball
+    cutter = parameters.radius_cutter
     outline = _whole_board_polygon(geometry)
     nut_x = min(point.x for point in outline)
     end_x = _centre_line_end(outline)
@@ -936,26 +948,26 @@ def plan_fretboard_radius(
         lambda x, y: -depth(end_x - x, y),
         x_range,
         (-half, half),
-        ball,
+        cutter,
         spacing_x=parameters.grid_spacing_x,
         spacing_y=parameters.grid_spacing_y,
     )
     # Each pass type from the centre line out, one side and then the other.
     deepest = max(depth(x, half) for x in (nut_x, end_x))
     toolpaths: list[Toolpath] = []
-    if deepest > ball.step_down:
+    if deepest > cutter.step_down:
         for name, y_range in (
             ("Radius roughing, +Y side", (0.0, half)),
-            ("Radius roughing, -Y side", (-half, -ball.raster_spacing)),
+            ("Radius roughing, -Y side", (-half, -cutter.raster_spacing)),
         ):
             toolpaths.append(
                 raster_rough(
                     name,
                     grid,
-                    ball,
+                    cutter,
                     x_range=x_range,
                     y_range=y_range,
-                    step_over=ball.raster_spacing,
+                    step_over=cutter.raster_spacing,
                 )
             )
     for name, y_range in (
@@ -966,7 +978,7 @@ def plan_fretboard_radius(
             raster_finish(
                 name,
                 grid,
-                ball,
+                cutter,
                 x_range=x_range,
                 y_range=y_range,
                 step_over=parameters.finishing_step_over,
@@ -975,7 +987,7 @@ def plan_fretboard_radius(
     return Setup(
         "Fretboard_radius_only",
         f"Fretboard playing surface only - {surface.radius:g} mm radius on a "
-        "board already made, ball nose",
+        f"board already made, {_cutter_name(cutter)}",
         tuple(toolpaths),
         (
             "A board already made, frets out, along X: its end at the body at "
@@ -987,16 +999,21 @@ def plan_fretboard_radius(
             "fretboard's thickness.",
             *(
                 (
-                    f"Roughed first in layers of at most {ball.step_down:g} mm: "
+                    f"Roughed first in layers of at most {cutter.step_down:g} mm: "
                     f"the surface goes down to {deepest:.1f} mm.",
                 )
-                if deepest > ball.step_down
+                if deepest > cutter.step_down
                 else ()
             ),
         ),
-        tool=ball,
+        tool=cutter,
         work_zero="the centre of the fretboard's end at the body, Z on its top there",
     )
+
+
+def _cutter_name(cutter: MachiningParameters) -> str:
+    """Return what the radius's program calls its cutter."""
+    return "ball nose" if cutter.tool_tip == "ball" else "flat end mill"
 
 
 def _centre_line_end(outline: tuple[Point2D, ...]) -> float:
@@ -1107,8 +1124,8 @@ def _scallop_setup(
         (
             "Glue the inlay pieces in and level them with the radius before "
             "this program: the scallops are cut through them.",
-            "Same fixture and X/Y zero; the ball nose as for Fretboard_radius, "
-            "Z zero again on the blank's untouched top beside the board.",
+            "Same fixture and X/Y zero; the ball nose, Z zero again on the "
+            "blank's untouched top beside the board.",
             f"Each fret space from {where} on is hollowed {scallops.depth:g} mm "
             f"at its middle, {scallops.land:g} mm left flat either side of each "
             "fret for its foot.",

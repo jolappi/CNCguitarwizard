@@ -181,6 +181,10 @@ _CHOICE_LABELS: dict[str, dict[str, str]] = {
         "rough_and_finish": "Flat end mill roughs, ball nose finishes (two programs)",
         "ball": "Ball nose alone, roughing then finishing (one program)",
     },
+    "fretboard_radius_tool": {
+        "ball": "Ball nose (fine ridges alike all over)",
+        "flat": "Flat end mill (smooth middle, low steps at the edges)",
+    },
     "machine_blank_axis": {
         "auto": "Sideways (along X); along Y or diagonally only when just that fits",
         "x": "Sideways: along the machine's X, across the operator",
@@ -458,6 +462,7 @@ _BASIC_FIELDS: frozenset[str] = frozenset(
         "machine_blank_axis",
         "neck_blank",
         "neck_back_cut",
+        "fretboard_radius_tool",
         "spindle_speed",
         "feed_rate",
         "neck_feed_rate",

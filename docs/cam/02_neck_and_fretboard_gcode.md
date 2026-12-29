@@ -14,7 +14,7 @@ sample that grid.
 | Tool | Used for | Defaults |
 | --- | --- | --- |
 | 6 mm flat end mill | index pins, truss-rod channel, headstock face, tuner marks, neck roughing, both outlines | as the body |
-| 6 mm ball nose | neck back finish, fretboard radius | same feeds, `tool_tip="ball"` |
+| 6 mm ball nose | neck back finish, fretboard radius (or the flat end mill, `fretboard_radius_tool`) | same feeds, `tool_tip="ball"` |
 | 1 mm end mill | inlay pockets, a slotted nut's slot, the inlay pieces | `inlay_spindle_speed` (30 000 rpm), F300, plunge F100, at most `inlay_step_down` (0.2 mm) per pass, so it does not snap — both set in the machining form |
 | 0.6 mm fret-slot cutter | fret slots | `fret_slot_spindle_speed` (30 000 rpm), `fret_slot_feed_rate` (F300), plunge F100, at most `fret_slot_step_down` (0.2 mm) per pass, so the thin cutter does not snap — all three set in the machining form |
 | `nut_jig_tool_diameter` (0.6 mm) cutter | the nut-slot jig, slots and outline | the fret-slot cutter's speed, feeds and step-down |
@@ -275,7 +275,7 @@ given instead (`blank_length`, `blank_width`; in the machining form
 it; a board longer or wider than it is refused, naming both. Its
 thickness (`blank_thickness`, form `fretboard_blank_thickness`, 7 mm) must
 be at least the board's; the radius takes the rest off the top, and where
-the surface goes deeper than the ball nose's step-down (a 10 mm blank
+the surface goes deeper than its cutter's step-down (a 10 mm blank
 for a 6 mm board) `Fretboard_radius.nc` roughs it in layers first
 (`Radius roughing`). A 540 × 70 blank takes the default board's dowels in
 its 39 mm of waste at each end; a shorter one does not, and the build
@@ -294,7 +294,7 @@ blank down, for the tabs are not all that holds the board.
 | Program | Tool | Contents |
 | --- | --- | --- |
 | `Fretboard_index_pins.nc` | flat | Both dowel holes |
-| `Fretboard_radius.nc` | ball | 430 mm radius; the crown ends `blank − 6` mm below the blank top, the edges 0.9 mm lower |
+| `Fretboard_radius.nc` | ball, or flat (see below) | 430 mm radius; the crown ends `blank − 6` mm below the blank top, the edges 0.9 mm lower |
 | `Fretboard_inlays.nc` | 1 mm | Twelve barbed-wire pockets 2 mm below the crown (ten one-piece knots with `barbed_wire_2`), each the marker rounded to the tool (see below); barbs narrower than the tool are left out |
 | `Fretboard_slots.nc` | 0.6 mm | 24 slots that follow the radius across the board, 2.7 mm below the surface, in equal passes of at most `fret_slot_step_down` (14 of 0.19 mm at 0.2), 1 mm past each edge, at `fret_slot_spindle_speed` (30 000 rpm) |
 | `Fretboard_scallops.nc` | ball | Only with `fretboard_scalloped`: the fret spaces from `fretboard_scallop_from_fret` on hollowed (`FretboardScallops`), the ball nose rastering along the neck over them on a grid `SCALLOP_GRID_SPACING` (0.5 mm) along it, drop-cutter (never below the surface), roughed first if deeper than the ball's step-down; after the inlays are glued in and levelled (it cuts through them) and the slots cut. A scallop tighter than the ball comes out shallower, and the program's notes say so |
@@ -310,8 +310,21 @@ then the passes run out to one side and to the other, every one
 `RERADIUS_OVERRUN` (10 mm) past the board every way, past its edges at
 the edges' depth. The crown comes down by `fretboard_blank_thickness`
 (the board's thickness now) less `fretboard_thickness` (the thickness it
-is cut to), the edges as the radius falls; deeper than the ball nose's
+is cut to), the edges as the radius falls; deeper than its cutter's
 step-down, it is roughed in layers first.
+
+The ball nose cuts the radius, or with `radius_tool` "flat" (form
+`fretboard_radius_tool`) the flat end mill, both programs alike: the
+same passes 1 mm apart along the board, their depth worked out for
+the cutter's shape (drop-cutter), so neither goes below the radius.
+The ball nose leaves ridges of 0.04 mm alike all over. The flat end
+mill cuts with its whole width where the board is nearly level: on a
+430 mm radius it leaves under 0.03 mm along the middle and steps of up
+to 0.08 mm at the edges (0.11 mm on a 305 mm one), and the index pins'
+cutter stays in. The programs must be run with the cutter they name: a
+flat end mill run on the ball nose's program cuts the edges 0.2 mm too
+low, about a 375 mm radius for a 430 mm one. The scallops are the ball
+nose's either way.
 
 Under an R2 locking nut (see [Headstock](../geometry/06_headstock.md#locking-nut))
 the outline runs 16 mm on past the nut line and a pocket mills that end

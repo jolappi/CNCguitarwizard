@@ -250,6 +250,11 @@
 
 ### Added
 
+- The fretboard's radius can be cut with the flat end mill instead of
+  the ball nose (`fretboard_radius_tool`, the ball nose by default),
+  *Radius only (NC)* too: no change of cutter after the index pins, and
+  a smoother middle, with steps of about 0.1 mm at the edges. Its passes
+  are worked out for its own shape, so the radius comes out as designed.
 - Routing templates to cut from sheet with a laser, in every build: DXF
   files (`Template_*.dxf`) of the body's outline and drill centres, its
   routes from the top and the back, the neck, an angled headstock laid flat

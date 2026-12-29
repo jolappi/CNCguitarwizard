@@ -353,6 +353,12 @@ function* mirrorPairs() {
 // Kahler 7300's), kept to the kind chosen: [copy, note, variant field].
 const mirroredNotes = [];
 
+// The form's set and name of an EDITOR_FIELDS entry: a design setting,
+// or a machining one named "machining.<name>" (the Cutters page's).
+function fieldOfEntry(entry) {
+  return entry.startsWith("machining.") ? ["machining", entry.slice(10)] : ["prototype", entry];
+}
+
 function mirrorEditorFields() {
   mirrors.clear();
   mirroredNotes.length = 0;
@@ -360,10 +366,9 @@ function mirrorEditorFields() {
     const holder = document.getElementById(id);
     holder.innerHTML = "";
     for (const item of names) {
-      // A design setting, or a machining one named "machining.<name>"
-      // (the Cutters page's), with a label of its own after a "=".
+      // With a label of its own after a "=".
       const [entry, ownLabel] = item.split("=");
-      const [set, name] = entry.startsWith("machining.") ? ["machining", entry.slice(10)] : ["prototype", entry];
+      const [set, name] = fieldOfEntry(entry);
       // A plain field, or a variant's kind (the bridge: its own sizes
       // stay in the form).
       const original = form.querySelector(`:is(input, select)[data-set="${set}"][data-name="${name}"]`)

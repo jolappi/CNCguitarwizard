@@ -423,6 +423,8 @@ def test_the_fretboard_page_saves_the_radius_alone() -> None:
     layout = (ROOT / "site" / "desktop.js").read_text(encoding="utf-8")
 
     assert 'radiusOnly.textContent = "Radius only (NC)";' in layout
+    # What cuts it is chosen beside it, on the fretboard's page.
+    assert '"fretboard_radius", "machining.fretboard_radius_tool",' in layout
     assert 'radiusOnly.addEventListener("click", () => saveRadiusOnly());' in layout
     assert "json.dumps(fretboard_radius_program(json.loads(radius_json)))" in layout
 
@@ -435,6 +437,8 @@ def test_every_design_page_has_a_reset_of_its_own() -> None:
     # As a group's Reset does: asking first, a variant's kind first.
     assert "await askConfirm(`Put ${which} of ${title} ${back}`)" in layout
     assert 'byId("reset").textContent = "Reset everything";' in layout
+    # A page's machining setting (the fretboard's cutter) goes back too.
+    assert "const [set, name] = fieldOfEntry(entry);" in layout
 
 
 def test_a_tip_a_day_in_the_footer_or_the_status_bar() -> None:

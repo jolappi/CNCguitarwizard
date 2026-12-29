@@ -347,6 +347,54 @@ def test_a_thick_blank_is_roughed_before_the_radius(geometry) -> None:  # type: 
     assert [path.name for path in default.radius.toolpaths] == ["Radius surface"]
 
 
+def test_the_flat_end_mill_can_cut_the_radius(geometry) -> None:  # type: ignore[no-untyped-def]
+    parameters = FretboardMachiningParameters(radius_tool="flat")
+    plan = plan_fretboard_machining(geometry, parameters)
+    surface = geometry.fretboard_surface
+    skim = parameters.blank_thickness - surface.center_thickness
+
+    assert plan.radius.tool is parameters.flat
+    assert plan.radius.description.endswith("flat end mill")
+    tips: dict[float, float] = {}
+    for move in plan.radius.toolpaths[0].moves:
+        if not move.rapid and move.z < 0.0:
+            tips[move.y] = min(move.z, tips.get(move.y, 0.0))
+    # Its edge reaches a radius past its middle, up the board's curve: the
+    # lowest pass over each point leaves the radius whole, low steps on it.
+    for y in range(-28, 29):
+        left = min(
+            z
+            for pass_y, z in tips.items()
+            if abs(pass_y + plan.origin_y - y) <= parameters.flat.tool_radius
+        )
+        radius = surface.radius - math.sqrt(surface.radius**2 - y * y)
+        assert -0.001 <= left + skim + radius < 0.1
+    # The scallops stay the ball nose's.
+    scalloped = replace(Prototype001Parameters(), fretboard_scalloped=True).build()
+    scallops = plan_fretboard_machining(scalloped, parameters).scallops
+    assert scallops is not None and scallops.tool is parameters.ball
+
+
+def test_the_form_chooses_the_radius_s_cutter() -> None:
+    chosen = {"machining": {"fretboard_radius_tool": "flat"}}
+    result = fretboard_radius_program(chosen)
+    assert result["name"] == "Fretboard_radius_only_6mm_flathead.nc"
+    assert "flat end mill" in result["text"] and "ball nose" not in result["text"]
+    # A thick blank is roughed in layers with it too.
+    thick = {"fretboard_radius_tool": "flat", "fretboard_blank_thickness": 11.0}
+    assert "Radius roughing" in fretboard_radius_program({"machining": thick})["text"]
+
+    fields = {
+        field["name"]: field for field in parameter_schema()["machining"][0]["fields"]
+    }
+    choice = fields["fretboard_radius_tool"]
+    assert choice["default"] == "ball" and choice["options"] == ["ball", "flat"]
+    assert choice["advanced"] is False
+    assert choice["labels"]["flat"].startswith("Flat end mill")
+    with pytest.raises(ToolpathError, match="fretboard_radius_tool"):
+        MachiningParameters(fretboard_radius_tool="vee")  # type: ignore[arg-type]
+
+
 def test_the_form_sets_the_blank() -> None:
     machining = MachiningParameters(
         fretboard_blank_length=540.0,
