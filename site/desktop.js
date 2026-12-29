@@ -991,6 +991,7 @@
     resetTimer = setTimeout(syncResets, 200);
   };
   form.addEventListener("change", syncResetsSoon);
+  document.addEventListener("cgw-design-changed", syncResetsSoon);
   form.addEventListener("input", syncResetsSoon);
   new MutationObserver(syncResetsSoon).observe(form, { childList: true });
 

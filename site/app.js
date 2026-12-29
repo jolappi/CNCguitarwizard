@@ -2690,7 +2690,6 @@ function redrawEditors() {
   inlayEditor.scheduleRefresh();
   bodyEditor.reloadPoints();
   bodyEditor.scheduleRefresh();
-  quickModel.scheduleRefresh();
 }
 
 const undoHistory = {
@@ -2834,6 +2833,9 @@ const undoHistory = {
     countChanged();
     markUnsaved();
     settingPictures.changed();
+    // An editor's drag writes its values with no change event of the
+    // form's: this one tells of every change, however it was made.
+    document.dispatchEvent(new CustomEvent("cgw-design-changed"));
   },
 };
 guitarName.addEventListener("input", () => {
@@ -7973,19 +7975,19 @@ const quickModel = {
     setTimeout(() => URL.revokeObjectURL(link.href), 1000);
   },
 };
-quickModel.details.addEventListener("toggle", () => {
+function redrawQuickModel() {
   if (quickModel.details.open) quickModel.scheduleRefresh();
-});
-form.addEventListener("change", () => {
-  if (quickModel.details.open) quickModel.scheduleRefresh();
-});
+}
+quickModel.details.addEventListener("toggle", redrawQuickModel);
+form.addEventListener("change", redrawQuickModel);
+document.addEventListener("cgw-design-changed", redrawQuickModel);
 document.getElementById("quick-model-details").addEventListener("change", () => {
   try {
     localStorage.setItem(QUICK_DETAILS, quickModel.detailSets().join(" "));
   } catch {
     // No storage (a private window): the choice is only for now.
   }
-  if (quickModel.details.open) quickModel.scheduleRefresh();
+  redrawQuickModel();
 });
 try {
   const kept = (localStorage.getItem(QUICK_DETAILS) || "").split(" ");

@@ -1109,7 +1109,9 @@ the plan view, not four times.
 editor) draws the design's own surfaces as a 3D model to turn, in a
 second or two where the build's exact model takes twenty minutes and more
 (see [The quick 3D model](render/04_quick_model.md)): drawn when opened and
-a moment after each change while it is open and in sight, in a worker of
+a moment after each change, a setting's or a drag in an editor
+(`cgw-design-changed`, sent with each step kept to undo), while it is
+open and in sight, in a worker of
 its own (`quick_worker.js`, no CAD kernel) so the page keeps answering,
 turned in three.js (`quick3d.js`, three 0.160 by the page's import map,
 loaded the first time it is shown; the wheel or a pinch zooms toward the

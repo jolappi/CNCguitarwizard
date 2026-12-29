@@ -362,6 +362,21 @@ def test_an_editor_out_of_sight_is_worked_out_only_once_shown() -> None:
     ) in script
 
 
+def test_a_drag_in_an_editor_reaches_the_quick_model_and_the_resets() -> None:
+    # An outline's point dragged in the body editor writes its value with no
+    # change event of the form's: the quick 3D model was left as it was, and
+    # Reset Body did not count it.
+    script = (ROOT / "site" / "app.js").read_text(encoding="utf-8")
+    layout = (ROOT / "site" / "desktop.js").read_text(encoding="utf-8")
+
+    history = script[script.index("const undoHistory = {") :]
+    update = history[history.index("  update() {") : history.index("\n};")]
+    changed = '"cgw-design-changed"'
+    assert f"document.dispatchEvent(new CustomEvent({changed}));" in update
+    assert f"document.addEventListener({changed}, redrawQuickModel);" in script
+    assert f"document.addEventListener({changed}, syncResetsSoon);" in layout
+
+
 def test_a_page_left_open_finds_a_newer_version() -> None:
     script = (ROOT / "site" / "app.js").read_text(encoding="utf-8")
     layout = (ROOT / "site" / "desktop.js").read_text(encoding="utf-8")

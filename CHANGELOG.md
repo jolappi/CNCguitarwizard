@@ -2187,6 +2187,9 @@
 
 ### Fixed
 
+- The quick 3D model follows what is dragged in the body and headstock
+  editors: an outline's point, a pot or a neck bolt moved left it as it
+  was until a setting was changed. The page's *Reset* counts the drag too.
 - The build's summary gives both blanks of a body with a separate top
   (`body_cap_thickness`), the core and the top each with its size, and
   says when to glue them together; it gave only the glued-up blank, the
