@@ -751,7 +751,10 @@ Python.
    toolpath plot below and bringing it into sight; then the download
    links for the FreeCAD script (`.py` and `.FCMacro`), every `.nc`
    program (body, electronics, neck, fretboard, the nut-slot jig and one per cover plate), the SVG plots, the DXF outlines
-   (`Prototype001_plan.dxf`, `Prototype001_covers.dxf`, the laser templates `Template_*.dxf`; see [DXF](render/02_dxf.md)) and `build.json`;
+   (`…_plan.dxf`, `…_covers.dxf`, the laser templates `Template_*.dxf`; see [DXF](render/02_dxf.md)) and the report, `…_build.json`
+   (each `…` the guitar's name when it was built, `start_build`'s `name`,
+   or `Prototype001` for one with none; the FreeCAD script names the
+   `.FCStd` and STEP it makes so too);
    then the whole-instrument plan view (standing upright, headstock at
    the top, sized to fit the window; each part named under the pointer,
    `<title>` from `render_plan_view_svg`: *Neck pocket*, *Tuner hole,
@@ -773,8 +776,8 @@ Python.
    out (`print-result`, set on `beforeprint`, and the page's print CSS). The downloads come in one fold per part, closed
    until opened (its title says how many programs) — the
    model and report first (the [parameter sheet](workflows/parameter_sheet.md),
-   `Prototype001_parameters.csv`, among them), then body, neck, fretboard, the inlay pieces, the nut jig, covers and the DXF files — each
-   program numbered in the order it is run (`build.json` gives it as the
+   `…_parameters.csv`, among them), then body, neck, fretboard, the inlay pieces, the nut jig, covers and the DXF files — each
+   program numbered in the order it is run (the report gives it as the
    program's `step`), its toolpath plot a *Plot* link on its row; on a
    narrow screen a row's links wrap, its name breaks after an underscore
    and a table still too wide scrolls on its own, so nothing runs past the
@@ -814,9 +817,10 @@ Python.
    itself once, on the first visit (`cncguitarwizard.toured`).
 
 FreeCAD cannot run in a browser, so `.FCStd` and STEP are made locally:
-download `Prototype001_freecad.py` and run
-`freecadcmd Prototype001_freecad.py` (or open the `.FCMacro` in FreeCAD).
-The script writes its outputs next to wherever it is executed. Or save
+download the FreeCAD script (`My guitar_freecad.py`) and run
+`freecadcmd "My guitar_freecad.py"` (or open the `.FCMacro` in FreeCAD).
+The script writes its outputs (`My guitar.FCStd` and `.step`) next to
+wherever it is executed. Or save
 the design (*Save design*) and build it all locally from a clone with
 `python -m cncguitarwizard build-prototype001 --design my_guitar.json
 --output build/my_guitar`: the G-code, DXF, FCStd and STEP together.
@@ -824,8 +828,9 @@ the design (*Save design*) and build it all locally from a clone with
 Under *Downloads*, *Other 3D formats* has a button for each format the
 finished model goes into (STEP, STL, 3MF, OBJ, GLB, BREP: the schema's
 `model_formats`), made here in the browser as files, no FreeCAD needed:
-a ZIP with each part a file of its own and the whole guitar one more
-(`exportModel`, `site/model_worker.js`: the build's own FreeCAD script run
+a ZIP with each part a file of its own and the whole guitar one more,
+named for the guitar (`My guitar_Body.stl`, `My guitar.stl`;
+`exportModel`, `site/model_worker.js`: the build's own FreeCAD script run
 on OpenCascade compiled for the web, `backends.occt`, see
 [The 3D formats made in the browser](backends/occt.md)). The first takes
 the model's build, from about a minute to a quarter of an hour for a

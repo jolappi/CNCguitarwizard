@@ -704,8 +704,11 @@ def test_other_3d_formats_are_files_made_in_the_browser() -> None:
     # The build's own FreeCAD script, run in a worker beside the page, a
     # fresh one for a new build's model.
     assert (
-        'lastModelScript = result.files["Prototype001_freecad.py"] ?? null;' in script
+        "lastModelScript = result.files[result.report.generated_files.freecad_python]"
+        in script
     )
+    # Its files named for the guitar.
+    assert "JSON.stringify({ ...payload, name: guitarName.value })" in script
     assert 'new Worker("model_worker.js", { type: "module" })' in script
     assert "modelExport.script !== lastModelScript" in script
     # Pinned versions of Pyodide and OpenCascade, as the page's own.

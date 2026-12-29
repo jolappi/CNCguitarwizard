@@ -12,7 +12,7 @@ from cncguitarwizard.backends.freecad.measure import MEASURED_PREFIX
 
 
 def test_the_script_opens_the_model_and_reads_the_step_back() -> None:
-    source = render_model_measure()
+    source = render_model_measure("Prototype001.FCStd", "Prototype001.step")
 
     ast.parse(source)
     assert MEASURE_SCRIPT_NAME == "Prototype001_check.py"

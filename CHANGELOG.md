@@ -2187,6 +2187,12 @@
 
 ### Fixed
 
+- The web app's *Model and report* files are named for the guitar, as the
+  ZIPs are: the FreeCAD script and macro, the parameter sheet, the report
+  (`My guitar_build.json`) and the plan and cover DXFs, and the `.FCStd`,
+  STEP and other 3D formats' files made from them. They were
+  `Prototype001_…` whatever the guitar's name; a guitar with none and a
+  local build still are.
 - The quick 3D model follows what is dragged in the body and headstock
   editors: an outline's point, a pot or a neck bolt moved left it as it
   was until a setting was changed. The page's *Reset* counts the drag too.

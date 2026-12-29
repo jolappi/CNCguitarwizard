@@ -3,9 +3,9 @@
 The web app makes the finished model's other 3D formats itself, as files,
 with no FreeCAD: *Other 3D formats* under *Downloads* gives STEP, STL, 3MF,
 OBJ, GLB (glTF) or BREP, each a ZIP with every solid part a file of its own
-(`Prototype001_Body.stl`, `Prototype001_NeckBack.stl`...) and the whole
-guitar one more (`Prototype001.stl`), named as FreeCAD's export script names
-them (`backends.freecad.formats`).
+(`My guitar_Body.stl`, `My guitar_NeckBack.stl`..., `Prototype001_…` for a
+guitar with no name) and the whole guitar one more (`My guitar.stl`), as
+FreeCAD's export script writes them (`backends.freecad.formats`).
 
 ## The same model as FreeCAD's
 

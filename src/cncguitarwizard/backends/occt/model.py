@@ -32,7 +32,7 @@ FORMATS: dict[str, str] = {
 browser's OpenCascade leaves out: FreeCAD's export script still writes it)."""
 
 STEM = "Prototype001"
-"""The files' names start with it, as the build's own."""
+"""The files' names start with it for a guitar with no name, as the build's own."""
 
 COLOURS: dict[str, tuple[float, float, float]] = {
     "NeckBack": (0.86, 0.73, 0.52),
@@ -156,8 +156,11 @@ def brep(shapes: Sequence[Shape]) -> bytes:
     return _read(path)
 
 
-def files(format_name: str, parts: Sequence[tuple[str, Shape]]) -> dict[str, bytes]:
-    """Return one format's files: each part's and the whole's.
+def files(
+    format_name: str, parts: Sequence[tuple[str, Shape]], stem: str = STEM
+) -> dict[str, bytes]:
+    """Return one format's files: each part's (``<stem>_Body.stl``) and the
+    whole's (``<stem>.stl``).
 
     Raises:
         OCCError: For a format not written here.
@@ -171,13 +174,13 @@ def files(format_name: str, parts: Sequence[tuple[str, Shape]]) -> dict[str, byt
         write = WRITERS[format_name]
         meshes = [mesh(label, shape) for label, shape in parts]
         for part_mesh in meshes:
-            result[f"{STEM}_{part_mesh.name}.{format_name}"] = write([part_mesh])
-        result[f"{STEM}.{format_name}"] = write(meshes)
+            result[f"{stem}_{part_mesh.name}.{format_name}"] = write([part_mesh])
+        result[f"{stem}.{format_name}"] = write(meshes)
         return result
     write_exact = step if format_name == "step" else brep
     for label, shape in parts:
-        result[f"{STEM}_{label}.{format_name}"] = write_exact([shape])
-    result[f"{STEM}.{format_name}"] = write_exact([shape for _, shape in parts])
+        result[f"{stem}_{label}.{format_name}"] = write_exact([shape])
+    result[f"{stem}.{format_name}"] = write_exact([shape for _, shape in parts])
     return result
 
 
@@ -185,16 +188,18 @@ def export_zip(
     script: str, format_name: str, name: str = "", report: Callable[[str], None] = print
 ) -> tuple[str, bytes]:
     """Return a ZIP of the model ``script`` makes in ``format_name``, and
-    its name (``<name>_stl.zip``, the guitar's name or ``Prototype001``).
+    its name (``<name>_stl.zip``), it and the files in it named for the
+    guitar (``Prototype001`` with no name).
 
     Raises:
         OCCError: When the model cannot be built or written.
     """
     parts = build(script, report)
     report(f"Writing {format_name.upper()}…")
-    written = files(format_name, parts)
+    stem = name or STEM
+    written = files(format_name, parts, stem)
     out = io.BytesIO()
     with zipfile.ZipFile(out, "w", zipfile.ZIP_DEFLATED) as archive:
         for file_name, data in written.items():
             archive.writestr(file_name, data)
-    return f"{name or STEM}_{format_name}.zip", out.getvalue()
+    return f"{stem}_{format_name}.zip", out.getvalue()

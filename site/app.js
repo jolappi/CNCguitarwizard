@@ -1597,7 +1597,7 @@ async function build() {
   noteInTitle("Building…");
   const started = performance.now();
   try {
-    pyodide.globals.set("payload_json", JSON.stringify(payload));
+    pyodide.globals.set("payload_json", JSON.stringify({ ...payload, name: guitarName.value }));
     const startResult = await runPython(
       "import json\nfrom cncguitarwizard.webapp import start_build\n" +
       "json.dumps(start_build(json.loads(payload_json)))"
@@ -1672,7 +1672,7 @@ async function build() {
 }
 
 function showResult(result) {
-  lastModelScript = result.files["Prototype001_freecad.py"] ?? null;
+  lastModelScript = result.files[result.report.generated_files.freecad_python] ?? null;
   for (const url of blobUrls) URL.revokeObjectURL(url);
   blobUrls = [];
   intro.classList.add("hidden");

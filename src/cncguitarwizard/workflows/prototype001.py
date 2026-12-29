@@ -121,6 +121,8 @@ class Prototype001Build:
             the neck G-code.
         fretboard_machining: Optional tool and blank overrides for the
             fretboard G-code.
+        name: What the model's own files are named for, the guitar's name
+            made safe for a file name.
     """
 
     def __init__(
@@ -133,6 +135,7 @@ class Prototype001Build:
         machining: MachiningParameters | None = None,
         neck_machining: NeckMachiningParameters | None = None,
         fretboard_machining: FretboardMachiningParameters | None = None,
+        name: str = "Prototype001",
     ) -> None:
         self.parameters = parameters or Prototype001Parameters()
         self.machining = machining or MachiningParameters()
@@ -140,6 +143,7 @@ class Prototype001Build:
         self.fretboard_machining = fretboard_machining or FretboardMachiningParameters()
         self.run_freecad = run_freecad
         self.freecad_command = freecad_command
+        self.name = name
         self.destination = output_directory.expanduser().resolve()
         self.geometry: Prototype001Geometry | None = None
         self._plans: list[
@@ -159,13 +163,13 @@ class Prototype001Build:
         self._gcode_report: dict[str, object] = {}
         self._stock_report: dict[str, dict[str, object]] = {}
         self._report: dict[str, object] = {}
-        self._macro_path = self.destination / "Prototype001.FCMacro"
-        self._python_path = self.destination / "Prototype001_freecad.py"
-        self._fcstd_path = self.destination / "Prototype001.FCStd"
-        self._step_path = self.destination / "Prototype001.step"
+        self._macro_path = self.destination / f"{name}.FCMacro"
+        self._python_path = self.destination / f"{name}_freecad.py"
+        self._fcstd_path = self.destination / f"{name}.FCStd"
+        self._step_path = self.destination / f"{name}.step"
         self._report_path = self.destination / "build.json"
         self._freecad_log_path = self.destination / "freecad.log"
-        self._parameter_sheet_path = self.destination / "Prototype001_parameters.csv"
+        self._parameter_sheet_path = self.destination / f"{name}_parameters.csv"
         self._check_script_path = self.destination / MEASURE_SCRIPT_NAME
         self._check_log_path = self.destination / "freecad_check.log"
         self._sheet: ParameterSheet | None = None
@@ -523,12 +527,12 @@ class Prototype001Build:
     def _write_dxf(self) -> None:
         """Write the plan, the sheet plates and the templates as DXF."""
         assert self.geometry is not None
-        plan_path = self.destination / "Prototype001_plan.dxf"
+        plan_path = self.destination / f"{self.name}_plan.dxf"
         plan_path.write_text(render_plan_dxf(self.geometry), encoding="utf-8")
         self._dxf_paths.append(plan_path)
         covers = render_covers_dxf(self.geometry.covers)
         if covers is not None:
-            covers_path = self.destination / "Prototype001_covers.dxf"
+            covers_path = self.destination / f"{self.name}_covers.dxf"
             covers_path.write_text(covers, encoding="utf-8")
             self._dxf_paths.append(covers_path)
         for stem, template in render_template_dxfs(self.geometry).items():
@@ -555,7 +559,7 @@ class Prototype001Build:
             "project": PROJECT_NAME,
             "mark": PROJECT_MARK,
             "version": __version__,
-            "model": "Prototype001",
+            "model": self.name,
             "status": "freecad_pending" if self.run_freecad else "scripts_only",
             "generated_utc": datetime.now(UTC).isoformat(),
             "parameters": asdict(self.parameters),
@@ -618,7 +622,8 @@ class Prototype001Build:
         its check ``REVIEW_REQUIRED``, the reason in ``build.json``.
         """
         assert self._sheet is not None and self._freecad_executable is not None
-        self._check_script_path.write_text(render_model_measure(), encoding="utf-8")
+        source = render_model_measure(self._fcstd_path.name, self._step_path.name)
+        self._check_script_path.write_text(source, encoding="utf-8")
         files = {
             "script": self._check_script_path.name,
             "log": self._check_log_path.name,

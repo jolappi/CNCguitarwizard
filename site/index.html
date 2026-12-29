@@ -7,7 +7,7 @@
 <meta name="viewport" content="width=device-width, initial-scale=1">
 <meta http-equiv="Cache-Control" content="no-cache">
 <!-- This page's stamp, set by tools/build_site.py (see the loader below). -->
-<meta name="cgw-page" content="7096a51a9260">
+<meta name="cgw-page" content="68cae43e9af3">
 <title>CNCguitarwizard</title>
 <!-- three.js for the quick 3D model's viewer (quick3d.js), loaded only
      when it is first shown. -->
@@ -649,7 +649,7 @@
         builds the complete Prototype001 package: the FreeCAD script, the body G-code for a GRBL
         machine, toolpath plots and the build report — all without a server.</p>
       <p>The <code>.FCStd</code> and STEP models need FreeCAD itself: download
-        <code>Prototype001_freecad.py</code> and run it with <code>freecadcmd</code> or as a macro, or
+        the FreeCAD script (<code>…_freecad.py</code>) and run it with <code>freecadcmd</code> or as a macro, or
         <em>Save design</em> and build everything locally with
         <code>python -m cncguitarwizard build-prototype001 --design my_guitar.json</code>.</p>
     </div>
@@ -761,8 +761,9 @@
       <div id="export-formats" class="actions no-print">
         <span class="note">Other 3D formats:</span>
       </div>
-      <p class="note no-print">The 3D model itself is made in FreeCAD from <code>Prototype001_freecad.py</code>
-        (<em>Model and report</em> below): <code>Prototype001.FCStd</code> and <code>Prototype001.step</code>. Each
+      <p class="note no-print">The 3D model itself is made in FreeCAD from the script <code>…_freecad.py</code>
+        (<em>Model and report</em> below): an <code>.FCStd</code> and a <code>.step</code>, all named for the guitar
+        as it was called when built. Each
         format above is made here in your browser instead, from that same script, without FreeCAD: a ZIP with every
         part a file of its own and the whole guitar one more. The first takes a minute or more, up to a quarter of an
         hour for a body bevelled round its edges (the CAD kernel, OpenCascade, about 7 MB, is loaded once and the

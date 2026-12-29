@@ -22,15 +22,19 @@ MEASURED_PREFIX = "MEASURED "
 """The start of the line the measuring script prints its JSON on."""
 
 
-def render_model_measure() -> str:
+def render_model_measure(document: str, step: str) -> str:
     """Return a FreeCAD script that measures the finished model.
 
-    Run in FreeCAD (``freecadcmd``) beside ``Prototype001.FCStd`` and
-    ``Prototype001.step``, it prints ``MEASURED_PREFIX`` and a JSON
-    object: ``parts`` (each solid part shown, by name: ``valid``,
-    ``solids`` and ``box``, ``[xmin, ymin, zmin, xmax, ymax, zmax]`` in
-    mm), ``step`` (the STEP read back, the same three) and ``sheet``
-    (whether the model holds its ``Parameters`` spreadsheet).
+    Run in FreeCAD (``freecadcmd``) beside the model and its STEP, it
+    prints ``MEASURED_PREFIX`` and a JSON object: ``parts`` (each solid
+    part shown, by name: ``valid``, ``solids`` and ``box``,
+    ``[xmin, ymin, zmin, xmax, ymax, zmax]`` in mm), ``step`` (the STEP
+    read back, the same three) and ``sheet`` (whether the model holds its
+    ``Parameters`` spreadsheet).
+
+    Args:
+        document: The model's file name (``Prototype001.FCStd``).
+        step: Its STEP's.
 
     Returns:
         Standalone Python source for execution inside FreeCAD.
@@ -58,7 +62,8 @@ def render_model_measure() -> str:
         '        "solids": len(shape.Solids),\n'
         '        "box": [box.XMin, box.YMin, box.ZMin, box.XMax, box.YMax, box.ZMax],\n'
         "    }\n\n\n"
-        'document = App.openDocument(os.path.join(FOLDER, "Prototype001.FCStd"))\n'
+        "document = App.openDocument("
+        f"os.path.join(FOLDER, {json.dumps(document)}))\n"
         "parts = {\n"
         "    part.Name: measured(part.Shape)\n"
         "    for part in document.Objects\n"
@@ -67,7 +72,7 @@ def render_model_measure() -> str:
         "    and not part.Shape.isNull()\n"
         "    and part.Shape.Solids\n"
         "}\n"
-        'step = Part.read(os.path.join(FOLDER, "Prototype001.step"))\n'
+        f"step = Part.read(os.path.join(FOLDER, {json.dumps(step)}))\n"
         'sheet = document.getObject("Parameters")\n'
         "print(\n"
         f"    {MEASURED_PREFIX!r}\n"

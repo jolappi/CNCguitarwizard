@@ -246,7 +246,7 @@ def test_run_build_returns_files_report_and_plan_view(tmp_path: Path) -> None:
         "Prototype001_freecad.py",
         "Body_top_6mm_flathead.nc",
         "Body_back_6mm_flathead.svg",
-        "build.json",
+        "Prototype001_build.json",
     }
     assert expected <= set(result["files"])
     assert result["report"]["parameters"]["body_thickness"] == 42.0
@@ -256,6 +256,29 @@ def test_run_build_returns_files_report_and_plan_view(tmp_path: Path) -> None:
     assert result["plan_view"].startswith("<svg")
     assert "Pot 2 shaft hole" not in result["files"]["Body_top_6mm_flathead.nc"]
     json.dumps(result)
+
+
+def test_a_builds_model_and_report_are_named_for_the_guitar(tmp_path: Path) -> None:
+    # They were Prototype001's whatever the guitar's name.
+    result = run_build({"name": " Jonen / Öljy "}, str(tmp_path))
+
+    files = result["files"]
+    assert {name for name in files if name.startswith("Jonen-Öljy")} == {
+        "Jonen-Öljy_freecad.py",
+        "Jonen-Öljy.FCMacro",
+        "Jonen-Öljy_parameters.csv",
+        "Jonen-Öljy_build.json",
+        "Jonen-Öljy_plan.dxf",
+        "Jonen-Öljy_covers.dxf",
+    }
+    assert not [name for name in files if name.startswith(("Prototype001", "build"))]
+    # The script names the model it makes so too.
+    targets = result["report"]["freecad_targets"]
+    assert targets == {"document": "Jonen-Öljy.FCStd", "step": "Jonen-Öljy.step"}
+    script = files[result["report"]["generated_files"]["freecad_python"]]
+    for name in targets.values():
+        assert f"os.path.join(OUTPUT_FOLDER, {json.dumps(name)})" in script
+    assert "Prototype001." not in script
 
 
 def test_run_build_accepts_a_bridge_spec_as_json(tmp_path: Path) -> None:

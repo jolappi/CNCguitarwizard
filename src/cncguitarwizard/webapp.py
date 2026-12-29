@@ -3746,6 +3746,9 @@ def start_build(
 ) -> dict[str, Any]:
     """Validate the parameters and prepare a stepwise build.
 
+    The model's files, the report and the plan's DXFs are named for the
+    guitar, ``payload["name"]`` (``Prototype001`` with none).
+
     Returns ``{"stages": [labels...]}`` or ``{"error": message}``. Call
     ``advance_build`` once per stage, then ``finish_build``.
     """
@@ -3756,11 +3759,13 @@ def start_build(
         machining = MachiningParameters(**_coerce(payload.get("machining", {})))
     except (CNCGuitarWizardError, TypeError, ValueError) as error:
         return {"error": f"{type(error).__name__}: {error}"}
+    name = str(payload.get("name") or "").strip()
     _ACTIVE_BUILD = Prototype001Build(
         Path(output_directory),
         parameters,
         run_freecad=False,
         machining=machining,
+        name=archive_name(name or "Prototype001"),
     )
     return {"stages": list(_ACTIVE_BUILD.labels)}
 
@@ -3831,7 +3836,10 @@ def finish_build() -> dict[str, Any]:
         *result.dxf_paths,
     ):
         files[path.name] = path.read_text(encoding="utf-8")
-    report = json.loads(files[result.report_path.name])
+    # Named for the guitar too, saved among the reports of others.
+    report_text = files.pop(result.report_path.name)
+    files[f"{build.name}_{result.report_path.name}"] = report_text
+    report = json.loads(report_text)
     global _LAST_BUILD
     _LAST_BUILD = (files, report)
     return {
