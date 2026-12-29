@@ -373,6 +373,8 @@ class Prototype001Build:
             self._plans.append(("Covers", plan))
 
     def _write_gcode(self) -> None:
+        assert self.geometry is not None
+        body = self.geometry.body
         writer = GCodeWriter.for_parameters(self.machining)
         # In the order the parts are made, however they were planned.
         for part, plan in sorted(self._plans, key=lambda item: _part_rank(item[0])):
@@ -464,6 +466,12 @@ class Prototype001Build:
                     "diagonal_deg": fit.ways.diagonal,
                 },
             }
+            if part == "Body" and body.cap_thickness:
+                # Glued up from two blanks as long and wide as the whole.
+                self._stock_report[part]["separate_top"] = {
+                    "core_thickness_mm": round(body.core_thickness, 3),
+                    "top_thickness_mm": round(body.cap_thickness, 3),
+                }
             if isinstance(plan, NeckMachiningPlan):
                 # The same blank laminated: the neck's own plank with a block
                 # glued under the headstock end (none needed when flat).

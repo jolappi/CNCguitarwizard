@@ -1867,6 +1867,14 @@ function showResult(result) {
         ? ` — too big for the machine as it lies (${stock.machine_span_mm.join(" × ")} mm of travel)`
         : "";
     rows.push([`${part} blank`, `${stock.length_mm} × ${stock.width_mm} × ${stock.thickness_mm} mm${turned}${where}${misfit}`]);
+    // A body glued up from a core and a separate top (body_cap_thickness),
+    // the core's own programs, when it has any, run before the glue.
+    const layers = stock.separate_top;
+    if (layers) {
+      const last = ["Body_core_small_routes", "Body_core_top"].find((name) => report.gcode[name]);
+      const size = (thickness) => `${stock.length_mm} × ${stock.width_mm} × ${thickness} mm`;
+      rows.push([`${part} blank (core + top)`, `${size(layers.core_thickness_mm)} core and ${size(layers.top_thickness_mm)} top; ${last ? `run the Body_core_ programs on the core first, glue the top on after ${last}` : "glue the top on first"}, then Body_index_pins`]);
+    }
     // A bought fretboard blank glued on a carrier that takes the pins.
     const carrier = stock.carrier;
     if (carrier) {

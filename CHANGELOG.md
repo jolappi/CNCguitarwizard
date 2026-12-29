@@ -2182,6 +2182,11 @@
 
 ### Fixed
 
+- The build's summary gives both blanks of a body with a separate top
+  (`body_cap_thickness`), the core and the top each with its size, and
+  says when to glue them together; it gave only the glued-up blank, the
+  two told only in the index pins' programs. The report has them in
+  `stock.Body.separate_top`.
 - A neck-through whose headstock is deeper than the body builds: the block
   it needs under the headstock is planned without `neck_blank` "laminated"
   being chosen. The build stopped with an error for the seven- and

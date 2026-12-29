@@ -727,7 +727,10 @@ Python.
    above the result says its files are no longer the design's, with
    *Build again*: `builtFrom`, `markStale`, until the design is as built
    again): the summary with stock size
-   (a fretboard blank's carrier on a row of its own, `fretboard_carrier_thickness`;
+   (a body's core and separate top on a row of their own, each with its
+   size and when they are glued together, `body_cap_thickness`, the
+   report's `stock.Body.separate_top`;
+   a fretboard blank's carrier on a row of its own, `fretboard_carrier_thickness`;
    the index pins' places only for a blank that has them, along the
    machine's Y for a blank turned to fit its travel or set to lie that
    way, `machine_blank_axis`, both X and Y for one laid diagonally, with

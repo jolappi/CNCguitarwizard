@@ -122,6 +122,7 @@ def test_build_writes_gcode_and_toolpath_previews_for_every_part(
     assert report["stock"]["Inlays"]["thickness_mm"] == 2.0
     assert report["gcode"]["Cover_control_cavity"]["tool"] == "3 mm flat"
     assert report["stock"]["Body"]["thickness_mm"] == 44.0
+    assert "separate_top" not in report["stock"]["Body"]
     # The default 24-fret neck takes a 440 mm stock rod (455 mm at most).
     assert report["truss_rod"]["rod_length_mm"] == 440.0
     assert report["truss_rod"]["recommended_stock_mm"] == 440.0
@@ -411,6 +412,25 @@ def test_build_writes_the_scarf_neck_programs(tmp_path: Path) -> None:
     )
     assert "break line" in pins and "(Check dowel 3)" in pins
     assert "(Back over the work zero)" in pins
+
+
+def test_build_reports_both_blanks_of_a_body_with_a_separate_top(
+    tmp_path: Path,
+) -> None:
+    result = build_prototype001(
+        tmp_path / "output",
+        replace(Prototype001Parameters(), body_cap_thickness=16.0),
+        run_freecad=False,
+    )
+    report = json.loads(result.report_path.read_text(encoding="utf-8"))
+    body = report["stock"]["Body"]
+    assert body["thickness_mm"] == 44.0
+    assert body["separate_top"] == {
+        "core_thickness_mm": 28.0,
+        "top_thickness_mm": 16.0,
+    }
+    # The summary names the core's last program, the top glued on after it.
+    assert "Body_core_top" in report["gcode"]
 
 
 def test_build_reports_a_fretboard_blank_on_its_carrier(tmp_path: Path) -> None:
