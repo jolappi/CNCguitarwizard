@@ -109,9 +109,11 @@ doing both: Z-limited roughing in layers no deeper than its step-down
 same finishing raster as `Neck_back_finish.nc` — no tool change and no Z
 to re-touch between them, in about the same time.
 
-The back height function is the neck-back mesh where the neck exists, the
-angled headstock back plane where the headstock exists (the deeper of the
-two where both do), and a **skin** level everywhere else: the carve never
+The back height function is the back the model is lofted through
+(`geometry.neck.neck_loft_rows`) over the neck and behind the nut, where
+the headstock's flat back turns into the neck's round one, the angled
+headstock back plane over the rest of the headstock, and a **skin** level
+everywhere else: the carve never
 goes closer than `skin` (2 mm) to the glue plane, so the neck stays
 attached to its waste frame, and the last 1–2 mm of the back curve at the
 edges — where the D profile meets the fretboard side almost vertically — is
@@ -129,14 +131,11 @@ spoilboard, or in a blank thicker than the headstock to be opened by the
 back's programs. Only where the flat end mill is wider than the holes are
 they marked there too, and drilled straight through by hand. Other
 simplifications: the nut shelf is a
-straight 5 mm ledge (the model's U-shaped trim is not machined), the
-headstock-root volute follows the mesh/plane union rather than the
-FreeCAD fillets (a pointed volute, `headstock_pointed_volute`, lies under
-that union, so the back's programs cut it, and the blank is as thick as it
-needs; a flat headstock's drawn root, `headstock_root_style`, is the
-mesh's alone up to its flat line and the headstock's flat back only past
-it, so the back's programs cut the drawn transition, and a drawn heel is
-in the mesh), and the spoke-wheel access pocket is not modelled.
+straight 5 mm ledge (the model's U-shaped trim is not machined), and the
+spoke-wheel access pocket is not modelled. A pointed volute
+(`headstock_pointed_volute`) lies under the lofted back, so the back's
+programs cut it, and the blank is as thick as it needs; a drawn root
+(`headstock_root_style`) and a drawn heel are in the loft.
 
 ### Vintage truss rod
 

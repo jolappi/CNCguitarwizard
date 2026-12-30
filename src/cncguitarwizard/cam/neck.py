@@ -34,8 +34,9 @@ from dataclasses import dataclass, field, replace
 from typing import TYPE_CHECKING, Literal
 
 from ..geometry.body import body_part
-from ..geometry.neck import side_share
-from ..geometry.primitives import Point2D, row_crossings
+from ..geometry.neck import neck_loft_rows, side_share
+from ..geometry.neck.loft import headstock_blend_span
+from ..geometry.primitives import Point2D, Point3D, row_crossings
 from .body import plan_body_machining
 from .engraving import engraving_path, engraving_tool
 from .exceptions import ToolpathError
@@ -205,6 +206,10 @@ class HeadstockBlock:
         """Return the block's length along the neck."""
         return self.start_x - self.end_x
 
+
+WALL_HAIR = 1e-6
+"""How far to either side of a loft section's point its back is read, in mm
+(``_lowest_across``)."""
 
 SCARF_ALLOWANCE = 1.0
 """Wood, in mm, a scarf blank's headstock piece carries on each face: its
@@ -2489,12 +2494,39 @@ def _volute_lowest(geometry: Prototype001Geometry) -> float:
     )
 
 
+def _lowest_across(row: Sequence[Point3D]) -> tuple[list[float], list[float]]:
+    """Return a loft section's back as ``(ys, zs)`` from edge to edge.
+
+    Beside a flaring headstock a section can run out past its own edges, or
+    turn back under itself, on its way up to them: over a point it passes
+    twice the lower counts, and past the edges is waste. Each of its points
+    is taken a hair to either side, so a wall there stays upright.
+    """
+    segments = [(a, b) for a, b in zip(row, row[1:], strict=False) if a.y != b.y]
+
+    def lowest(y: float) -> float:
+        return min(
+            a.z + (b.z - a.z) * (y - a.y) / (b.y - a.y)
+            for a, b in segments
+            if min(a.y, b.y) <= y <= max(a.y, b.y)
+        )
+
+    ys = sorted(
+        y
+        for point in row
+        for y in (point.y - WALL_HAIR, point.y + WALL_HAIR)
+        if row[0].y < y < row[-1].y
+    )
+    return ys, [lowest(y) for y in ys]
+
+
 class _BackSurface:
     """The neck's back as a machine-frame height function for the flipped setup.
 
-    Inside the neck it is the lofted back-surface mesh; over the
-    headstock it is the angled back plane; wherever both exist the
-    deeper wins, and a volute behind the nut lies under that
+    Over the neck, and behind the nut where the headstock's flat back
+    turns into it, it is the back the model is lofted through
+    (``neck_loft_rows``); over the rest of the headstock it is the angled
+    back plane; and a volute behind the nut lies under both
     (``Volute.extra``). Outside the plan outline, and anywhere the true surface
     comes closer than ``skin`` to the glue plane, the height is clamped
     so a skin of wood remains. ``on_face`` (a scarf blank, its headstock
@@ -2515,12 +2547,20 @@ class _BackSurface:
         self._skin = skin
         self._frame = frame
         self._on_face = on_face
-        rows = geometry.neck_surface.mesh.rows
-        self._stations = [row[0].x for row in rows]
-        self._rows = [
-            ([point.y for point in row], [point.z for point in row]) for row in rows
-        ]
         headstock = geometry.headstock
+        # Behind it the headstock's own flat back.
+        self._blend_start, _ = headstock_blend_span(
+            headstock, geometry.neck_surface
+        )
+        rows = [
+            row
+            for row in neck_loft_rows(
+                geometry.neck_surface, headstock, geometry.joint_fillet_radius
+            )
+            if row[0].x >= self._blend_start - 1e-6
+        ]
+        self._stations = [row[0].x for row in rows]
+        self._rows = [_lowest_across(row) for row in rows]
         angle = math.radians(headstock.angle.angle_degrees)
         self._plane_offset = headstock.thickness / math.cos(angle)
         self._headstock = headstock
@@ -2528,7 +2568,6 @@ class _BackSurface:
             Point2D(point.x, point.y) for point in headstock.bottom_boundary
         )
         self._volute = geometry.volute
-        self._root = geometry.neck_surface.root_drawn
         # Where the row at each Y crosses the headstock's edge: the surface
         # is sampled a row at a time.
         self._headstock_crossings: dict[float, list[float]] = {}
@@ -2563,23 +2602,13 @@ class _BackSurface:
         return min(plain - volute, floor)
 
     def _plain_z(self, x: float, y: float) -> float | None:
-        """Return the plain back's height there, the deeper of the neck's
-        mesh and the headstock's back plane; ``None`` off both.
-
-        A drawn root (``root_drawn``) is the mesh's alone up to its flat
-        line, the headstock's back plane only past it.
-        """
-        candidates = []
-        mesh_z = interpolate_rows(self._stations, self._rows, x, y)
-        if mesh_z is not None:
-            candidates.append(mesh_z)
+        """Return the back's height there without a volute, ``None`` off
+        the neck and the headstock."""
+        if x >= self._blend_start:
+            return interpolate_rows(self._stations, self._rows, x, y)
         if self._on_headstock(x, y):
-            plane = self._headstock.face_z(x) - self._plane_offset
-            if self._root is None:
-                candidates.append(plane)
-            elif mesh_z is None or self._root.share(x, y) >= 1.0:
-                candidates.append(plane)
-        return min(candidates) if candidates else None
+            return self._headstock.face_z(x) - self._plane_offset
+        return None
 
     def machine_z(self, xm: float, ym: float) -> float:
         """Return the back height in the flipped machine frame."""

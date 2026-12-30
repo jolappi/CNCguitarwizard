@@ -15,6 +15,7 @@ from cncguitarwizard.cam import (
 )
 from cncguitarwizard.cam.neck import SCARF_ALLOWANCE
 from cncguitarwizard.cam.planar import distance_to_boundary
+from cncguitarwizard.geometry.neck import neck_loft_rows
 from cncguitarwizard.geometry.primitives import Point2D, point_in_polygon
 from cncguitarwizard.presets import Prototype001Parameters
 
@@ -119,7 +120,14 @@ def test_ball_finish_never_cuts_below_the_neck_back(plan, geometry, parameters) 
     thickness = plan.stock_thickness
     r = parameters.ball.tool_radius
     origin_x, origin_y = plan.index_pin_positions[0]
-    rows = geometry.neck_surface.mesh.rows[::6]
+    # The model's own sections, the turn into the headstock with them.
+    rows = [
+        row
+        for row in neck_loft_rows(
+            geometry.neck_surface, geometry.headstock, geometry.joint_fillet_radius
+        )
+        if row[0].x > -20.0
+    ][::6]
     vertices = [
         (point.x - origin_x, -(point.y - origin_y), -(thickness + point.z))
         for row in rows

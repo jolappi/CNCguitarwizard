@@ -21,6 +21,7 @@ from cncguitarwizard.cam.neck import NeckMachiningPlan
 from cncguitarwizard.cam.parameters import ECO_LINK_DIAMETERS
 from cncguitarwizard.cam.toolpath import Move, Toolpath
 from cncguitarwizard.geometry.body import TuneOMaticSpec
+from cncguitarwizard.geometry.neck import neck_loft_rows
 from cncguitarwizard.geometry.primitives import Point2D, point_in_polygon
 from cncguitarwizard.presets import Prototype001Parameters
 from cncguitarwizard.presets.body_shapes import YOUR_DESIGN_TEMPLATES
@@ -233,9 +234,17 @@ def test_the_necks_back_in_eco_mode_never_cuts_below_the_back() -> None:
     assert finish is not None and finish.tool is not None
     r = finish.tool.tool_radius
     origin_x, origin_y = plan.index_pin_positions[0]
+    # The model's own sections, the turn into the headstock with them.
+    rows = [
+        row
+        for row in neck_loft_rows(
+            geometry.neck_surface, geometry.headstock, geometry.joint_fillet_radius
+        )
+        if row[0].x > -20.0
+    ]
     vertices = [
         (point.x - origin_x, -(point.y - origin_y), -(plan.stock_thickness + point.z))
-        for row in geometry.neck_surface.mesh.rows[::6]
+        for row in rows[::6]
         for point in row[::2]
     ]
     moves = [move for move in finish.toolpaths[0].moves if not move.rapid]

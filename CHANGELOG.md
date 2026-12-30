@@ -2195,6 +2195,13 @@
 
 ### Fixed
 
+- The neck's back programs follow the model behind the nut. They cut the
+  neck's round back or the headstock's flat one, whichever lay deeper, so
+  a spike of wood was left standing at each side of the nut, with or
+  without a volute: 5 to 19 mm of it, by the headstock. They now take the
+  very sections the model and the pictures are lofted through,
+  `neck_loft_rows`, moved from the FreeCAD exporter to
+  `geometry/neck/loft.py` for them all to share.
 - The web app's *Model and report* files are named for the guitar, as the
   ZIPs are: the FreeCAD script and macro, the parameter sheet, the report
   (`My guitar_build.json`) and the plan and cover DXFs, and the `.FCStd`,

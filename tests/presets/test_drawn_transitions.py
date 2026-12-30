@@ -135,9 +135,10 @@ def test_a_flat_headstocks_back_runs_into_the_neck_between_its_lines() -> None:
     assert centre == sorted(centre)
     assert all(-20.0 <= z <= -11.0 for z in centre)
     smooth = back(replace(Prototype001Parameters(), headstock_angle=0.0).build())
-    # The smooth root drops straight to the flat back behind the nut.
-    assert smooth.model_z(-2.0, 18.0) == pytest.approx(-20.0)
-    assert cut.model_z(-2.0, 18.0) > -19.0
+    # The smooth root has its own turn, flat 20 mm behind the nut.
+    assert smooth.model_z(-2.0, 18.0) > -19.0
+    assert smooth.model_z(-20.5, 18.0) == pytest.approx(-20.0)
+    assert cut.model_z(-2.0, 18.0) != pytest.approx(smooth.model_z(-2.0, 18.0), abs=0.1)
 
 
 def test_an_angled_headstocks_back_too_falling_away_behind_the_nut() -> None:
