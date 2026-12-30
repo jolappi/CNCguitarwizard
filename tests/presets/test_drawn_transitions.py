@@ -92,6 +92,47 @@ def test_the_heel_falls_from_the_neck_line_to_its_block() -> None:
     assert ahead[len(ahead) // 2].z > -14.0
 
 
+def test_a_heel_drawn_aslant_meets_its_block_in_a_line_not_in_steps() -> None:
+    # Rows 3 to 3.5 mm apart drew an aslant line in steps as long: the cut
+    # heel's edge was scalloped, and FreeCAD's loft swung past the block.
+    geometry = drawn_heel(
+        heel_root_flat_points=((0.0, -27.0), (17.0, -6.0), (0.0, 28.0)),
+        heel_root_neck_points=((5.0, -27.0), (37.0, -6.0), (5.0, 28.0)),
+    ).build()
+    surface = geometry.neck_surface
+    heel = surface.heel_drawn
+    assert heel is not None
+    start, end = heel.span
+    xs = [row[0].x for row in surface.mesh.rows if start <= row[0].x <= end]
+    assert max(b - a for a, b in zip(xs, xs[1:], strict=False)) <= 1.0 + 1e-9
+    # As cut, the back is flat from the drawn line on, all the way across.
+    cut = back(geometry)
+    for y in range(-20, 21, 2):
+        line = next(
+            index / 10.0
+            for index in range(int(start * 10.0), int(end * 10.0) + 10)
+            if heel.share(index / 10.0, float(y)) >= 1.0
+        )
+        assert cut.model_z(line + 1.0, float(y)) == pytest.approx(-20.0, abs=0.05)
+        assert cut.model_z(line - 3.0, float(y)) > -19.8
+
+
+def test_a_root_drawn_far_up_the_neck_has_its_rows_as_close() -> None:
+    geometry = drawn_root(
+        headstock_root_flat_points=((20.0, 0.0), (20.0, 23.1)),
+        headstock_root_neck_points=((-30.0, 0.0), (-30.0, 23.1)),
+    ).build()
+    root = geometry.neck_surface.root_drawn
+    assert root is not None
+    start, end = root.span
+    assert end - start > 40.0
+    rows = neck_loft_rows(
+        geometry.neck_surface, geometry.headstock, geometry.joint_fillet_radius
+    )
+    xs = [row[0].x for row in rows if start <= row[0].x <= end]
+    assert max(b - a for a, b in zip(xs, xs[1:], strict=False)) <= 1.0 + 1e-9
+
+
 def test_the_heels_lines_stay_between_the_12th_fret_and_its_block() -> None:
     # A point past either, the setting it is in named.
     with pytest.raises(NeckGeometryError, match="heel_root_flat_points must lie"):

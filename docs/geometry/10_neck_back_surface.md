@@ -12,7 +12,10 @@ The surface is sampled through five exact longitudinal references:
 5. the end of the 63 mm heel at the same 20 mm depth.
 
 Each station uses the same Wizard-inspired superellipse while its width and
-depth change along the neck. Adjacent station rows are connected with
+depth change along the neck. Across a drawn heel or headstock root
+(`BackTransition`) the stations lie at most `DRAWN_ROW_GAP` (1 mm) apart:
+its lines run aslant over the rows, and further apart they came out in
+steps. Adjacent station rows are connected with
 immutable quad faces. After fret 24, the heel remains parallel at 56 mm wide
 and retains its constant 20 mm wood depth.
 

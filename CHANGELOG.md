@@ -2196,6 +2196,10 @@
 
 ### Fixed
 
+- A heel or headstock root drawn aslant meets its flat in a smooth line:
+  the neck's rows lie at most 1 mm apart across it (`DRAWN_ROW_GAP`). They
+  lay 3 to 3.5 mm apart at the heel, so its edge was cut in steps as long,
+  and the FreeCAD model swung up to 1.3 mm past the block there.
 - The neck's back programs follow the model behind the nut. They cut the
   neck's round back or the headstock's flat one, whichever lay deeper, so
   a spike of wood was left standing at each side of the nut, with or

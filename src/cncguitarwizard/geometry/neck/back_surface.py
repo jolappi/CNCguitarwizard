@@ -21,6 +21,11 @@ DRAWN_STATION_MERGE = 0.5
 """How close two of a drawn transition's station references may come, in
 mm, before they are taken as one: a hair apart they would loft a sliver."""
 
+DRAWN_ROW_GAP = 1.0
+"""How far apart the rows across a drawn transition may lie, in mm: its lines
+run aslant over them, and between rows further apart the back came out in
+waves along the line."""
+
 
 @dataclass(frozen=True, slots=True)
 class NeckBackSurface:
@@ -28,7 +33,8 @@ class NeckBackSurface:
 
     The longitudinal surface passes exactly through the nut, fret 1, fret 12,
     final fret, and heel-end reference stations. Each interval is divided
-    into the same configurable number of segments.
+    into the same configurable number of segments, or as many more as keep
+    the rows across a drawn transition ``DRAWN_ROW_GAP`` apart.
 
     Args:
         neck_outline: Top-view outline controlling local neck width.
@@ -288,12 +294,22 @@ class NeckBackSurface:
         """Return ordered stations including every thickness reference."""
         positions: list[float] = []
         for region_index, (start, end) in enumerate(pairwise(references)):
-            for segment in range(self.segments_per_region + 1):
+            segments = max(self.segments_per_region, self._drawn_rows(start, end))
+            for segment in range(segments + 1):
                 if region_index > 0 and segment == 0:
                     continue
-                fraction = segment / self.segments_per_region
+                fraction = segment / segments
                 positions.append(start + (end - start) * fraction)
         return tuple(positions)
+
+    def _drawn_rows(self, start: float, end: float) -> int:
+        """Return the segments a region across a drawn transition needs, 0
+        for one beside them."""
+        middle = (start + end) / 2.0
+        for drawn in (self.root_drawn, self.heel_drawn):
+            if drawn is not None and drawn.span[0] < middle < drawn.span[1]:
+                return math.ceil((end - start) / DRAWN_ROW_GAP)
+        return 0
 
     def _build_profile_row(self, position: float) -> tuple[Point3D, ...]:
         """Return one D-profile row at a longitudinal station."""

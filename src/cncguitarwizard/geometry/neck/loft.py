@@ -11,7 +11,7 @@ from __future__ import annotations
 import math
 
 from ..primitives import Point3D
-from .back_surface import NeckBackSurface
+from .back_surface import DRAWN_ROW_GAP, NeckBackSurface
 from .back_transition import BackTransition
 from .headstock import HeadstockSolid
 from .volute import Volute, side_share
@@ -285,7 +285,8 @@ def headstock_transition_sections(
             end_tangent,
             blend_start,
             blend_end,
-            segments=40,
+            # (A drawn root's lines can reach further than 40 mm.)
+            segments=max(40, math.ceil((blend_end - blend_start) / DRAWN_ROW_GAP)),
             first_step=1,
         )
         # The lateral edge follows this same Hermite curve, at the
