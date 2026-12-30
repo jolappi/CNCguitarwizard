@@ -56,11 +56,11 @@ section against its flat underside.
 
 `render_neck_assembly()` places the neck back and fretboard in one FreeCAD
 document as separate `Part::Feature` objects. The neck and a joined
-headstock are one loft through `neck_loft_rows()`: the headstock's own
-rows, their blend into the neck's (`_headstock_transition_sections`) and
+headstock are one loft through `neck_loft_rows()`
+(`geometry/neck/loft.py`): the headstock's own rows, their blend into the neck's (`headstock_transition_sections`) and
 the neck's mesh rows, which carry a drawn heel. On a flat headstock with
 a drawn root (`NeckBackSurface.root_drawn`) the blend runs from behind
-its flat line to past its neck line (`_headstock_blend_span`), and
+its flat line to past its neck line (`headstock_blend_span`), and
 between each row's top edges the back lies its share of the way from the
 neck's own profile (`plain_profile_row`) to the headstock's flat back
 (`_drawn_root_row`), each row kept in order across. It is called as:
@@ -170,7 +170,7 @@ round end lofted through two sections 2.5 mm apart, 6 and 32 mm wide,
 came out a flat face and a lip.
 
 No section of the neck's or the fretboard's loft gives a point on top of
-the one before it (`_points_apart`: such a point moves `LOFT_POINT_GAP`,
+the one before it (`points_apart`: such a point moves `LOFT_POINT_GAP`,
 1 µm, on toward the next). FreeCAD's polygon drops a repeated point, and
 a section with fewer edges than the others sends the loft into matching
 them, which never finished: a locking nut, a zero fret and a drawn root

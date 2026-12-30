@@ -10,6 +10,7 @@ import pytest
 from cncguitarwizard.backends.freecad import FreeCADScriptExporter
 from cncguitarwizard.cam.planar import distance_to_boundary
 from cncguitarwizard.geometry.exceptions import NeckGeometryError
+from cncguitarwizard.geometry.neck import neck_loft_rows
 from cncguitarwizard.presets import Prototype001Parameters
 from cncguitarwizard.presets.prototype001 import NECK_TEMPLATE_RESETS
 from cncguitarwizard.presets.styles import STYLES
@@ -45,7 +46,7 @@ def test_the_root_is_lofted_smooth_across_the_headstocks_flare() -> None:
     # out on the bass side, the loft kinked 3 mm from one row to the next.
     rows = [
         row
-        for row in FreeCADScriptExporter.neck_loft_rows(
+        for row in neck_loft_rows(
             GEOMETRY.neck_surface,
             GEOMETRY.headstock,
             GEOMETRY.joint_fillet_radius,

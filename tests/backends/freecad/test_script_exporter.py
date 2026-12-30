@@ -12,11 +12,6 @@ from cncguitarwizard.backends.freecad import FreeCADScriptExporter
 from cncguitarwizard.backends.freecad.exceptions import FreeCADBackendError
 from cncguitarwizard.backends.freecad.script_exporter import (
     FACE_CUT_SEAT_DROP,
-    LOFT_POINT_GAP,
-    MAX_HEADSTOCK_SECTION_GAP,
-    MAX_HEADSTOCK_WIDTH_STEP,
-    MIN_SECTION_GAP,
-    NECK_SPLICE_GAP,
     TIP_CUT_CLEARANCE,
     TRANSITION_CUT_SAMPLES,
 )
@@ -45,6 +40,15 @@ from cncguitarwizard.geometry.neck import (
     NeckOutline,
     TrussRodChannel,
     TunerLayout,
+)
+from cncguitarwizard.geometry.neck.loft import (
+    LOFT_POINT_GAP,
+    MAX_HEADSTOCK_SECTION_GAP,
+    MAX_HEADSTOCK_WIDTH_STEP,
+    MIN_SECTION_GAP,
+    NECK_SPLICE_GAP,
+    headstock_transition_sections,
+    points_apart,
 )
 from cncguitarwizard.geometry.primitives import Point3D
 from cncguitarwizard.presets import Prototype001Parameters
@@ -1343,7 +1347,7 @@ def test_a_hooked_drawn_tip_is_lofted_closely_enough_to_follow_it() -> None:
     geometry = parameters.build()
     headstock = geometry.headstock
     assert headstock is not None
-    sections = FreeCADScriptExporter._headstock_transition_sections(
+    sections = headstock_transition_sections(
         headstock, geometry.neck_surface, parameters.joint_fillet_radius
     )
     tip = [row for row in sections if row[0].x <= -headstock.plan.shoulder_distance]
@@ -1369,7 +1373,7 @@ def test_the_neck_loft_runs_on_smoothly_past_the_headstock_transition() -> None:
     ).build()
     neck = geometry.neck_surface
     assert geometry.headstock is not None
-    rows = FreeCADScriptExporter._headstock_transition_sections(
+    rows = headstock_transition_sections(
         geometry.headstock, neck, geometry.joint_fillet_radius
     )
     for row in rows:
@@ -1405,7 +1409,7 @@ def test_a_round_headstock_end_is_lofted_closely_round() -> None:
     assert not plan.pointed and plan.width_at_distance(plan.length) == pytest.approx(
         1.2
     )
-    rows = FreeCADScriptExporter._headstock_transition_sections(
+    rows = headstock_transition_sections(
         geometry.headstock, geometry.neck_surface, geometry.joint_fillet_radius
     )
 
@@ -1569,10 +1573,10 @@ def test_a_point_on_top_of_the_one_before_moves_on_a_hair() -> None:
         Point3D(0.0, 10.0, 0.0),
         Point3D(5.0, 10.0, 0.0),
     )
-    apart = FreeCADScriptExporter._points_apart(row)
+    apart = points_apart(row)
 
     assert apart[0] == row[0] and apart[2:] == row[2:]
     assert (apart[1].x, apart[1].y, apart[1].z) == pytest.approx(
         (0.0, LOFT_POINT_GAP, 0.0)
     )
-    assert FreeCADScriptExporter._points_apart(apart) == apart
+    assert points_apart(apart) == apart

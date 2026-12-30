@@ -19,6 +19,7 @@ from cncguitarwizard.geometry.body.chambers import (
 )
 from cncguitarwizard.geometry.body.wiring import WIRE_CORE_CHANNEL_DEPTH
 from cncguitarwizard.geometry.exceptions import BodyGeometryError
+from cncguitarwizard.geometry.neck import neck_loft_rows
 from cncguitarwizard.geometry.primitives import Point2D, point_in_polygon
 from cncguitarwizard.presets import Prototype001Parameters
 from cncguitarwizard.presets.styles import STYLES
@@ -154,7 +155,7 @@ def test_the_model_is_the_core_and_its_top() -> None:
     assert "body_feature, cap_feature]," in source
     # The quick model draws them apart: the core up to the top's underside,
     # the top over it.
-    rows = FreeCADScriptExporter.neck_loft_rows(
+    rows = neck_loft_rows(
         geometry.neck_surface,
         geometry.headstock,
         geometry.joint_fillet_radius,

@@ -2041,7 +2041,7 @@ class Prototype001Parameters:
     # A real reference Stratocaster neck (measured from an actual STEP
     # model) has an instant depth step and a separately, gradually
     # tapering plan-view width. The depth step in our own model is now a
-    # genuine boolean seam (see _headstock_transition_sections), not a
+    # genuine boolean seam (see headstock_transition_sections), not a
     # blend, so this length only controls how much room the width taper
     # gets — it no longer has to also fit a depth blend into the same
     # span. 15 mm keeps that narrowing visibly gradual rather than

@@ -24,6 +24,7 @@ from cncguitarwizard.cam.neck import (
     plan_neck_machining,
 )
 from cncguitarwizard.geometry.exceptions import NeckGeometryError
+from cncguitarwizard.geometry.neck import neck_loft_rows
 from cncguitarwizard.geometry.primitives import Point2D, point_in_polygon
 from cncguitarwizard.presets import Prototype001Geometry, Prototype001Parameters
 from cncguitarwizard.presets.styles import STYLES
@@ -189,7 +190,7 @@ def test_the_model_fuses_the_board_into_the_neck() -> None:
 
 def test_the_previews_draw_the_board_in_the_necks_wood() -> None:
     geometry = one_piece()
-    rows = FreeCADScriptExporter.neck_loft_rows(
+    rows = neck_loft_rows(
         geometry.neck_surface,
         geometry.headstock,
         geometry.joint_fillet_radius,

@@ -5,7 +5,7 @@ from dataclasses import replace
 
 import pytest
 
-from cncguitarwizard.backends.freecad.script_exporter import FreeCADScriptExporter
+from cncguitarwizard.geometry.neck import neck_loft_rows
 from cncguitarwizard.presets import Prototype001Parameters
 from cncguitarwizard.presets.prototype001 import INSTRUMENT_OVERRIDES
 from cncguitarwizard.render.svg import render_volute_view_svg, volute_view
@@ -15,7 +15,7 @@ from cncguitarwizard.webapp import back_view
 def test_the_back_round_the_nut_is_drawn_shaded_as_lofted() -> None:
     geometry = replace(Prototype001Parameters(), headstock_pointed_volute=True).build()
     assert geometry.volute is not None
-    rows = FreeCADScriptExporter.neck_loft_rows(
+    rows = neck_loft_rows(
         geometry.neck_surface,
         geometry.headstock,
         geometry.joint_fillet_radius,
@@ -82,7 +82,7 @@ def test_the_drawings_corner_is_found_once_not_at_every_corner(
     # Regression: the drawing's corner was looked for again at every corner
     # drawn, and the view took seconds (on a phone, many).
     geometry = Prototype001Parameters().build()
-    rows = FreeCADScriptExporter.neck_loft_rows(
+    rows = neck_loft_rows(
         geometry.neck_surface,
         geometry.headstock,
         geometry.joint_fillet_radius,

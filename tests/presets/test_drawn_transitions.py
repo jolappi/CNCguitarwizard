@@ -9,7 +9,7 @@ import pytest
 from cncguitarwizard.backends.freecad.script_exporter import FreeCADScriptExporter
 from cncguitarwizard.cam.neck import _BackSurface, _Frame
 from cncguitarwizard.geometry.exceptions import NeckGeometryError
-from cncguitarwizard.geometry.neck import NeckBackSurface
+from cncguitarwizard.geometry.neck import NeckBackSurface, neck_loft_rows
 from cncguitarwizard.presets import Prototype001Geometry, Prototype001Parameters
 
 
@@ -152,7 +152,7 @@ def test_an_angled_headstocks_back_too_falling_away_behind_the_nut() -> None:
     # From it the back rises evenly to the neck's, 14 mm onto the neck.
     centre = [cut.model_z(x, 0.0) for x in range(-20, 15, 2)]
     assert centre == sorted(centre)
-    rows = FreeCADScriptExporter.neck_loft_rows(
+    rows = neck_loft_rows(
         geometry.neck_surface, headstock, geometry.joint_fillet_radius
     )
     for row in (row for row in rows if -20.0 < row[0].x <= 16.0):
@@ -166,9 +166,7 @@ def test_freecad_lofts_the_drawn_root_between_the_neck_and_headstock() -> None:
     smooth = replace(Prototype001Parameters(), headstock_angle=0.0).build()
 
     def rows(of: Prototype001Geometry) -> tuple:
-        return FreeCADScriptExporter.neck_loft_rows(
-            of.neck_surface, of.headstock, of.joint_fillet_radius
-        )
+        return neck_loft_rows(of.neck_surface, of.headstock, of.joint_fillet_radius)
 
     drawn_rows = [row for row in rows(geometry) if -21.0 < row[0].x <= 20.0]
     # Each row across the back in order (a square side straight down): no

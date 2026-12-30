@@ -9,6 +9,7 @@ from cncguitarwizard.cam import NeckMachiningParameters, plan_neck_machining
 from cncguitarwizard.cam.neck import _BackSurface, _Frame
 from cncguitarwizard.geometry.exceptions import NeckGeometryError
 from cncguitarwizard.geometry.neck import Volute
+from cncguitarwizard.geometry.neck.loft import row_with_volute
 from cncguitarwizard.geometry.primitives import Point3D
 from cncguitarwizard.presets import Prototype001Geometry, Prototype001Parameters
 
@@ -103,7 +104,7 @@ def test_freecad_lofts_it_under_the_back_never_the_face() -> None:
         Point3D(-9.0, 21.0, -1.0),
     )
 
-    lofted = FreeCADScriptExporter._with_volute(row, Volute(4.0, 30.0, 21.0))
+    lofted = row_with_volute(row, Volute(4.0, 30.0, 21.0))
 
     # The top edges stay; the back's points go down, most in the middle.
     assert lofted[0] == row[0] and lofted[-1] == row[-1]
@@ -112,7 +113,7 @@ def test_freecad_lofts_it_under_the_back_never_the_face() -> None:
 
     # A rounded back's sides, shallower, get less of it: in proportion.
     rounded = (row[0], Point3D(-9.0, -18.0, -8.5), *row[2:])
-    side = FreeCADScriptExporter._with_volute(rounded, Volute(4.0, 30.0, 21.0))[1]
+    side = row_with_volute(rounded, Volute(4.0, 30.0, 21.0))[1]
     extra = Volute(4.0, 30.0, 21.0).extra(-9.0, -18.0)
     assert side.z == pytest.approx(-8.5 - extra * 7.5 / 15.0)
     exporter = FreeCADScriptExporter()

@@ -19,6 +19,7 @@ from cncguitarwizard.geometry.exceptions import (
     NeckGeometryError,
     TrussRodGeometryError,
 )
+from cncguitarwizard.geometry.neck import neck_loft_rows
 from cncguitarwizard.presets import Prototype001Geometry, Prototype001Parameters
 from cncguitarwizard.render.dxf import render_plan_dxf
 from cncguitarwizard.render.preview3d import preview_parts
@@ -192,7 +193,7 @@ def test_the_drawings_and_the_models_show_the_recess() -> None:
     source = FreeCADScriptExporter().render_prototype001(geometry)
     assert "'truss-rod spoke wheel recess'" in source
     assert "'spoke wheel recess in the board'" in source
-    rows = FreeCADScriptExporter.neck_loft_rows(
+    rows = neck_loft_rows(
         geometry.neck_surface, geometry.headstock, geometry.joint_fillet_radius
     )
     parts = {part.name: part for part in preview_parts(geometry, rows)}
@@ -226,7 +227,7 @@ def test_a_block_running_on_under_the_neck_is_open_too(joint: str) -> None:
     recess = block[block.index("truss_rod_nut_shapes = [") :]
     assert f"        {(back - front) / 2.0!r}, {2.0 * half!r}," in recess
     # The quick model's body leaves it open.
-    rows = FreeCADScriptExporter.neck_loft_rows(
+    rows = neck_loft_rows(
         geometry.neck_surface, geometry.headstock, geometry.joint_fillet_radius
     )
     flat = preview_parts(geometry, rows)[0].positions
@@ -384,7 +385,7 @@ def test_the_models_show_the_hole_between_the_frets(joint: str) -> None:
     source = FreeCADScriptExporter().render_prototype001(geometry)
     assert "'truss-rod spoke wheel recess'" in source
     assert "'spoke wheel recess in the board'" in source
-    rows = FreeCADScriptExporter.neck_loft_rows(
+    rows = neck_loft_rows(
         geometry.neck_surface, geometry.headstock, geometry.joint_fillet_radius
     )
     parts = {part.name: part for part in preview_parts(geometry, rows)}

@@ -916,7 +916,7 @@ again (`backLines.sidesAlike`). The heel editor's lines (on *Design ›
 Neck*) work the same way, its two sides labelled bass and treble. Under the drawing the volute is shown as it is lofted, seen from
 behind and above with the headstock at the top, shaded
 (`webapp.back_view`: the loft's rows round the nut,
-`FreeCADScriptExporter.neck_loft_rows`, drawn by
+`geometry.neck.neck_loft_rows`, drawn by
 `render.svg.render_volute_view_svg`), redrawn a moment after each change
 so dragging stays quick. With the volute off the root's two lines are
 drawn there the same way instead, in blue-green (`headstock_root_style`;

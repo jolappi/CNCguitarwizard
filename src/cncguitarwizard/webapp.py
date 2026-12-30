@@ -33,7 +33,6 @@ from .backends.freecad import (
     export_script_name,
     render_format_export,
 )
-from .backends.freecad.script_exporter import FreeCADScriptExporter
 from .backends.occt.model import FORMATS as MODEL_FORMATS
 from .cam import (
     POST_PROCESSOR_LABELS,
@@ -94,6 +93,7 @@ from .geometry.neck import (
     TunerLayout,
     drawn_back_line,
     drawn_whole,
+    neck_loft_rows,
 )
 from .geometry.neck.locking_nut import MIN_ZERO_FRET_WOOD
 from .geometry.primitives import (
@@ -2195,7 +2195,7 @@ def back_view(payload: dict[str, Any], where: str = "nut") -> dict[str, Any]:
     To see while drawing on the back what it looks like: round the nut
     the volute, or the headstock's root with the volute off (the
     headstock editor), round the heel its runout (Design › Neck). The back
-    as FreeCAD lofts it (``FreeCADScriptExporter.neck_loft_rows``), from a
+    as FreeCAD lofts it (``neck_loft_rows``), from a
     little past one end of the lines to a little past the other (the
     heel's end), drawn by ``render.svg.render_volute_view_svg``.
 
@@ -2235,7 +2235,7 @@ def back_view(payload: dict[str, Any], where: str = "nut") -> dict[str, Any]:
         xs = [p.x for points in lines.values() for p in drawn_back_line(points)]
         span = (min(xs), max(xs))
     start, end = span[0] - BACK_VIEW_PAST, span[1] + BACK_VIEW_PAST
-    rows = FreeCADScriptExporter.neck_loft_rows(
+    rows = neck_loft_rows(
         surface,
         geometry.headstock,
         geometry.joint_fillet_radius,
@@ -3439,7 +3439,7 @@ def _quick_built(parameters: Prototype001Parameters) -> Prototype001Geometry:
 def _quick_base(parameters: Prototype001Parameters) -> tuple[PreviewPart, ...]:
     """Return the quick model's body, neck and fretboard (``quick_model``)."""
     geometry = _quick_built(parameters)
-    rows = FreeCADScriptExporter.neck_loft_rows(
+    rows = neck_loft_rows(
         geometry.neck_surface,
         geometry.headstock,
         geometry.joint_fillet_radius,

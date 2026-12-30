@@ -8,8 +8,8 @@ from dataclasses import replace
 
 import pytest
 
-from cncguitarwizard.backends.freecad import FreeCADScriptExporter
 from cncguitarwizard.geometry.body import HardtailSpec
+from cncguitarwizard.geometry.neck import neck_loft_rows
 from cncguitarwizard.presets import Prototype001Parameters
 from cncguitarwizard.presets.styles import STYLES
 from cncguitarwizard.render.preview3d import (
@@ -29,7 +29,7 @@ LES_PAUL = Prototype001Parameters(**LP_STYLE.prototype_values(LP_STYLE.instrumen
 
 def parts_of(parameters: Prototype001Parameters) -> tuple[PreviewPart, ...]:
     geometry = parameters.build(wired=False)
-    rows = FreeCADScriptExporter.neck_loft_rows(
+    rows = neck_loft_rows(
         geometry.neck_surface,
         geometry.headstock,
         geometry.joint_fillet_radius,

@@ -151,7 +151,7 @@ def preview_parts(
         geometry: The built design.
         neck_rows: The neck's loft rows, headstock to heel end, each across
             the back from one top edge to the other
-            (``FreeCADScriptExporter.neck_loft_rows``).
+            (``geometry.neck.neck_loft_rows``).
         spacing: The body's sampling grid, in mm.
 
     Returns:

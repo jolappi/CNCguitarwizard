@@ -18,6 +18,7 @@ from .headstock import (
     TunerLayout,
 )
 from .locking_nut import LOCKING_NUT_SPECS, LockingNut, LockingNutSpec
+from .loft import neck_loft_rows
 from .nut_jig import NutJigSlot, NutSlotJig
 from .outline import NeckOutline
 from .reinforcement import CarbonRods
@@ -62,6 +63,7 @@ __all__ = [
     "drawn_back_line",
     "drawn_whole",
     "mirrored_line",
+    "neck_loft_rows",
     "side_share",
     "straight_span",
 ]
