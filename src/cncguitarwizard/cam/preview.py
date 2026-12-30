@@ -28,14 +28,20 @@ def render_setup_svg(
     its own tool), every cut is also drawn as a translucent band that
     wide, so the material actually removed is visible rather than only
     the tool-centre line — two pockets that share a wall then meet on
-    the drawing exactly as they do in the wood.
+    the drawing exactly as they do in the wood. A ball nose's passes are
+    drawn ``BALL_PASS_WIDTH`` wide instead: it cuts with its tip, and the
+    tool's whole width round every pass's end drew a smooth joint in
+    wrinkles.
     """
     if tool_diameter is None and setup.tool is not None:
         tool_diameter = setup.tool.tool_diameter
     min_x, min_y, max_x, max_y = polygon_bounds(outline)
     margin = 20.0
+    ball = setup.tool is not None and setup.tool.tool_tip == "ball"
     band_note = ""
-    if tool_diameter:
+    if ball:
+        band_note = "Lines show the ball nose's passes: it cuts with its tip."
+    elif tool_diameter:
         # A V-bit's diameter is the width of the groove it cuts.
         vee = setup.tool is not None and setup.tool.tool_tip == "vee"
         band = (
@@ -103,7 +109,7 @@ def render_setup_svg(
         def flush() -> None:
             if len(run) > 1 and run_z is not None:
                 data = "M" + run[0] + " L" + " ".join(run[1:])
-                if tool_diameter:
+                if tool_diameter and not ball:
                     parts.append(
                         f'<path d="{data}" fill="none" stroke="{colour(run_z)}" '
                         f'stroke-width="{tool_diameter:.2f}" stroke-opacity="0.25" '
@@ -111,7 +117,7 @@ def render_setup_svg(
                     )
                 parts.append(
                     f'<path d="{data}" fill="none" stroke="{colour(run_z)}" '
-                    'stroke-width="0.45"/>'
+                    f'stroke-width="{BALL_PASS_WIDTH if ball else 0.45:g}"/>'
                 )
             run.clear()
 
@@ -143,6 +149,10 @@ def render_setup_svg(
     parts.append("</svg>")
     return "\n".join(parts)
 
+
+BALL_PASS_WIDTH = 1.0
+"""How wide a ball nose's passes are drawn, in mm: little more than they lie
+apart, so together they show the surface they leave."""
 
 _LEGEND_WIDTH = 72.0
 """Room the depth bar and its words take across the plot at its least, in mm."""

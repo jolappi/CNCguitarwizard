@@ -230,6 +230,31 @@ def test_preview_draws_each_cut_as_a_tool_wide_band() -> None:
     assert 'stroke-width="6.00"' not in render_setup_svg(setup, square)
 
 
+def test_a_ball_noses_passes_are_drawn_as_wide_as_they_cut() -> None:
+    from cncguitarwizard.cam import MachiningParameters, render_setup_svg
+    from cncguitarwizard.geometry.primitives import Point2D
+
+    ball = MachiningParameters(tool_tip="ball")
+    passes = Toolpath(
+        "Passes",
+        (
+            Move(0.0, 0.0, -1.0, rapid=False, feed=800.0),
+            Move(20.0, 0.0, -1.0, rapid=False, feed=800.0),
+            Move(20.0, 1.0, -2.0, rapid=False, feed=800.0),
+            Move(0.0, 1.0, -2.0, rapid=False, feed=800.0),
+        ),
+    )
+    square = [Point2D(0, 0), Point2D(20, 0), Point2D(20, 20), Point2D(0, 20)]
+
+    svg = render_setup_svg(Setup("Test", "test", (passes,), tool=ball), square)
+
+    # Not the 6 mm of the tool, round at every pass's end: that drew a
+    # smooth joint in wrinkles.
+    assert 'stroke-width="6.00"' not in svg and "stroke-opacity" not in svg
+    assert 'stroke-width="1"/>' in svg
+    assert "it cuts with its tip" in svg
+
+
 def test_a_small_parts_preview_is_wide_enough_for_its_title() -> None:
     import re
 
