@@ -98,9 +98,10 @@ class FretboardMachiningParameters:
         slot: The fret-slot cutter; its ``step_down`` is the depth per
             pass through the slot.
         inlay: The small end mill for the inlay pockets.
-        blank_thickness: Board thickness before the radius is cut; the
-            crown ends ``blank_thickness - center_thickness`` below the
-            blank top.
+        blank_thickness: The blank's thickness before the radius is
+            cut; the crown ends what it has over the board's own below
+            the blank top. ``None``: as thick as the board, the crown
+            the blank's own top (``blank_thickness_for``).
         blank_length: The blank's length as bought, the board centred on
             it; ``None`` cuts it from stock ``flat.stock_margin`` longer
             at each end, lengthened where the index pins need it.
@@ -122,7 +123,7 @@ class FretboardMachiningParameters:
     ball: MachiningParameters = field(default_factory=_ball_tool)
     slot: MachiningParameters = field(default_factory=_slot_tool)
     inlay: MachiningParameters = field(default_factory=_inlay_tool)
-    blank_thickness: float = 7.0
+    blank_thickness: float | None = None
     finishing_step_over: float = 1.0
     slot_overshoot: float = 1.0
     grid_spacing_x: float = 2.0
@@ -155,6 +156,13 @@ class FretboardMachiningParameters:
     def radius_cutter(self) -> MachiningParameters:
         """Return the radius's cutter: the ball nose or the flat end mill."""
         return self.flat if self.radius_tool == "flat" else self.ball
+
+    def blank_thickness_for(self, geometry: Prototype001Geometry) -> float:
+        """Return how thick the blank of ``geometry``'s board is, in mm:
+        as given, else as thick as the board itself."""
+        if self.blank_thickness is None:
+            return geometry.fretboard_surface.center_thickness
+        return self.blank_thickness
 
     def with_form_settings(
         self, machining: MachiningParameters
@@ -354,8 +362,9 @@ def plan_fretboard_machining(
         parameters: The board's blank and cutters.
         origin: The work zero, in the model, when the board is cut into a
             one-piece neck's top on the neck's own dowels (pin 1 there),
-            the neck's blank ``parameters.blank_thickness`` above its glue
-            face; ``None`` for a board of its own, on dowels of its own.
+            the neck's blank reaching the board's blank thickness above
+            its glue face; ``None`` for a board of its own, on dowels of
+            its own.
         reference_points: The neck's other dowels, from ``origin``.
 
     Raises:
@@ -363,7 +372,8 @@ def plan_fretboard_machining(
             or an index pin cannot be placed.
     """
     surface = geometry.fretboard_surface
-    skim = parameters.blank_thickness - surface.center_thickness
+    blank_thickness = parameters.blank_thickness_for(geometry)
+    skim = blank_thickness - surface.center_thickness
     if skim < 0.0:
         raise ToolpathError(
             "Fretboard blank must be at least as thick as the finished board."
@@ -410,7 +420,7 @@ def plan_fretboard_machining(
         )
     # A carrier is drilled through with the blank, into the spoilboard.
     pin_depth = (
-        parameters.blank_thickness
+        blank_thickness
         + (0.0 if carrier is None else carrier.thickness)
         + flat.through_overshoot
     )
@@ -435,23 +445,28 @@ def plan_fretboard_machining(
     # every later program's Z zero is there, as the radius program's was.
     touch_z = (
         "re-touch Z on the blank's untouched top beside the board (Z zero, as "
-        "for Fretboard_radius) - not on the radiused surface, which lies "
-        f"{skim:g} mm lower at the crown: touched there, every cut would go "
-        "that much too deep."
+        "for Fretboard_radius) - not on the radiused surface, which "
+        + (
+            f"lies {skim:g} mm lower at the crown: touched there, every cut "
+            "would go that much too deep."
+            if skim > 0.0
+            else "falls away either side of the crown: touched there, every "
+            "cut would go too deep."
+        )
     )
 
     min_x, min_y, max_x, max_y = polygon_bounds(outline)
     if given:
         blank_note = (
             f"Blank: {stock.length:g} x {stock.width:g} x "
-            f"{parameters.blank_thickness:g} mm, the board centred on it: "
+            f"{blank_thickness:g} mm, the board centred on it: "
             f"{min_x - stock.min_x:.1f} mm of waste at each end, "
             f"{min_y - stock.min_y:.1f} mm each side."
         )
     else:
         blank_note = (
             f"Blank: at least {stock.length:.0f} x {stock.width:.0f} x "
-            f"{parameters.blank_thickness:g} mm."
+            f"{blank_thickness:g} mm."
         )
     if carrier is None:
         fixing: tuple[str, ...] = (
@@ -538,8 +553,15 @@ def plan_fretboard_machining(
         ),
         (
             "Blank on the two index pins, same work zero.",
-            f"The crown ends {skim:g} mm below the blank top; the edges "
-            f"{surface_depth(max(ys)):.2f} mm.",
+            (
+                f"The crown ends {skim:g} mm below the blank top; the edges "
+                f"{surface_depth(max(ys)):.2f} mm."
+                if skim > 0.0
+                else "The crown is the blank's own top, the edges end "
+                f"{surface_depth(max(ys)):.2f} mm below it: plane the blank "
+                "flat and to thickness first. The cutter only touches the "
+                "middle: sand off any strip it leaves there."
+            ),
             *(
                 (
                     f"Roughed first in layers of at most "
@@ -587,7 +609,7 @@ def plan_fretboard_machining(
                 machine_polygon(
                     nut.slot_outline(reach=parameters.inlay.tool_radius + 1.0)
                 ),
-                parameters.blank_thickness - nut.shelf_height,
+                blank_thickness - nut.shelf_height,
                 parameters.inlay,
                 start_depth=skim,
             )
@@ -759,7 +781,7 @@ def plan_fretboard_machining(
             pocket(
                 f"{nut.spec.name} locking nut shelf",
                 machine_polygon(pocket_outline),
-                parameters.blank_thickness - nut.shelf_height,
+                blank_thickness - nut.shelf_height,
                 flat,
             )
         )
@@ -782,7 +804,7 @@ def plan_fretboard_machining(
         half = nut.neck_width / 2.0 + flat.tool_radius + 1.0
         far = nut.seat_length + flat.tool_diameter + 1.0
         top = skim
-        bottom = parameters.blank_thickness
+        bottom = blank_thickness
         count = max(1, math.ceil((bottom - top) / SLOPE_STEP - 1e-9))
         previous = top
         for index in range(1, count + 1):
@@ -835,7 +857,7 @@ def plan_fretboard_machining(
             pocket(
                 "Truss-rod spoke wheel recess",
                 machine_polygon(truss.adjuster_boundary),
-                parameters.blank_thickness + flat.through_overshoot,
+                blank_thickness + flat.through_overshoot,
                 flat,
             )
         )
@@ -853,7 +875,7 @@ def plan_fretboard_machining(
             profile(
                 "Fretboard outline with tabs",
                 machine_polygon(outline),
-                parameters.blank_thickness + flat.through_overshoot,
+                blank_thickness + flat.through_overshoot,
                 flat,
                 with_tabs=True,
             ),
@@ -884,7 +906,7 @@ def plan_fretboard_machining(
         outline_setup,
         stock_length=stock.length,
         stock_width=stock.width,
-        stock_thickness=parameters.blank_thickness,
+        stock_thickness=blank_thickness,
         origin_x=origin_x,
         origin_y=origin_y,
         index_pin_positions=pins,
@@ -914,14 +936,15 @@ def plan_fretboard_radius(
     edges at the edges' depth), the first from the end along the centre
     line, then out to one side and the other. The crown ends
     ``blank_thickness`` less the design's board thickness under the top:
-    the blank is the board as it is now. Roughed first in layers when it
+    the blank is the board as it is now (as thick as the design's when
+    ``None``, its crown left as it is). Roughed first in layers when it
     goes down deeper than the cutter's step-down.
 
     Raises:
         ToolpathError: If the board is not as thick now as the design's.
     """
     surface = geometry.fretboard_surface
-    skim = parameters.blank_thickness - surface.center_thickness
+    skim = parameters.blank_thickness_for(geometry) - surface.center_thickness
     if skim < 0.0:
         raise ToolpathError(
             "The board must be at least as thick now (fretboard_blank_thickness) "
@@ -995,8 +1018,8 @@ def plan_fretboard_radius(
             f"The passes run {RERADIUS_OVERRUN:g} mm past the board every way.",
             f"The crown ends {skim:g} mm under the board's top, the edges "
             f"{depth(end_x, half):.2f} mm at the end: the board's thickness now "
-            "is fretboard_blank_thickness, the one it is cut to the "
-            "fretboard's thickness.",
+            "is fretboard_blank_thickness (empty: the same as it is cut "
+            "to), the one it is cut to the fretboard's thickness.",
             *(
                 (
                     f"Roughed first in layers of at most {cutter.step_down:g} mm: "

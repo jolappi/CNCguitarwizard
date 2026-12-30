@@ -1030,8 +1030,8 @@ def plan_neck_machining(
     fixture, named ``Neck_block_...``; the outline is then cut full depth.
 
     A one-piece neck (``fretboard_one_piece``) has no board glued on: its
-    blank reaches ``fretboard.blank_thickness`` (the board's own blank's)
-    above the glue face, and the board's programs are cut into it on the
+    blank reaches the board's own blank's thickness above the glue face
+    (``blank_thickness_for``), and the board's programs are cut into it on the
     neck's dowels, from its untouched top (``Neck_fretboard_...``), before
     ``Neck_top`` mills everything round the board down to the glue face.
 
@@ -1072,7 +1072,7 @@ def plan_neck_machining(
                 "A one-piece neck's fretboard is cut with the fretboard's "
                 "cutters: pass them (fretboard)."
             )
-        board = fretboard.blank_thickness
+        board = fretboard.blank_thickness_for(geometry)
     outline = through.plan if through is not None else neck_plan_polygon(geometry)
     min_x, min_y, max_x, max_y = polygon_bounds(outline)
     radius = max(flat.tool_radius, ball.tool_radius)

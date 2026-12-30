@@ -190,7 +190,8 @@ bore on from it into the channel, the bullet put in through the start.
 With `fretboard_one_piece` the board is cut into the neck's own blank, and
 there are no `Fretboard_` programs (the inlay pieces and the nut-slot jig
 stay). The blank reaches the fretboard's blank (`fretboard_blank_thickness`,
-7 mm) above the neck's glue face — 25.6 mm for a Stratocaster's 18.6 mm
+the board's 6 mm by default) above the neck's glue face — 24.6 mm for a
+Stratocaster's 18.6 mm
 neck — and the index pins and the outline go through all of it. Right
 after `Neck_index_pins` come the fretboard's own programs, on the neck's
 dowels and work zero, Z zero on the blank's top: `Neck_fretboard_radius`,
@@ -200,12 +201,12 @@ own would be (`plan_fretboard_machining` with the neck's `origin`). Then
 `Neck_top`, Z zero still on the blank's untouched top beside the board:
 first what the board's outline program cuts at the nut (a locking nut's
 shelf, a slotted nut's slope), then everything round the board milled
-7 mm down to the glue face — the nut's seat, the headstock's face and its
+6 mm down to the glue face — the nut's seat, the headstock's face and its
 root where it widens past the board, the heel past the board's end — in
 one pocket round the neck's outline with the board left standing as an
 island (the waste beside the neck, where the board takes up its whole
 width, left whole), then the headstock's face and tuner marks as usual,
-7 mm deeper. Where the board runs on over the nut's seat (a slotted or
+6 mm deeper. Where the board runs on over the nut's seat (a slotted or
 zero-fret nut's lip and slope, a locking nut's shelf), the face's cutter,
 which stops its radius short of the seat on every neck, never mills the
 board's end down to the glue face; where a leaning (fanned or slanted)
@@ -253,9 +254,10 @@ the body's programs each on its own blank (`Wing_bass_...`,
 Z zero for every fretboard program is the blank's own top, as for the
 first: after `Fretboard_radius.nc` it is left only round the board (the
 radius is cut over the outline's bounds and the tool's radius past them),
-so re-touch Z there after each tool change, not on the radiused surface —
-that lies the skim (`blank_thickness` − the board's thickness, 1 mm) lower
-at the crown, and touched there every cut would go that much too deep.
+so re-touch Z there after each tool change, not on the radiused surface:
+that falls away either side of the crown (and a thicker blank's crown lies
+lower by what it has over the board), and touched there every cut would go
+that much too deep.
 Each fret slot starts `slot_overshoot` (1 mm) past the board's edge: the
 cutter rapids down to 1 mm over the radius there and feeds in one pass at
 a time. Blind slots (`fret_slot_end_inset`) stop that far short of each
@@ -263,7 +265,8 @@ edge instead, the cutter's edge with them (its centre a further radius
 in), going down into the board at the ends one pass at a time; the
 program's notes say how far to nip each fret's tang back at both ends.
 
-The board is a flat blank `blank_thickness` (7 mm) thick, glue face down,
+The board is a flat blank as thick as the board (6 mm; `blank_thickness`
+for a thicker one), glue face down,
 on two dowels beyond the nut and beyond the end. Everything is cut from
 the top in one fixturing.
 
@@ -273,8 +276,12 @@ dowels need it (531 × 126 mm on the default board). A bought blank is
 given instead (`blank_length`, `blank_width`; in the machining form
 `fretboard_blank_length`, `fretboard_blank_width`), the board centred on
 it; a board longer or wider than it is refused, naming both. Its
-thickness (`blank_thickness`, form `fretboard_blank_thickness`, 7 mm) must
-be at least the board's; the radius takes the rest off the top, and where
+thickness (`blank_thickness`, form `fretboard_blank_thickness`) is the
+board's own unless given (`blank_thickness_for`): the crown is then the
+blank's own top, planed flat and to thickness first, and the cutter only
+touches it down the middle, where a strip may be left to sand off. One
+given must be at least the board's; the radius takes the rest off the
+top, and where
 the surface goes deeper than its cutter's step-down (a 10 mm blank
 for a 6 mm board) `Fretboard_radius.nc` roughs it in layers first
 (`Radius roughing`). A 540 × 70 blank takes the default board's dowels in
@@ -294,7 +301,7 @@ blank down, for the tabs are not all that holds the board.
 | Program | Tool | Contents |
 | --- | --- | --- |
 | `Fretboard_index_pins.nc` | flat | Both dowel holes |
-| `Fretboard_radius.nc` | ball, or flat (see below) | 430 mm radius; the crown ends `blank − 6` mm below the blank top, the edges 0.9 mm lower |
+| `Fretboard_radius.nc` | ball, or flat (see below) | 430 mm radius; the crown is the blank's top (`blank − 6` mm below a thicker one's), the edges 0.9 mm lower |
 | `Fretboard_inlays.nc` | 1 mm | Twelve barbed-wire pockets 2 mm below the crown (ten one-piece knots with `barbed_wire_2`), each the marker rounded to the tool (see below); barbs narrower than the tool are left out |
 | `Fretboard_slots.nc` | 0.6 mm | 24 slots that follow the radius across the board, 2.7 mm below the surface, in equal passes of at most `fret_slot_step_down` (14 of 0.19 mm at 0.2), 1 mm past each edge, at `fret_slot_spindle_speed` (30 000 rpm) |
 | `Fretboard_scallops.nc` | ball | Only with `fretboard_scalloped`: the fret spaces from `fretboard_scallop_from_fret` on hollowed (`FretboardScallops`), the ball nose rastering along the neck over them on a grid `SCALLOP_GRID_SPACING` (0.5 mm) along it, drop-cutter (never below the surface), roughed first if deeper than the ball's step-down; after the inlays are glued in and levelled (it cuts through them) and the slots cut. A scallop tighter than the ball comes out shallower, and the program's notes say so |
@@ -310,7 +317,8 @@ then the passes run out to one side and to the other, every one
 `RERADIUS_OVERRUN` (10 mm) past the board every way, past its edges at
 the edges' depth. The crown comes down by `fretboard_blank_thickness`
 (the board's thickness now) less `fretboard_thickness` (the thickness it
-is cut to), the edges as the radius falls; deeper than its cutter's
+is cut to), or not at all with it empty, the edges as the radius falls;
+deeper than its cutter's
 step-down, it is roughed in layers first.
 
 The ball nose cuts the radius, or with `radius_tool` "flat" (form

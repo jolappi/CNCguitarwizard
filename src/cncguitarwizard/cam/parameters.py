@@ -288,10 +288,11 @@ class MachiningParameters:
             board centred on it (70 mm say); none (the default) leaves
             35 mm of waste each side.
         fretboard_blank_thickness: The fretboard blank's thickness before
-            the radius is cut, in mm (7 by default); at least the board's
-            ``fretboard_thickness``. The radius takes the rest off the
-            top, roughed in layers first where it is deeper than the ball
-            nose's step-down.
+            the radius is cut, in mm; none (the default) is as thick as
+            the board (``fretboard_thickness``), planed flat, its top left
+            as the middle of the playing surface. A thicker one is cut
+            down with the radius, roughed in layers first where it is
+            deeper than the cutter's step-down.
         fretboard_carrier_thickness: A carrier board under the fretboard
             blank, in mm: the blank glued (or taped) on it, the index pins
             go through it past the blank's ends where the blank is too
@@ -366,7 +367,7 @@ class MachiningParameters:
     carve_flat_step_down: float = 0.0
     fretboard_blank_length: float | None = None
     fretboard_blank_width: float | None = None
-    fretboard_blank_thickness: float = 7.0
+    fretboard_blank_thickness: float | None = None
     fretboard_carrier_thickness: float | None = None
 
     def __post_init__(self) -> None:
@@ -399,13 +400,13 @@ class MachiningParameters:
             "nut_jig_tool_diameter": self.nut_jig_tool_diameter,
             "fret_slot_tool_diameter": self.fret_slot_tool_diameter,
             "inlay_tool_diameter": self.inlay_tool_diameter,
-            "fretboard_blank_thickness": self.fretboard_blank_thickness,
         }
         for name, value in (
             ("index_pin_diameter", self.index_pin_diameter),
             ("index_pin_distance", self.index_pin_distance),
             ("fretboard_blank_length", self.fretboard_blank_length),
             ("fretboard_blank_width", self.fretboard_blank_width),
+            ("fretboard_blank_thickness", self.fretboard_blank_thickness),
             ("fretboard_carrier_thickness", self.fretboard_carrier_thickness),
             ("machine_x_travel", self.machine_x_travel),
             ("machine_y_travel", self.machine_y_travel),

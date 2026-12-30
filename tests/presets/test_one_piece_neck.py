@@ -98,7 +98,9 @@ def test_the_board_is_cut_into_the_neck_blank_first() -> None:
         replace(TELECASTER, truss_rod_install="back").build(),
         NeckMachiningParameters(),
     )
-    assert plan.stock_thickness == glued.stock_thickness + BOARD.blank_thickness
+    assert (
+        plan.stock_thickness == glued.stock_thickness + TELECASTER.fretboard_thickness
+    )
     for setup_name in ("Neck_index_pins", "Neck_back_outline"):
         (setup,) = [s for s in plan.setups if s.name == setup_name]
         deepest = min(move.z for path in setup.toolpaths for move in path.moves)
@@ -137,7 +139,7 @@ def test_the_top_comes_down_to_the_glue_face_round_the_board() -> None:
         if not move.rapid
     ]
     deepest = min(move.z for move in around.moves)
-    assert deepest == pytest.approx(-BOARD.blank_thickness)
+    assert deepest == pytest.approx(-TELECASTER.fretboard_thickness)
     # Round the board's nut end (the nut's seat, the headstock, its root
     # where it widens past the board), never beside it: the waste there
     # is left whole.

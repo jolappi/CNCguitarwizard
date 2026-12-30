@@ -4,6 +4,14 @@
 
 ### Changed
 
+- A 6 mm fretboard is cut from 6 mm of wood: `fretboard_blank_thickness`
+  is empty by default, a blank as thick as the board, its crown the
+  blank's own top (`blank_thickness_for`). It was 7 mm whatever the board,
+  so a 6 mm one lost a millimetre of its blank and one over 7 mm was
+  refused. The programs' notes say to plane such a blank flat and to
+  thickness first. A one-piece neck's blank is as much thinner. A saved
+  design keeps the thickness in it, 7 mm too: it can be the wood in
+  hand; empty the setting for the new default.
 - The neck's toolpaths, by far a build's slowest step, are planned three to
   seven times as fast, the G-code the same to the byte: the back is sampled
   once where two cells meet, the headstock's edge is gone through once a

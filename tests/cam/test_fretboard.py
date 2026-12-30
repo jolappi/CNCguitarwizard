@@ -2,6 +2,7 @@
 
 import math
 from dataclasses import replace
+from typing import Literal
 
 import pytest
 
@@ -28,7 +29,8 @@ def geometry():  # type: ignore[no-untyped-def]
 
 @pytest.fixture(scope="module")
 def parameters() -> FretboardMachiningParameters:
-    return FretboardMachiningParameters()
+    # 1 mm more than the board: the radius takes it off the top.
+    return FretboardMachiningParameters(blank_thickness=7.0)
 
 
 @pytest.fixture(scope="module")
@@ -260,7 +262,7 @@ def test_every_slot_starts_one_step_into_the_radius(nut_style: str) -> None:
     """No slot starts deeper than a pass: its cutter comes down over the
     radius at the start and feeds in one step."""
     geometry = replace(Prototype001Parameters(), nut_style=nut_style).build()  # type: ignore[arg-type]
-    parameters = FretboardMachiningParameters()
+    parameters = FretboardMachiningParameters(blank_thickness=7.0)
     plan = plan_fretboard_machining(geometry, parameters)
     surface = geometry.fretboard_surface
     skim = parameters.blank_thickness - surface.center_thickness
@@ -291,7 +293,7 @@ def test_a_bought_blank_is_cut_as_it_is(geometry) -> None:  # type: ignore[no-un
     # The board runs 0 to 461.2 mm: 39.4 mm of blank past each end.
     assert -39.4 + 11.0 <= x1 < 0.0 and 461.2 < x2 <= 500.6 - 11.0
     notes = " ".join(plan.index_pins.notes)
-    assert "540 x 70 x 7 mm, the board centred on it" in notes
+    assert "540 x 70 x 6 mm, the board centred on it" in notes
     assert "39.4 mm of waste at each end, 6.9 mm each side" in notes
     # 6.9 mm beside the board, the cutter 6 mm: fix the blank down.
     assert any("double-sided tape" in note for note in plan.outline.notes)
@@ -312,7 +314,7 @@ def test_a_blank_too_short_for_the_pins_goes_on_a_carrier(geometry) -> None:  # 
     assert (carrier.width, carrier.thickness) == (70.0, 12.0)
     # Drilled through the blank and the carrier into the spoilboard.
     for path in plan.index_pins.toolpaths:
-        assert path.deepest_z() == pytest.approx(-(7.0 + 12.0 + 0.5))
+        assert path.deepest_z() == pytest.approx(-(6.0 + 12.0 + 0.5))
     assert "carrier board at least 527 x 70 x 12 mm" in " ".join(plan.index_pins.notes)
     assert not any("double-sided tape" in note for note in plan.outline.notes)
 
@@ -342,13 +344,48 @@ def test_a_thick_blank_is_roughed_before_the_radius(geometry) -> None:  # type: 
     assert min(cutting) == pytest.approx(finish.deepest_z())
     assert finish.deepest_z() < -5.0
     assert any("Roughed first in layers" in note for note in plan.radius.notes)
-    # A 7 mm blank needs no roughing.
+    # One as thick as the board needs no roughing.
     default = plan_fretboard_machining(geometry, FretboardMachiningParameters())
     assert [path.name for path in default.radius.toolpaths] == ["Radius surface"]
 
 
+@pytest.mark.parametrize("radius_tool", ["ball", "flat"])
+@pytest.mark.parametrize("thickness", [6.0, 8.0])
+def test_a_blank_as_thick_as_the_board_is_enough(
+    thickness: float, radius_tool: Literal["ball", "flat"]
+) -> None:
+    # Left empty, a 6 mm board is cut from 6 mm of wood (it asked for 7,
+    # and refused an 8 mm board).
+    board = replace(Prototype001Parameters(), fretboard_thickness=thickness).build()
+    parameters = FretboardMachiningParameters(radius_tool=radius_tool)
+    plan = plan_fretboard_machining(board, parameters)
+    through = thickness + parameters.flat.through_overshoot
+
+    assert plan.stock_thickness == thickness
+    assert plan.index_pins.toolpaths[0].deepest_z() == pytest.approx(-through)
+    assert plan.outline.toolpaths[-1].deepest_z() == pytest.approx(-through)
+    # The crown is the blank's own top, the sides fall by the radius.
+    cut = [move for move in plan.radius.toolpaths[0].moves if not move.rapid]
+    crown = [move.z for move in cut if abs(move.y + plan.origin_y) < 0.51]
+    assert min(crown) == pytest.approx(0.0, abs=0.001)
+    assert min(move.z for move in cut) < -0.8
+    # Markers and slots are as deep under the crown as ever.
+    assert min(path.deepest_z() for path in plan.inlays.toolpaths) == (
+        pytest.approx(-board.inlay_layout.depth)
+    )
+    slot = plan.slots.toolpaths[0]
+    middle = [m.z for m in slot.moves if abs(m.y + plan.origin_y) < 0.51]
+    assert min(middle) == pytest.approx(-board.fret_slot_depth, abs=0.01)
+    # The programs say so, and none speaks of a crown 0 mm lower.
+    notes = [" ".join(setup.notes) for setup in plan.setups]
+    assert f"x {thickness:g} mm." in notes[0]
+    assert "The crown is the blank's own top" in notes[1]
+    assert "falls away either side of the crown" in notes[2]
+    assert not any(" 0 mm" in note for note in notes)
+
+
 def test_the_flat_end_mill_can_cut_the_radius(geometry) -> None:  # type: ignore[no-untyped-def]
-    parameters = FretboardMachiningParameters(radius_tool="flat")
+    parameters = FretboardMachiningParameters(blank_thickness=7.0, radius_tool="flat")
     plan = plan_fretboard_machining(geometry, parameters)
     surface = geometry.fretboard_surface
     skim = parameters.blank_thickness - surface.center_thickness
@@ -420,8 +457,12 @@ def test_the_form_sets_the_blank() -> None:
     ):
         assert fields[name]["advanced"] is False
     assert fields["fretboard_blank_length"]["type"] == "optional_float"
+    assert fields["fretboard_blank_thickness"]["type"] == "optional_float"
+    assert fields["fretboard_blank_thickness"]["default"] is None
     with pytest.raises(ToolpathError, match="fretboard_blank_width"):
         MachiningParameters(fretboard_blank_width=-1.0)
+    with pytest.raises(ToolpathError, match="fretboard_blank_thickness"):
+        MachiningParameters(fretboard_blank_thickness=0.0)
 
 
 def test_a_board_already_made_gets_its_radius_alone(geometry, parameters) -> None:  # type: ignore[no-untyped-def]

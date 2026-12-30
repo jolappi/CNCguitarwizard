@@ -147,7 +147,7 @@ def test_the_fretboard_cam_mills_the_shelf_before_the_outline(floyd) -> None:  #
     assert shelf.name == "Floyd Rose R2 locking nut shelf"
     deepest = min(move.z for move in shelf.moves)
     assert deepest == pytest.approx(
-        -(parameters.blank_thickness - floyd.locking_nut.shelf_height)
+        -(parameters.blank_thickness_for(floyd) - floyd.locking_nut.shelf_height)
     )
     assert any("1.73 mm shelf" in note for note in plan.outline.notes)
 

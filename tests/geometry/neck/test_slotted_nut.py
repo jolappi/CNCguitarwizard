@@ -65,11 +65,12 @@ def test_the_fretboard_cam_mills_the_slot_and_the_neck_cam_says_how_to_fit_it(  
     slotted,
 ) -> None:
     parameters = FretboardMachiningParameters()
+    blank_thickness = parameters.blank_thickness_for(slotted)
     plan = plan_fretboard_machining(slotted, parameters)
     # The slot, closed behind by the lip, with the small inlay end mill.
     slot = plan.inlays.toolpaths[-1]
     assert slot.name == "Nut slot"
-    assert slot.deepest_z() == pytest.approx(-(parameters.blank_thickness - 3.0))
+    assert slot.deepest_z() == pytest.approx(-(blank_thickness - 3.0))
     tool = parameters.inlay.tool_radius
     xs = [move.x + plan.origin_x for move in slot.moves]
     assert max(xs) == pytest.approx(-tool, abs=1e-6)
@@ -77,7 +78,7 @@ def test_the_fretboard_cam_mills_the_slot_and_the_neck_cam_says_how_to_fit_it(  
     # The slope behind the lip: terraces down to the glue face, first.
     *terraces, outline = plan.outline.toolpaths
     assert len(terraces) == 12 and outline.name.startswith("Fretboard outline")
-    assert terraces[-1].deepest_z() == pytest.approx(-parameters.blank_thickness)
+    assert terraces[-1].deepest_z() == pytest.approx(-blank_thickness)
     assert any("12 terraces" in note for note in plan.outline.notes)
 
     notes = " ".join(plan_neck_machining(slotted, NeckMachiningParameters()).top.notes)
