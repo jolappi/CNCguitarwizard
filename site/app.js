@@ -2071,13 +2071,15 @@ async function loadStyle() {
 // computer.
 
 const DESIGN_FORMAT = "cncguitarwizard-design";
+// The same as webapp.DESIGN_VERSION: an older design's values are brought up to date.
+const DESIGN_VERSION = 2;
 
 function designDocument() {
   const values = collectValues();
   const { instrument, ...prototype } = values.prototype;
   return {
     format: DESIGN_FORMAT,
-    version: 1,
+    version: DESIGN_VERSION,
     saved: new Date().toISOString(),
     app: window.CNCGW_MANIFEST ? window.CNCGW_MANIFEST.wheel : null,
     name: guitarName.value.trim(),

@@ -9,9 +9,10 @@
   blank's own top (`blank_thickness_for`). It was 7 mm whatever the board,
   so a 6 mm one lost a millimetre of its blank and one over 7 mm was
   refused. The programs' notes say to plane such a blank flat and to
-  thickness first. A one-piece neck's blank is as much thinner. A saved
-  design keeps the thickness in it, 7 mm too: it can be the wood in
-  hand; empty the setting for the new default.
+  thickness first. A one-piece neck's blank is as much thinner. A design
+  saved with the old default loads with the setting empty
+  (`upgrade_design`); a 7 typed since is the wood in hand and stays
+  (designs are saved as `version` 2 now).
 - The neck's toolpaths, by far a build's slowest step, are planned three to
   seven times as fast, the G-code the same to the byte: the back is sampled
   once where two cells meet, the headstock's edge is gone through once a

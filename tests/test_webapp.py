@@ -7,6 +7,7 @@ import pytest
 
 from cncguitarwizard.presets import Prototype001Parameters
 from cncguitarwizard.webapp import (
+    DESIGN_VERSION,
     advance_build,
     back_view,
     body_editor_layout,
@@ -22,6 +23,7 @@ from cncguitarwizard.webapp import (
     run_build,
     setting_views,
     start_build,
+    style_design,
     upgrade_design,
 )
 
@@ -659,6 +661,31 @@ def test_a_design_saved_with_the_old_zero_fret_gap_gets_the_nut_s_own() -> None:
     # Another gap stays as saved.
     kept = {**old, "prototype": {**prototype, "zero_fret_gap": 6}}
     assert upgrade_design(kept)["prototype"]["zero_fret_gap"] == 6
+
+
+def test_a_design_saved_with_the_old_fretboard_blank_gets_the_board_s_own() -> None:
+    old = {
+        "format": "cncguitarwizard-design",
+        "version": 1,
+        "instrument": "electric_guitar",
+        "prototype": {"fretboard_thickness": 6},
+        "machining": {"fretboard_blank_thickness": 7},
+    }
+    # 7 mm was the default: a 6 mm board asked for 7 mm of wood.
+    assert upgrade_design(old)["machining"]["fretboard_blank_thickness"] is None
+    assert load_design(old).machining.fretboard_blank_thickness is None
+    # Another one stays as saved, and so does a 7 of the wood in hand,
+    # typed since the default changed.
+    thicker = {**old, "machining": {"fretboard_blank_thickness": 8}}
+    typed = {**old, "version": DESIGN_VERSION}
+    for kept in (thicker, typed):
+        assert upgrade_design(kept)["machining"] == kept["machining"]
+
+
+def test_the_page_saves_a_design_in_the_version_the_app_reads() -> None:
+    page = (Path(__file__).parents[1] / "site" / "app.js").read_text(encoding="utf-8")
+    assert f"const DESIGN_VERSION = {DESIGN_VERSION};" in page
+    assert style_design("electric_guitar", "les_paul")["version"] == DESIGN_VERSION
 
 
 def test_a_design_saved_with_the_dxf_s_kahler_cutout_loads_with_kahler_s() -> None:

@@ -740,6 +740,10 @@ def upgrade_design(design: dict[str, Any]) -> dict[str, Any]:
     ``zero_fret_gap`` 3, the default then: it loads empty, as much wood as
     the nut needs (3 mm, 5 mm before a locking nut, where 3 is refused).
 
+    Designs saved before a fretboard's blank was as thick as the board
+    (``version`` 1) have ``fretboard_blank_thickness`` 7, the default
+    then: it loads empty. A 7 in a later design is the wood in hand.
+
     Args:
         design: The saved design, ``{"instrument", "prototype", ...}``.
 
@@ -749,6 +753,11 @@ def upgrade_design(design: dict[str, Any]) -> dict[str, Any]:
     machining = dict(design.get("machining") or {})
     if machining.get("index_pin_diameter") == INDEX_PIN_DIAMETER:
         machining["index_pin_diameter"] = None
+    if (
+        design.get("version", 1) == 1
+        and machining.get("fretboard_blank_thickness") == OLD_FRETBOARD_BLANK
+    ):
+        machining["fretboard_blank_thickness"] = None
     prototype = dict(design.get("prototype") or {})
     overrides = INSTRUMENT_OVERRIDES.get(design.get("instrument", ""), {})
     if (
@@ -785,6 +794,14 @@ def upgrade_design(design: dict[str, Any]) -> dict[str, Any]:
 DESIGN_FORMAT = "cncguitarwizard-design"
 """The ``format`` entry of a design saved with the web app's Save design."""
 
+DESIGN_VERSION = 2
+"""The ``version`` entry of a design saved now, by the page too (app.js's
+``DESIGN_VERSION``); 1 until a fretboard's blank was as thick as the board."""
+
+OLD_FRETBOARD_BLANK = 7.0
+"""A fretboard blank's thickness in mm, whatever the board, by default in
+designs of version 1 (``upgrade_design``)."""
+
 KAHLER_DXF_OFFSET = 44.245
 """A Kahler 7300 cutout's centre behind the scale line as the Prototype001
 DXF drew it, the default until it was placed as Kahler places it
@@ -813,7 +830,7 @@ def style_design(instrument: str, style: str, name: str = "") -> dict[str, Any]:
         return {"error": f"There is no {style!r} style for {instrument!r}."}
     return {
         "format": DESIGN_FORMAT,
-        "version": 1,
+        "version": DESIGN_VERSION,
         "name": name,
         "instrument": instrument,
         "prototype": _jsonable(chosen.prototype_values(instrument)),
