@@ -8358,9 +8358,9 @@ const TOUR_STEPS = [
   {
     target: () => document.getElementById("instrument-rows"),
     title: "Choose the instrument",
-    text: () => "A guitar, a 7- or 8-string or a bass, and its name: the files are named after it. " +
-      "Style sets a whole instrument at once — a Stratocaster, a Les Paul, a Jackson RR… — to build as it is " +
-      "or change from there; Easy mode hides the long list of settings." +
+    text: () => "A guitar, a 7- or 8-string or a bass. Click a picture under Style to start from a whole " +
+      "instrument, to build as it is or change from there. Name it below: the files are named after it. " +
+      "Easy mode hides the long list of settings." +
       (onPages() ? " File › New design comes back here." : ""),
   },
   {
@@ -8394,9 +8394,9 @@ const TOUR_STEPS = [
   {
     target: () => buildButton,
     title: "Build it",
-    text: "Press Build 3D and CNC files: the NC programs for your CNC with a plot of every toolpath, the 3D " +
-      "model in STEP, STL, 3MF and more, made here in the browser, and the FreeCAD script for the editable " +
-      "model, ready to download.",
+    text: "Press Build 3D and CNC files: the NC programs for your CNC with a plot and the notes of every one, " +
+      "DXF templates for a laser, the 3D model in STEP, STL, 3MF and more, made here in the browser, and the " +
+      "FreeCAD script for the editable model, ready to download.",
   },
 ];
 
@@ -8458,7 +8458,7 @@ function endTour() {
 
 // The light on the step's part and the card beside it, every frame: the
 // page may be scrolling. The card goes under the part, else over it, else
-// at the foot of the window.
+// (a part as tall as the window) to its right, else at the foot of the window.
 function placeTour() {
   const box = tour.steps[tour.index].target().getBoundingClientRect();
   const pad = 6;
@@ -8469,8 +8469,13 @@ function placeTour() {
   const width = tourCard.offsetWidth, height = tourCard.offsetHeight, margin = 12;
   let top = box.bottom + pad + margin;
   if (top + height > innerHeight - margin) top = box.top - pad - margin - height;
-  if (top < margin) top = innerHeight - height - margin;
-  const left = Math.min(Math.max(margin, box.left), innerWidth - width - margin);
+  let left = Math.min(Math.max(margin, box.left), innerWidth - width - margin);
+  if (top < margin) {
+    const beside = box.right + pad + margin;
+    const fits = beside + width <= innerWidth - margin;
+    if (fits) left = beside;
+    top = fits ? (innerHeight - height) / 2 : innerHeight - height - margin;
+  }
   Object.assign(tourCard.style, { left: `${left}px`, top: `${top}px` });
 }
 

@@ -943,6 +943,9 @@ def test_the_tour_goes_through_the_app_as_it_is_now() -> None:
         "Your cutters",
         "Build it",
     ]
+    # The style is chosen from its picture, and a laser gets its templates.
+    assert "Click a picture under Style" in steps
+    assert "DXF templates for a laser" in steps
     assert "headstockEditor" not in steps and "#desk-neck" not in steps
     assert steps.count("demo: ") == 1 and "demoHeadstock" not in script
     # Every part it lights is on the page, or on a page the app layout
