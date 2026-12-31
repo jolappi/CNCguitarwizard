@@ -1746,9 +1746,11 @@ function showResult(result) {
   // The toolpath plots one at a time, chosen from a list by part, each
   // program by its step (the body's top first), or stepped through with
   // the arrows beside it; under them the shown program's tool, time and
-  // cutting, and Simulate for it.
+  // cutting, and Simulate for it; under the plot the program's own notes,
+  // as in its file: what is set up before it and what is left after it.
   const tabs = document.getElementById("tabs");
   const toolpath = document.getElementById("toolpath");
+  const notes = document.getElementById("toolpath-notes");
   tabs.innerHTML = "";
   toolpath.innerHTML = "";
   const chooser = document.createElement("select");
@@ -1784,6 +1786,11 @@ function showResult(result) {
       ? `${info.tool}: ${info.estimated_minutes} min, ${(info.cutting_length_mm / 1000).toFixed(1)} m of cutting, ` +
         `${info.operations.length} operation${info.operations.length === 1 ? "" : "s"}`
       : "";
+    notes.replaceChildren(...(info?.notes || []).map((text) => {
+      const item = document.createElement("li");
+      item.textContent = text;
+      return item;
+    }));
     simulateShown.hidden = !program;
     simulateShown.onclick = () => simulate(program, result.files[program], toolpath);
   };

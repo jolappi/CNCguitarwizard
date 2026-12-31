@@ -434,6 +434,7 @@ class Prototype001Build:
                     "estimated_minutes": round(
                         setup.estimated_minutes(self.machining), 1
                     ),
+                    "notes": list(setup.notes),
                 }
             origin_x, origin_y = plan.origin_x, plan.origin_y
             self._stock_report[part] = {

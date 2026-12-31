@@ -348,6 +348,9 @@ def test_build_feeds_every_programs_air_at_the_air_feed(tmp_path: Path) -> None:
     # counts it (2.6 minutes without).
     assert "F3000" in texts["Body_index_pins_6mm_flathead.nc"].split("M3 S")[1]
     assert report["gcode"]["Body_index_pins"]["estimated_minutes"] < 1.0
+    # Each program's notes, as in its file, for the page to show.
+    finish = report["gcode"]["Neck_back_finish"]
+    assert any("round them into the back by hand" in note for note in finish["notes"])
 
 
 def test_build_writes_kosy_programs_as_knc_files(tmp_path: Path) -> None:

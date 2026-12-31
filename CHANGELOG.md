@@ -6,7 +6,8 @@
 
 - The neck back's programs say that the back is finished to 2 mm above the
   glue face, the wood that holds the neck in the blank, and that its edges,
-  left square that high, are rounded by hand.
+  left square that high, are rounded by hand. The web app lists every
+  program's notes under its toolpath plot (`notes` in `build.json`).
 - A 6 mm fretboard is cut from 6 mm of wood: `fretboard_blank_thickness`
   is empty by default, a blank as thick as the board, its crown the
   blank's own top (`blank_thickness_for`). It was 7 mm whatever the board,
