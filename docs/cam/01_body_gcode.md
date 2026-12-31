@@ -397,16 +397,16 @@ covers' and the inlay pieces':
 * **A ball nose only where there is wood.** A ball nose finishing a
   surface an end mill roughed — a neck's back (`Neck_back_finish`), a
   carved top's arch — runs only where the end mill left wood
-  (`raster_finish`'s `rest`): not over the waste beside the neck, cut flat
-  to the skin, nor over a carved top's plateau and rim. Its runs are taken
+  (`raster_finish`'s `rest`): not over a flat it cut true, nor over a
+  carved top's plateau and rim. Its runs are taken
   nearest first, and a hop to the next within two tool diameters
   (`ECO_LINK_DIAMETERS`) is fed straight across 0.5 mm over the surface
   and the wood left (`LINK_CLEARANCE`), not up at the safe height and
   over; the ball nose alone (`neck_back_cut` "ball") links its finishing
   runs so too.
 
-On Prototype001 the neck's back finish goes from 63 to 48 minutes (81 to
-51 with a 300 mm/min Z lift speed), a truss-rod channel and every pocket
+On Prototype001 the neck's back finish goes from 55 to 48 minutes (79 to
+52 with a 300 mm/min Z lift speed), a truss-rod channel and every pocket
 and hole a little each. The header of every program planned so says
 `Eco mode: rapids come down to 1 mm over the floor the last pass cut, not
 to the stock top` (`ECO_MODE_NOTE`): air-cut it first like any other.

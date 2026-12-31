@@ -216,12 +216,12 @@ def test_the_necks_back_is_finished_only_where_the_end_mill_left_wood() -> None:
     assert plain is not None and eco is not None
     plain_path, eco_path = plain.toolpaths[0], eco.toolpaths[0]
 
-    # The waste beside the neck, cut flat to the skin by the end mill, and
-    # the flats of the back are left as it cut them; the runs taken
-    # nearest first, no lifting between them.
-    assert eco_path.cutting_length() < 0.8 * plain_path.cutting_length()
+    # The groove's floor beside the neck, cut flat to the skin by the end
+    # mill, and the flats of the back are left as it cut them; the runs
+    # taken nearest first, no lifting between them.
+    assert eco_path.cutting_length() < 0.95 * plain_path.cutting_length()
     assert eco_path.rapid_length() < plain_path.rapid_length() / 2.0
-    assert eco.estimated_minutes(PLAIN) < plain.estimated_minutes(PLAIN) - 10.0
+    assert eco.estimated_minutes(PLAIN) < plain.estimated_minutes(PLAIN) - 5.0
     assert any(note.startswith("Eco mode:") for note in eco.notes)
     # Never deeper than the plain finish anywhere it cuts.
     assert eco_path.deepest_z() == pytest.approx(plain_path.deepest_z())
@@ -269,7 +269,7 @@ def test_the_ball_nose_alone_hops_between_its_runs_in_eco_mode() -> None:
 
     # The heel and the flat headstock left as planed in both; in eco mode
     # the finishing runs are linked in the cut, not over the safe height.
-    plain_finish, eco_finish = plain_back.toolpaths[1], eco_back.toolpaths[1]
+    plain_finish, eco_finish = plain_back.toolpaths[2], eco_back.toolpaths[2]
     assert eco_finish.rapid_length() < plain_finish.rapid_length() / 2.0
     assert eco_back.estimated_minutes(PLAIN) < plain_back.estimated_minutes(PLAIN)
 

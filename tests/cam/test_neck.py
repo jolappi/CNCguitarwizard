@@ -15,9 +15,10 @@ from cncguitarwizard.cam import (
     plan_neck_machining,
 )
 from cncguitarwizard.cam.neck import SCARF_ALLOWANCE
-from cncguitarwizard.cam.planar import distance_to_boundary
+from cncguitarwizard.cam.planar import distance_to_boundary, offset_polygon
 from cncguitarwizard.geometry.neck import neck_loft_rows
 from cncguitarwizard.geometry.primitives import Point2D, point_in_polygon
+from cncguitarwizard.geometry.primitives.offset import EdgeGrid, signed_area
 from cncguitarwizard.presets import Prototype001Parameters
 
 
@@ -472,16 +473,21 @@ def test_the_ball_nose_alone_can_carve_the_back(geometry, plan) -> None:  # type
     back = ball.back_rough
     assert ball.back_finish is None
     assert back.tool.tool_tip == "ball"
-    rough, finish = back.toolpaths
-    assert (rough.name, finish.name) == ("Neck back roughing", "Neck back finishing")
+    groove, rough, finish = back.toolpaths
+    assert [path.name for path in back.toolpaths] == [
+        "Neck outline groove",
+        "Neck back roughing",
+        "Neck back finishing",
+    ]
     # Its finish is the two-program plan's own, and so is the depth.
     assert plan.back_finish is not None
     two = plan.back_finish.toolpaths[0]
     assert finish.deepest_z() == pytest.approx(two.deepest_z())
     assert len(finish.moves) == len(two.moves)
     # Layers no deeper than the ball's step-down, from the top.
-    levels = sorted({round(m.z, 3) for m in rough.moves if m.z < 0.0}, reverse=True)
-    assert levels[0] >= -back.tool.step_down
+    for path in (groove, rough):
+        levels = sorted({round(m.z, 3) for m in path.moves if m.z < 0.0}, reverse=True)
+        assert levels[0] >= -back.tool.step_down
     assert "no tool change" in " ".join(back.notes)
     assert len(ball.preview_outlines) == len(ball.setups)
 
@@ -593,6 +599,8 @@ def test_a_scarf_blank_mills_only_its_face_allowance_and_carves_what_stands(  # 
     names = [path.name for path in scarf_plan.top.toolpaths]
     assert "Headstock face finishing" in names
     assert "Headstock face roughing" not in names
+    # The waste beside it is faced as well: its wedge lies on all of it.
+    assert "Headstock face groove" not in names
     # The neck's back from the slope's foot on, within the plank.
     for setup in (scarf_plan.back_rough, scarf_plan.back_finish):
         cuts = _cuts(setup)
@@ -654,6 +662,97 @@ def test_a_neck_through_glues_a_thin_block_under_a_deeper_headstock() -> None:
 
     with pytest.raises(ToolpathError, match="as thick as the body"):
         plan_neck_machining(base.build(), replace(flat, blank_thickness=60.0))
+
+
+def _strays(setup, groove, radius) -> list[Point2D]:  # type: ignore[no-untyped-def]
+    """Return where a program's cutter, down to its full width, comes out
+    over the groove's far edge."""
+    edges = EdgeGrid(groove, radius)
+    centres = {
+        Point2D(move.x, move.y)
+        for path in setup.toolpaths
+        for move in path.moves
+        if not move.rapid and move.z < -radius
+    }
+    return [
+        at
+        for at in centres
+        if edges.within(at, radius) or not point_in_polygon(at, groove)
+    ]
+
+
+@pytest.mark.parametrize("ball_diameter", [6.0, 10.0])
+def test_only_a_groove_of_the_waste_round_the_neck_is_cut(ball_diameter) -> None:  # type: ignore[no-untyped-def]
+    # Regression: the back was carved as a rectangle as wide as the
+    # headstock, the waste beside the neck milled away down to the skin and
+    # then finished with the ball nose.
+    from cncguitarwizard.presets.styles import STYLES
+
+    style = STYLES["stratocaster"]
+    wide = Prototype001Parameters(**style.prototype_values(style.instruments[0]))
+    parameters = NeckMachiningParameters()
+    parameters = replace(
+        parameters, ball=replace(parameters.ball, tool_diameter=ball_diameter)
+    )
+    plan = plan_neck_machining(wide.build(wired=False), parameters)
+    outline = plan.preview_outlines[-1]
+    rough, finish = plan.back_rough, plan.back_finish
+    assert finish is not None
+    # Half a millimetre wider than the wider of the cutters.
+    width = ball_diameter + 0.5
+    whole = offset_polygon(outline, width, inward=False)
+    assert _strays(rough, whole, 3.0 - 0.4) == []
+    assert _strays(finish, whole, ball_diameter / 2.0 - 0.4) == []
+    assert any(f"{width:g} mm wide" in note for note in rough.notes)
+
+    # The groove comes first, round the whole outline in layers down to the
+    # skin, clear of the outline cut's own path.
+    groove = rough.toolpaths[0]
+    assert groove.name == "Neck outline groove"
+    # Climb milling, round the neck the way the outline's own cut goes.
+    first = [Point2D(m.x, m.y) for m in groove.moves if m.z == groove.moves[3].z]
+    assert signed_area(first) > 0.0
+    skin = -(plan.stock_thickness - 2.0)
+    assert groove.deepest_z() == pytest.approx(skin)
+    levels = sorted({round(m.z, 3) for m in groove.moves if m.z < 0.0}, reverse=True)
+    steps = [a - b for a, b in zip([0.0, *levels], levels, strict=False)]
+    assert max(steps) <= 3.0 + 1e-6
+    at_skin = [
+        Point2D(m.x, m.y) for m in groove.moves if m.z == pytest.approx(skin, abs=1e-6)
+    ]
+    for corner in outline[::5]:
+        assert min(math.hypot(p.x - corner.x, p.y - corner.y) for p in at_skin) < 4.5
+
+
+@pytest.mark.parametrize("angle", [0.0, 13.0])
+def test_only_the_headstocks_own_face_is_milled(angle) -> None:  # type: ignore[no-untyped-def]
+    # Regression: the face was milled as a rectangle as wide as the
+    # headstock at its widest and as long, the waste beside it too.
+    neck = Prototype001Parameters(headstock_angle=angle).build(wired=False)
+    plan = plan_neck_machining(neck, NeckMachiningParameters())
+    outline = [Point2D(p.x, -p.y) for p in plan.preview_outlines[-1]]
+    groove, rough, finish = (
+        path for path in plan.top.toolpaths if path.name.startswith("Headstock face")
+    )
+    assert groove.name == "Headstock face groove"
+    # The cutter's middle a grid cell past the edge, on a slope its radius
+    # more, as its uphill side holds it up.
+    past = 1.0 + (3.0 if angle else 0.0)
+    edges = EdgeGrid(outline, past + 0.25)
+    for path in (groove, rough, finish):
+        for move in path.moves:
+            at = Point2D(move.x, move.y)
+            assert (
+                move.rapid
+                or move.z > -0.1  # a hop over the waste, not a cut
+                or point_in_polygon(at, outline)
+                or edges.within(at, past + 0.25)
+            ), (path.name, at)
+    assert groove.deepest_z() <= finish.deepest_z() + 0.1
+    deep = max(-path.deepest_z() for path in (groove, rough, finish))
+    assert any("only its own shape is milled" in note for note in plan.top.notes)
+    if angle:
+        assert any(f"at least {deep:.1f} mm" in note for note in plan.top.notes)
 
 
 def _traced_on_the_face(path) -> float:  # type: ignore[no-untyped-def]

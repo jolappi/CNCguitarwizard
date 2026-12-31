@@ -4,6 +4,23 @@
 
 ### Changed
 
+- The neck's back no longer carves the waste beside it away: a groove is
+  cut along the outline, 6.5 mm wide with 6 mm cutters, and only the neck
+  inside it is roughed and finished. It was a rectangle as wide as the
+  headstock, down to the skin and then finished with the ball nose. The
+  roughing's rows are joined in the cut where the next is near, as a
+  carved top's are, and the finishing's end before a wall instead of
+  climbing it. A bolt-on neck's back takes 71 minutes instead of 126, its
+  surface the same. The ball nose no longer meets wood the end mill left
+  full height beside the headstock and the heel. The notes say how far the
+  cutters must stick out of the collet, the groove's walls beside them.
+- The headstock's face is milled in the headstock's own shape, a groove
+  along its edge first, not as a rectangle round it. On a wide headstock
+  that is a third off the cutting there. A scarf blank's is still faced
+  all over, for the wedge under it.
+- A roughing link (`raster_rough`'s `link_distance`) lifts over a wall
+  between two runs instead of being fed up and down it, on a carved top
+  too.
 - The web app's *Style* is chosen from small pictures of the instruments
   instead of a list of names. They are the plan views of the styles
   themselves (`webapp.style_picture`), drawn when the site is built.

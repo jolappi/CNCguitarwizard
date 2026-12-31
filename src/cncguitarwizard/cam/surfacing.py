@@ -12,9 +12,10 @@ from __future__ import annotations
 
 import math
 from bisect import bisect_left
-from collections.abc import Callable
+from collections.abc import Callable, Sequence
 from dataclasses import dataclass
 
+from ..geometry.primitives import Point2D, row_crossings
 from .exceptions import ToolpathError
 from .operations import depth_levels
 from .parameters import MachiningParameters
@@ -126,6 +127,28 @@ def sample_surface(
         for y in ys
     )
     return SampledSurface(x_range[0], y_range[0], spacing_x, spacing_y, heights)
+
+
+def keep_waste(
+    sampled: SampledSurface, area: Sequence[Point2D], top: float = 0.0
+) -> SampledSurface:
+    """Return the surface with the blank left whole, ``top`` high, outside
+    ``area``: a tool offset for it stays its own radius inside the area's
+    edge and never spends a pass on the waste beyond."""
+    spacing = sampled.spacing_x
+    heights = []
+    for index, row in enumerate(sampled.heights):
+        y = sampled.y0 + index * sampled.spacing_y
+        crossings = sorted(row_crossings(area, y))
+        kept = [top] * len(row)
+        for enter, leave in zip(crossings[::2], crossings[1::2], strict=True):
+            first = max(0, math.ceil((enter - sampled.x0) / spacing))
+            past = max(first, math.floor((leave - sampled.x0) / spacing) + 1)
+            kept[first:past] = row[first:past]
+        heights.append(tuple(kept))
+    return SampledSurface(
+        sampled.x0, sampled.y0, spacing, sampled.spacing_y, tuple(heights)
+    )
 
 
 def build_offset_grid(
@@ -293,12 +316,16 @@ def raster_finish(
     builder = _builder(name, tool)
     leftover = rest is not None or top is not None or face is not None
 
+    def on_face(x: float, y: float) -> bool:
+        """Return whether the tool rests there on the face or its edge."""
+        return face is not None and (
+            grid.tip_at(x, y) <= face.tip_at(x, y) + REST_TOLERANCE
+        )
+
     def left_at(x: float, y: float) -> float:
         """Return how high the wood is left there (the rest, the face)."""
-        if face is not None:
-            tip = grid.tip_at(x, y)
-            if tip <= face.tip_at(x, y) + REST_TOLERANCE:
-                return tip  # resting on the face's edge: nothing to cut
+        if on_face(x, y):
+            return grid.tip_at(x, y)  # nothing to cut
         left = math.inf if rest is None else rest.tip_at(x, y)
         return left if top is None else min(left, top)
 
@@ -318,7 +345,9 @@ def raster_finish(
         forward = not forward
         tips = [(x, grid.tip_at(x, y)) for x in xs]
         if leftover:
-            row = _runs_below(tips, [left_at(x, y) for x in xs])
+            row = _runs_below(
+                tips, [left_at(x, y) for x in xs], [on_face(x, y) for x in xs]
+            )
         else:
             row = [tips]
         runs += [[(x, y, z) for x, z in _simplify(run, tolerance)] for run in row]
@@ -332,7 +361,9 @@ def raster_finish(
             and builder.positioned
             and math.hypot(start_x - builder.x, start_y - builder.y) <= link_distance
         ):
-            _feed_link(builder, link_height, start_x, start_y, sample_spacing)
+            spacing = min(sample_spacing, grid.spacing_x, grid.spacing_y)
+            for x, y in _way(builder.x, builder.y, start_x, start_y, spacing):
+                builder.cut_to(x, y, link_height(x, y))
             builder.plunge_to(start_z)
         elif not builder.positioned or leftover:
             builder.rapid_to(start_x, start_y)
@@ -356,14 +387,21 @@ to its next run rides (``raster_finish``'s ``link_distance``), in mm."""
 
 
 def _runs_below(
-    tips: list[tuple[float, float]], rest: list[float]
+    tips: list[tuple[float, float]], rest: list[float], on_face: list[bool]
 ) -> list[list[tuple[float, float]]]:
     """Split a pass's ``(x, tip)`` samples into the runs where the tip lies
     more than ``REST_TOLERANCE`` below ``rest``, each a sample longer at
-    either end (where it meets the rest)."""
+    either end (where it meets the rest), but not up a wall onto the
+    blank's face: no steeper than 45 degrees there. A lone sample between
+    two walls is no run."""
     below = [
         tip < left - REST_TOLERANCE for (_, tip), left in zip(tips, rest, strict=True)
     ]
+
+    def climbs_no_wall(at: int, to: int) -> bool:
+        (x, z), (to_x, to_z) = tips[at], tips[to]
+        return not on_face[to] or abs(to_z - z) <= abs(to_x - x)
+
     runs: list[list[tuple[float, float]]] = []
     index = 0
     while index < len(tips):
@@ -373,7 +411,13 @@ def _runs_below(
         end = index
         while end + 1 < len(tips) and below[end + 1]:
             end += 1
-        runs.append(tips[max(index - 1, 0) : min(end + 2, len(tips))])
+        first, last = index, end
+        if first > 0 and climbs_no_wall(first, first - 1):
+            first -= 1
+        if last + 1 < len(tips) and climbs_no_wall(last, last + 1):
+            last += 1
+        if last > first:
+            runs.append(tips[first : last + 1])
         index = end + 1
     return runs
 
@@ -402,8 +446,9 @@ def raster_rough(
     With a ``link_distance``, each layer's runs are taken nearest first
     (either way round), and a hop to the next run no longer than that is
     fed straight across at the layer (or the surface, where higher)
-    instead of up at the safe height: the wood there stands no higher
-    than the previous layer, so the link cuts no deeper than a pass.
+    instead of up at the safe height: only where the surface lies below
+    the previous layer all the way, never up over a wall or along the
+    blank's planed face.
 
     With a ``stock``, the wood's top as an earlier, bigger tool left it
     (its tip surface), a layer cuts only where that stands above it.
@@ -443,14 +488,13 @@ def raster_rough(
             start_x, start_y, start_z = run[0]
             if link_distance > 0.0 and builder.positioned:
                 hop = math.hypot(start_x - builder.x, start_y - builder.y)
-                if hop <= link_distance:
-                    _feed_link(
-                        builder,
-                        lambda x, y: max(level, grid.tip_at(x, y)),
-                        start_x,
-                        start_y,
-                        sample_spacing,
-                    )
+                spacing = min(sample_spacing, grid.spacing_x, grid.spacing_y)
+                way = _way(builder.x, builder.y, start_x, start_y, spacing)
+                if hop <= link_distance and all(
+                    grid.tip_at(x, y) < previous_level - REST_TOLERANCE for x, y in way
+                ):
+                    for x, y in way:
+                        builder.cut_to(x, y, max(level, grid.tip_at(x, y)))
             if not (
                 builder.positioned and (builder.x, builder.y) == (start_x, start_y)
             ):
@@ -459,6 +503,63 @@ def raster_rough(
             builder.plunge_to(start_z)
             for x, y, z in run[1:]:
                 builder.cut_to(x, y, z)
+        previous_level = level
+    return builder.build()
+
+
+def cut_groove(
+    name: str,
+    loops: Sequence[Sequence[Point2D]],
+    floor: HeightFunction,
+    tool: MachiningParameters,
+    *,
+    x_range: tuple[float, float],
+    y_range: tuple[float, float],
+    stock: OffsetGrid | None = None,
+) -> Toolpath:
+    """Cut a groove along closed loops of the tool's centre, in layers.
+
+    Each layer goes round every loop before the next one down, no pass
+    deeper than the tool's step-down, to ``floor`` (how low the tip may go
+    at a point). Only what lies in the ranges is cut, and with a ``stock``
+    (``raster_rough``'s) only where wood stands above the layer.
+    """
+    depth = -min(floor(point.x, point.y) for loop in loops for point in loop)
+    builder = _builder(name, tool)
+    previous_level = 0.0
+
+    def cut_at(point: Point2D, level: float) -> float | None:
+        """Return the tip's height there, None where nothing is to be cut."""
+        x, y = point.x, point.y
+        if not (
+            x_range[0] - 1e-6 <= x <= x_range[1] + 1e-6
+            and y_range[0] - 1e-6 <= y <= y_range[1] + 1e-6
+        ):
+            return None
+        z = max(level, floor(x, y))
+        top = previous_level
+        if stock is not None:
+            top = min(top, stock.tip_at(x, y))
+        return z if z < top - REST_TOLERANCE else None
+
+    for level in depth_levels(0.0, depth, tool.step_down):
+        for loop in loops:
+            heights = [cut_at(point, level) for point in loop]
+            # Begin where a run does, so none is split at the loop's seam.
+            start = next((i for i, z in enumerate(heights) if z is None), 0)
+            order = [*range(start, len(loop)), *range(start + 1)]
+            cutting = False
+            for index in order:
+                z = heights[index]
+                if z is not None:
+                    x, y = loop[index].x, loop[index].y
+                    if cutting:
+                        builder.cut_to(x, y, z)
+                    else:
+                        builder.rapid_to(x, y)
+                        builder.rapid_down_to(previous_level)
+                        builder.plunge_to(z)
+                cutting = z is not None
         previous_level = level
     return builder.build()
 
@@ -484,21 +585,15 @@ def _nearest_first(
     return ordered
 
 
-def _feed_link(
-    builder: PathBuilder,
-    height: HeightFunction,
-    x: float,
-    y: float,
-    sample_spacing: float,
-) -> None:
-    """Feed straight to ``(x, y)``, at ``height`` every ``sample_spacing``
-    along the way (a layer's level, riding over higher surface)."""
-    start_x, start_y = builder.x, builder.y
-    count = max(1, math.ceil(math.hypot(x - start_x, y - start_y) / sample_spacing))
-    for index in range(1, count + 1):
-        t = index / count
-        px, py = start_x + (x - start_x) * t, start_y + (y - start_y) * t
-        builder.cut_to(px, py, height(px, py))
+def _way(
+    from_x: float, from_y: float, to_x: float, to_y: float, spacing: float
+) -> list[tuple[float, float]]:
+    """Return the points straight to ``(to_x, to_y)``, at most ``spacing`` apart."""
+    count = max(1, math.ceil(math.hypot(to_x - from_x, to_y - from_y) / spacing))
+    return [
+        (from_x + (to_x - from_x) * i / count, from_y + (to_y - from_y) * i / count)
+        for i in range(1, count + 1)
+    ]
 
 
 def _segments(

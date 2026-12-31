@@ -6,8 +6,9 @@ the headstock tip and beyond the heel, on the centerline, locate it in
 both setups (a scarf blank, its headstock glued on at its angle first,
 three: two beside its break line, the work zero, and the heel's):
 
-* **top** — truss-rod channel, the 8-degree headstock face as a Z-limited
-  raster with the flat end mill, and shallow centre marks for the tuner
+* **top** — truss-rod channel, the 8-degree headstock face as a groove
+  along its edge and a Z-limited raster inside it with the flat end mill
+  (the waste beside it stays), and shallow centre marks for the tuner
   holes (which must be drilled perpendicular to the angled face, so they
   are left to a drill press with an 8-degree wedge; a flat headstock's
   are bored right through instead); on a one-piece neck
@@ -16,10 +17,10 @@ three: two beside its break line, the work zero, and the heel's):
   first, then everything round the board milled down to the glue face;
 * **back** (flipped about the centerline) — a vintage truss rod's
   curved channel and teardrop, when it is laid in from the back (the rod
-  and its walnut glued in before the back is carved), Z-limited roughing
-  of the neck back and headstock back with the flat end mill, ball-nose
-  finishing, and finally the plan outline cut through the remaining
-  skin with holding tabs.
+  and its walnut glued in before the back is carved), a groove along the
+  outline, Z-limited roughing of the neck back and headstock back inside
+  it with the flat end mill, ball-nose finishing, and finally the plan
+  outline cut through the remaining skin with holding tabs.
 
 Every surface is a height function in the machine frame; the drop-cutter
 offset grids in ``surfacing`` keep the tool from gouging.
@@ -50,12 +51,14 @@ from .fretboard import (
 from .gcode import Setup
 from .operations import depth_levels, drill, pocket, profile
 from .parameters import MachiningParameters, with_cutter
-from .planar import offset_polygon, polygon_bounds
+from .planar import offset_polygon, oriented, polygon_bounds
 from .surfacing import (
     OffsetGrid,
     build_offset_grid,
+    cut_groove,
     face_tips,
     interpolate_rows,
+    keep_waste,
     offset_sampled_surface,
     raster_finish,
     raster_rough,
@@ -568,6 +571,11 @@ COVER_SCREW_PILOT = 1.5
 
 COVER_SCREW_DEPTH = 8.0
 """How deep a truss-rod cover screw's pilot runs into the face, in mm."""
+
+
+GROOVE_ALLOWANCE = 0.5
+"""Wood the groove round the neck's back leaves on its outline, in mm, for
+the outline's own cut: the groove is that much wider than the cutters."""
 
 
 def _round_up(depth: float) -> float:
@@ -1351,37 +1359,76 @@ def plan_neck_machining(
                 return 0.0
             return face_depth(model.x, model.y)
 
-        face_grid = build_offset_grid(
+        # Only the headstock's own face is cut, first a groove along its edge,
+        # and the waste beside it stays: sampled some cells out past the
+        # cuts, it holds the cutter off. The cutter's middle goes a grid cell
+        # past the edge, on a slope its whole radius more: its uphill side
+        # holds it up there. A scarf blank's waste is faced too, for the
+        # wedge its headstock lies on.
+        beside = parameters.grid_spacing_x
+        if tangent > 0.0:
+            beside += flat.tool_radius
+        sample_x, sample_y = top_frame.x_range(face_x), top_frame.y_range(face_y)
+        out_x, out_y = (
+            spacing * math.ceil((beside + flat.tool_diameter) / spacing)
+            for spacing in (parameters.grid_spacing_x, parameters.grid_spacing_y)
+        )
+        face_wood = sample_surface(
             lambda xm, ym: face_surface(top_frame.model_point(Point2D(xm, ym))),
-            top_frame.x_range(face_x),
-            top_frame.y_range(face_y),
-            flat,
+            (sample_x[0] - out_x, sample_x[1]),
+            (sample_y[0] - out_y, sample_y[1] + out_y),
             spacing_x=parameters.grid_spacing_x,
             spacing_y=parameters.grid_spacing_y,
         )
+        groove_floor = offset_sampled_surface(face_wood, flat)
+        if scarf is None:
+            edge = top_frame.polygon(outline)
+            face_wood = keep_waste(
+                face_wood,
+                offset_polygon(edge, beside + flat.tool_radius, inward=False),
+            )
+        face_grid = offset_sampled_surface(face_wood, flat)
+        near = 4.0 * flat.raster_spacing
         # A scarf blank's headstock piece stands only its allowance above
         # the face: the finishing pass takes it, no roughing.
         if scarf is None:
-            face_paths.append(
+            face_paths += [
+                cut_groove(
+                    "Headstock face groove",
+                    [
+                        oriented(
+                            offset_polygon(edge, beside, inward=False), clockwise=False
+                        )
+                    ],
+                    groove_floor.tip_at,
+                    flat,
+                    x_range=cutter_x,
+                    y_range=sample_y,
+                ),
                 raster_rough(
                     "Headstock face roughing",
                     face_grid,
                     flat,
                     x_range=cutter_x,
-                    y_range=top_frame.y_range(face_y),
+                    y_range=sample_y,
                     step_over=flat.tool_diameter * parameters.roughing_step_over,
-                )
-            )
+                    link_distance=near,
+                ),
+            ]
         face_paths.append(
             raster_finish(
                 "Headstock face finishing",
                 face_grid,
                 flat,
                 x_range=cutter_x,
-                y_range=top_frame.y_range(face_y),
+                y_range=sample_y,
                 step_over=parameters.face_finish_step_over,
+                top=0.0,
+                face=face_tips(face_wood, flat, 0.0),
+                link_distance=near,
             )
         )
+    face_depths = [-path.deepest_z() for path in face_paths if scarf is None]
     # A flat headstock's tuner holes stand square to the blank, so they are
     # bored right through its back. An angled one's, and holes the end mill
     # is too wide for, are only marked, to drill by hand.
@@ -1482,6 +1529,20 @@ def plan_neck_machining(
             if board > 0.0
             else "The headstock is flat (0 degrees): its face is the blank's "
             "top, level with the glue face, and is not milled."
+        ),
+        *(
+            (
+                "Of the headstock's face only its own shape is milled, the waste "
+                "beside it left standing"
+                + (
+                    ": the cutter must stick out of the collet at least "
+                    f"{max(face_depths):.1f} mm."
+                    if tangent > 0.0
+                    else "."
+                ),
+            )
+            if face_depths
+            else ()
         ),
         *(
             (
@@ -1877,33 +1938,48 @@ def plan_neck_machining(
 
         Two programs, the flat end mill roughing and the ball nose
         finishing, or with ``back_cut`` "ball" one, the ball nose doing
-        both. The surface is sampled a little past both ends so the tool
-        never overlooks a neighbouring rise. With ``wood``, the blank's own
-        top where it lies below Z zero (a machine-frame height function),
-        the roughing cuts only where wood stands.
+        both. The surface is sampled a little past what is cut so the tool
+        never overlooks a neighbouring rise. Of the waste round the outline
+        only a groove is cut, first, along it, as wide as the widest cutter
+        that has to go down beside the neck: the rest stays. With ``wood``,
+        the blank's own top where it lies below Z zero (a machine-frame
+        height function), the roughing cuts only where wood stands.
         """
         surface = _BackSurface(
             geometry, blank, parameters.skin, back_frame, on_face=scarf is not None
         )
         back_fixture = f"{what} back face up on the index pins"
-        margin = 3.0 * max(flat.tool_diameter, ball.tool_diameter)
         cut_x = back_frame.x_range((x_from, x_to))
-        sample_x = back_frame.x_range((x_from - margin, x_to + margin))
-        low, high = back_frame.y_range((carve_low - radius, carve_high + radius))
+        # A whole number of cells along too: every sample a pass takes is a
+        # grid node, none halfway up a wall.
+        cells = math.ceil((x_to - x_from) / parameters.grid_spacing_x - 1e-9)
+        spacing_x = (x_to - x_from) / cells
+        margin = spacing_x * math.ceil(6.0 * radius / spacing_x)
+        sample_x = (cut_x[0] - margin, cut_x[1] + margin)
+        low, high = back_frame.y_range((carve_low - reach, carve_high + reach))
         # A whole number of finishing steps across, so every pass runs on
         # a grid row: one between rows, beside the heel's wall, would dip
         # into it.
         steps = math.ceil((high - low) / parameters.finishing_step_over - 1e-9)
         carve_y = (low, low + steps * parameters.finishing_step_over)
+        beside = parameters.grid_spacing_y * math.ceil(
+            groove / parameters.grid_spacing_y
+        )
+        sample_y = (carve_y[0] - beside, carve_y[1] + beside)
         sampled = sample_surface(
             surface.machine_z,
             sample_x,
-            carve_y,
-            spacing_x=parameters.grid_spacing_x,
+            sample_y,
+            spacing_x=spacing_x,
             spacing_y=parameters.grid_spacing_y,
         )
+        sampled = keep_waste(
+            sampled,
+            offset_polygon(back_frame.polygon(outline), groove, inward=False),
+        )
         # Where the planed back's edge alone holds the ball up (beside the
-        # heel), it finishes nothing: the edge is left as roughed.
+        # heel, along the groove's far side), it finishes nothing: the edge
+        # is left as roughed.
         face = face_tips(sampled, ball, 0.0)
         stock_top = (
             None
@@ -1911,10 +1987,41 @@ def plan_neck_machining(
             else sample_surface(
                 wood,
                 sample_x,
-                carve_y,
-                spacing_x=parameters.grid_spacing_x,
+                sample_y,
+                spacing_x=spacing_x,
                 spacing_y=parameters.grid_spacing_y,
             )
+        )
+        rougher = ball if parameters.back_cut == "ball" else flat
+        rough_step = rougher.tool_diameter * parameters.roughing_step_over
+        # One loop round the outline, or as many as a wider ball nose needs,
+        # climb milling the neck's side as the outline's own cut does.
+        near = GROOVE_ALLOWANCE + rougher.tool_radius
+        wider = groove - rougher.tool_radius - near
+        loops = math.ceil(wider / rough_step - 1e-9)
+        groove_path = cut_groove(
+            f"{what} outline groove",
+            [
+                oriented(
+                    offset_polygon(
+                        back_frame.polygon(outline),
+                        near + wider * index / max(1, loops),
+                        inward=False,
+                    ),
+                    clockwise=False,
+                )
+                for index in range(loops + 1)
+            ],
+            lambda x, y: max(
+                surface.skin_z(x - rougher.tool_radius),
+                surface.skin_z(x + rougher.tool_radius),
+            ),
+            rougher,
+            x_range=cut_x,
+            y_range=carve_y,
+            stock=None
+            if stock_top is None
+            else offset_sampled_surface(stock_top, rougher),
         )
         skin_note = (
             f"Roughing stops {parameters.skin:g} mm short of the glue plane "
@@ -1923,7 +2030,10 @@ def plan_neck_machining(
                 if scarf is not None
                 else "everywhere"
             )
-            + ", so the neck stays attached to its waste frame."
+            + ", so the neck stays attached to its waste frame. Of the waste "
+            f"only a groove round the outline is cut, {groove:g} mm wide and "
+            f"{blank - parameters.skin:g} mm deep: the cutters must stick out of "
+            "the collet at least that far."
         )
         # What the finished back's plot shows short of the blank's thickness.
         edge_notes = (
@@ -1945,12 +2055,12 @@ def plan_neck_machining(
             # The ball nose alone: layers no deeper than its step-down at
             # the roughing step, then the finishing rows, in one program.
             ball_surface = offset_sampled_surface(sampled, ball)
-            rough_step = ball.tool_diameter * parameters.roughing_step_over
             return (
                 Setup(
                     f"{prefix}_back",
                     f"{what} back - the ball nose alone, roughing then finishing",
                     (
+                        groove_path,
                         raster_rough(
                             f"{what} back roughing",
                             ball_surface,
@@ -1958,6 +2068,7 @@ def plan_neck_machining(
                             x_range=cut_x,
                             y_range=carve_y,
                             step_over=rough_step,
+                            link_distance=4.0 * ball.raster_spacing,
                             stock=None
                             if stock_top is None
                             else offset_sampled_surface(stock_top, ball),
@@ -1993,13 +2104,15 @@ def plan_neck_machining(
             f"{prefix}_back_rough",
             f"{what} back - Z-limited roughing with the flat end mill",
             (
+                groove_path,
                 raster_rough(
                     f"{what} back roughing",
                     flat_tips,
                     flat,
                     x_range=cut_x,
                     y_range=carve_y,
-                    step_over=flat.tool_diameter * parameters.roughing_step_over,
+                    step_over=rough_step,
+                    link_distance=4.0 * flat.raster_spacing,
                     stock=None
                     if stock_top is None
                     else offset_sampled_surface(stock_top, flat),
@@ -2119,11 +2232,14 @@ def plan_neck_machining(
         if through is not None
         else (min_x, min_y, max_x, max_y)
     )
+    # The groove round the outline, and how far past it a cutter's centre goes.
+    groove = 2.0 * radius + GROOVE_ALLOWANCE
+    reach = radius + GROOVE_ALLOWANCE
     # A neck-through block's back is the blank's own: the back is milled
     # only until the body begins.
     back_end = (
-        through.front_x + 2.0 * radius if through is not None else max_x
-    ) + radius
+        through.front_x + 3.0 * radius if through is not None else max_x + reach
+    )
     headstock_setups: tuple[Setup, ...] = ()
     headstock_back: tuple[Setup, ...] = ()
     if laminated:
@@ -2167,7 +2283,7 @@ def plan_neck_machining(
             "Headstock",
             "Headstock",
             thickness,
-            min_x - radius,
+            min_x - reach,
             split + flat.tool_diameter,
             (
                 flip + " The glue face lies flat; the block is on top.",
@@ -2214,7 +2330,7 @@ def plan_neck_machining(
             "Headstock",
             "Headstock",
             thickness,
-            min_x - radius,
+            min_x - reach,
             split + flat.tool_diameter,
             (
                 "Same fixture and X/Y zero; touch Z on the plank's back and set "
@@ -2234,7 +2350,7 @@ def plan_neck_machining(
             "Neck",
             "Neck",
             thickness,
-            min_x - radius,
+            min_x - reach,
             back_end,
             (
                 flip,
@@ -2601,9 +2717,7 @@ class _BackSurface:
 
     def model_z(self, x: float, y: float) -> float:
         """Return the part's back height in the model frame (glue plane = 0)."""
-        floor = -self._skin
-        if self._on_face:
-            floor += min(0.0, self._headstock.face_z(x))
+        floor = self._floor(x)
         plain = self._plain_z(x, y)
         if plain is None:
             return floor
@@ -2618,6 +2732,16 @@ class _BackSurface:
                     face - plain, face - (plain if middle is None else middle)
                 )
         return min(plain - volute, floor)
+
+    def _floor(self, x: float) -> float:
+        """Return the skin's height, which the back goes no lower than."""
+        face = self._headstock.face_z(x) if self._on_face else 0.0
+        return min(0.0, face) - self._skin
+
+    def skin_z(self, xm: float) -> float:
+        """Return the skin's height in the flipped machine frame."""
+        model = self._frame.model_point(Point2D(xm, 0.0))
+        return -(self._thickness + self._floor(model.x))
 
     def _plain_z(self, x: float, y: float) -> float | None:
         """Return the back's height there without a volute, ``None`` off

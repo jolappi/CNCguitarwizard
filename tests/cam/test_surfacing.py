@@ -15,10 +15,13 @@ from cncguitarwizard.cam import (
 from cncguitarwizard.cam.surfacing import (
     LINK_CLEARANCE,
     SampledSurface,
+    cut_groove,
     face_tips,
     interpolate_rows,
+    keep_waste,
 )
 from cncguitarwizard.cam.toolpath import Move
+from cncguitarwizard.geometry.primitives import Point2D
 
 
 def cylinder(radius: float, crown: float):  # type: ignore[no-untyped-def]
@@ -365,3 +368,87 @@ def test_linked_rest_finishing_hops_to_the_nearest_run_in_the_cut() -> None:
         )
 
     assert rubbed(linked) <= rubbed(plain) + 1e-6
+
+
+def rectangle(x: float, y: float) -> list[Point2D]:
+    """Return a rectangle's outline out to ``x`` and ``y``, a point a mm."""
+    corners = [(-x, -y), (x, -y), (x, y), (-x, y), (-x, -y)]
+    points = []
+    for (ax, ay), (bx, by) in zip(corners, corners[1:], strict=False):
+        count = round(math.hypot(bx - ax, by - ay))
+        points += [
+            Point2D(ax + (bx - ax) * i / count, ay + (by - ay) * i / count)
+            for i in range(count)
+        ]
+    return points
+
+
+def test_waste_outside_an_area_is_kept_whole() -> None:
+    flat = sample_surface(lambda x, y: -10.0, (-20.0, 20.0), (-20.0, 20.0))
+    kept = keep_waste(flat, rectangle(8.0, 5.0))
+    tips = offset_sampled_surface(kept, MachiningParameters())
+
+    for x, y, z in ((0.0, 0.0, -10.0), (7.0, 4.0, -10.0), (9.0, 0.0, 0.0)):
+        column, row = round(x + 20.0), round((y + 20.0) / 0.5)
+        assert kept.heights[row][column] == z
+    # So the tool stays its radius inside the edge, or leaves it alone.
+    assert tips.tip_at(0.0, 0.0) == -10.0
+    assert tips.tip_at(6.5, 0.0) == 0.0
+    assert tips.tip_at(0.0, 3.0) == 0.0
+
+
+def test_a_groove_goes_round_in_layers_only_where_wood_stands() -> None:
+    tool = MachiningParameters(step_down=3.0)
+    loop = rectangle(30.0, 10.0)
+    whole = ((-40.0, 40.0), (-20.0, 20.0))
+    path = cut_groove(
+        "Groove", [loop], lambda x, y: -8.0, tool, x_range=whole[0], y_range=whole[1]
+    )
+    # Three layers of 8 / 3 mm, each a whole loop closed on its start.
+    assert {round(m.z, 3) for m in cuts(path.moves)} == {-2.667, -5.333, -8.0}
+    assert path.cutting_length() == pytest.approx(3 * 160.0, abs=25.0)
+
+    # Clipped to a range it is cut in runs, lifted over what lies outside.
+    half = cut_groove(
+        "Groove", [loop], lambda x, y: -8.0, tool, x_range=(0.0, 40.0), y_range=whole[1]
+    )
+    assert min(m.x for m in cuts(half.moves)) == 0.0
+    assert half.cutting_length() == pytest.approx(3 * 80.0, abs=25.0)
+
+    # Where the wood already stands lower, its layers wait for it.
+    low = build_offset_grid(
+        lambda x, y: -4.0 if x < 0.0 else 0.0, whole[0], whole[1], tool
+    )
+    path = cut_groove(
+        "Groove",
+        [loop],
+        lambda x, y: -8.0,
+        tool,
+        x_range=whole[0],
+        y_range=whole[1],
+        stock=low,
+    )
+    assert min(m.x for m in cuts(path.moves) if m.z > -4.0) >= -4.0
+    assert min(m.x for m in cuts(path.moves)) == -30.0
+
+
+def test_a_roughing_link_never_rides_up_over_a_wall() -> None:
+    # Regression: a link between two runs climbed the wall between them and
+    # rubbed along the blank's planed face.
+    ridge = lambda x, y: 0.0 if abs(x) < 1.0 else -6.0  # noqa: E731
+    tool = MachiningParameters(step_down=3.0)
+    grid = build_offset_grid(ridge, (-30.0, 30.0), (-10.0, 10.0), tool)
+    path = raster_rough(
+        "Rough",
+        grid,
+        tool,
+        x_range=(-20.0, 20.0),
+        y_range=(-6.0, 6.0),
+        step_over=3.0,
+        link_distance=12.0,
+    )
+    for a, b in zip(path.moves, path.moves[1:], strict=False):
+        if not b.rapid and (a.x < 0.0) != (b.x < 0.0):
+            pytest.fail(f"fed over the ridge at {b}")
+    # Its rows on either side are still joined in the cut.
+    assert sum(move.rapid for move in path.moves) < 20

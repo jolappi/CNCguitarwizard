@@ -73,7 +73,7 @@ six-in-line at 8 degrees: 42.9 mm), and the blank is chosen with
    | Order | Program | Setup | Contents |
    | --- | --- | --- | --- |
    | 1 | `Neck_index_pins.nc` | Neck face up, the neck piece on a riser (23 mm) so the headstock piece hangs clear, the gap under its far end packed | X zero on the break line, where the planed face turns down onto the piece; Y zero on the centreline; Z zero on the face. Three dowels: one either side of the neck beside the break (clear of the back's carve, mirrored about the centreline) and one beyond the heel, through the plank and `PIN_SOCKET_DEPTH` (10 mm) into the riser, which holds them for both faces |
-   | 2 | `Neck_top.nc` (and its companions) | same | As a solid blank's, but the face gets only its finishing pass, 1 mm into the piece, so the break falls exactly behind the nut's seat |
+   | 2 | `Neck_top.nc` (and its companions) | same | As a solid blank's, but the face gets only its finishing pass, 1 mm into the piece and over the waste beside it too (the wedge under it lies on that), so the break falls exactly behind the nut's seat |
    | 3–4 | `Neck_back_rough.nc`, `Neck_back_finish.nc` | Flipped onto the riser, an 8° wedge under the headstock's face; Z zero on the plank's back | The neck's back from the slope's foot to the heel |
    | 5–6 | `Headstock_back_rough.nc`, `Headstock_back_finish.nc` | Same fixture, Z zero 20.7 mm above the plank's back (level with the piece's far end) | The headstock's back and root. The roughing cuts only where the piece stands (`raster_rough`'s `stock`). The waste beside the headstock comes down to a skin on its face, not on the glue plane |
    | 7 | `Neck_back_outline.nc` | Same Z zero | The outline, from the skin on the headstock's face down to the riser |
@@ -93,11 +93,11 @@ beyond the headstock tip and beyond the heel, on the centerline;
 | Program | Setup | Contents |
 | --- | --- | --- |
 | `Neck_index_pins.nc` | glue face up | Both dowel holes through the blank |
-| `Neck_top.nc` | glue face up, on dowels | Truss-rod channel; the 8° headstock face as Z-limited roughing plus a finishing raster with the flat tool, its centre stopping the tool's radius short of the nut's seat so its edge cuts the face from the seat's end; the truss rod's step and pocket at its adjusting end, each run 3 mm on over its neighbour so no round corner is left for the rod's square blocks (and a headstock-adjusted rod's access trough, unless `truss_rod_trough` is off in the headstock face; the heel adjuster's sleeve as a 9 mm slot down to the bore's floor, under the fretboard — or, with `truss_rod_sleeve_routed` off, a bore to drill by hand, as the notes say); 0.5 mm centre marks for the six tuner holes, or on a flat headstock (`headstock_angle` 0) the holes themselves, bored right through |
+| `Neck_top.nc` | glue face up, on dowels | Truss-rod channel; the 8° headstock face, only the headstock's own shape (the waste beside it stays, `keep_waste`): a groove along its edge, then Z-limited roughing plus a finishing raster inside it with the flat tool, its centre stopping the tool's radius short of the nut's seat so its edge cuts the face from the seat's end; the truss rod's step and pocket at its adjusting end, each run 3 mm on over its neighbour so no round corner is left for the rod's square blocks (and a headstock-adjusted rod's access trough, unless `truss_rod_trough` is off in the headstock face; the heel adjuster's sleeve as a 9 mm slot down to the bore's floor, under the fretboard — or, with `truss_rod_sleeve_routed` off, a bore to drill by hand, as the notes say); 0.5 mm centre marks for the six tuner holes, or on a flat headstock (`headstock_angle` 0) the holes themselves, bored right through |
 | `Neck_top_small_holes.nc` | same fixture and zero, the small drill (`small_hole_tool_diameter`) | A locking nut's screw pilots, and a truss-rod cover's in the headstock face (1.5 mm, 8 mm deep, from the face): drilled to size and depth where the drill is no wider than them, else started 2 mm deep as a guide to drill on by hand (the default 3 mm drill); only with a locking nut or a cover (not on a laminated neck's face, cut later). And the truss-rod route (channel, step, pockets, sleeve slot, trough) where the flat end mill is too wide for the channel (an 8 mm one for a 6 mm channel): the small end mill cuts it all, here after the face, or in `Neck_top` itself where the glue face has nothing else (a laminated neck); a vintage rod's from the back likewise |
 | `Headstock_engraving.nc` | same fixture and zero as `Neck_top` (with a laminated blank: right after `Headstock_top`), V-bit | The headstock lettering (`headstock_engraving_text`) and the lines drawn on the face (`headstock_engraving_lines`), each line in 1 mm passes to `headstock_engraving_depth` below the finished face, following its angle; only with either |
 | `Neck_back_truss_rod.nc` | flipped about the centerline, Z zero on the blank's back | Only with a vintage truss rod (`truss_rod_install` "back"): its plug's teardrop and its curved channel, then the rod and walnut glued in (see below) |
-| `Neck_back_rough.nc` | flipped about the centerline | Z-limited roughing of the neck back and headstock back, layers of at most `neck_step_down` (0: `step_down`, 3 mm), 60 % step-over |
+| `Neck_back_rough.nc` | flipped about the centerline | First a groove along the outline down to the skin (`cut_groove`), then Z-limited roughing of the neck back and headstock back inside it, both in layers of at most `neck_step_down` (0: `step_down`, 3 mm), the rows 60 % of the tool apart and joined in the cut where the next is near (`raster_rough`'s `link_distance`) |
 | `Neck_back_finish.nc` | same, ball nose | Finishing raster along the neck, 0.75 mm step-over (≈ 0.023 mm scallop); only where the back lies below the blank's planed back (`raster_finish`'s `top`): a heel and a flat headstock whose backs are that plane (a Stratocaster's, both 18.6 mm below the glue face) are left as planed, not traced; one standing higher than the other is milled down to it. So is the plane's edge: where the ball would only rest on it from beside the heel, its tip below the plane (`face_tips`, `raster_finish`'s `face`), the wood the roughing left there stays sharp-cornered, as roughed, for the outline to cut. Every pass runs on a row of the drop-cutter grid (the carve a whole number of steps across), none interpolated across the heel's wall into its side. The roughing likewise leaves what lies within 0.01 mm of a layer (`REST_TOLERANCE`). In eco mode (`eco_mode`) it runs only where the end mill left wood, its runs taken nearest first and linked in the cut (see the body programs' *Eco mode*) |
 | `Neck_back_outline.nc` | same, flat tool | Plan outline through the 2 mm skin, six tabs |
 
@@ -108,6 +108,17 @@ doing both: Z-limited roughing in layers no deeper than its step-down
 (`neck_step_down`, or with it at 0 `ball_step_down`, 3 mm) at the roughing step-over (60 %), then in the same program the
 same finishing raster as `Neck_back_finish.nc` — no tool change and no Z
 to re-touch between them, in about the same time.
+
+**The waste stays.** Only the neck is carved: of the waste round it just
+the groove is cut, `GROOVE_ALLOWANCE` (0.5 mm) wider than the wider of the
+two cutters (6.5 mm) and that far off the outline, so the outline's own cut
+takes the last half millimetre and the ball nose reaches the neck's edge.
+Beyond it the blank is left whole (`keep_waste`), stiffer than a skin, and
+no pass goes there; a finishing pass ends before a wall of it instead of
+climbing it. The groove's walls stand right beside the cutters: they must
+stick out of the collet at least as far as it is deep (the notes say how
+deep). A neck 126 minutes in its back's two programs when the waste was
+carved away as wide as the headstock takes 71.
 
 The back height function is the back the model is lofted through
 (`geometry.neck.neck_loft_rows`) over the neck and behind the nut, where
