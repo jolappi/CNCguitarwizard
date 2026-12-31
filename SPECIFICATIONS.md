@@ -226,8 +226,8 @@ dokumentit kutsuivat oletusta virheellisesti vasenkätiseksi.
 
 ## Tyylit
 
-Soitinvalinnan alla on tyylivalinta (*Style*), helppo tapa aloittaa, kun
-asetuksia on paljon: yksi valinta asettaa koko soittimen, eli
+Soitinvalinnan alla on tyylivalinta (*Style*), pieni kuva jokaisesta
+mallista, helppo tapa aloittaa, kun asetuksia on paljon: yksi valinta asettaa koko soittimen, eli
 runkopohjan, kaulapohjan (tai soittimen oman kaulan) ja niihin kuuluvat
 asetukset (mitta, nauhat, mikit, talla, säätimet, kaulan kiinnitys ja
 inlayt). Tyylit ovat mallinnoksia tutuista soittimista, eivät valmistajien

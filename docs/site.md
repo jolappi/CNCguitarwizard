@@ -18,8 +18,10 @@ Python.
    were changed — every yes/no question is asked in the page's own
    dialog, `askConfirm`, not `window.confirm`, which some embedded
    browsers answer unseen) and sends it as `prototype.instrument`. Under
-   it, *Style* offers the styles made for that instrument (the schema's
-   `styles`, `presets.styles.STYLES`; hidden where there are none): a
+   it, *Style* offers the styles made for that instrument, a small
+   picture of each to click (the schema's
+   `styles`, `presets.styles.STYLES`; hidden where there are none; the
+   pictures `webapp.style_picture`'s, drawn when the site is built): a
    whole instrument in one choice, the quick way in among the many
    settings — Design by Jone, a Fender Stratocaster or Telecaster, a
    Gibson Les Paul, SG, Flying V or Explorer, a Jackson RR, an ESP LTD
@@ -1207,7 +1209,8 @@ python tools/serve_site.py 8765
 ```
 
 Then open <http://localhost:8765>. `tools/build_site.py` builds the wheel
-into `site/wheels/` and writes `site/wheel.json`, both git-ignored. The
+into `site/wheels/`, draws the styles' pictures into `site/styles/` and
+writes `site/wheel.json`, all git-ignored. The
 page needs to be served over HTTP (not opened as a file) because Pyodide
 fetches the wheel. `tools/serve_site.py` is Python's `http.server` with
 `Cache-Control: no-cache` on every response, so the browser checks each
@@ -1261,6 +1264,6 @@ job prints the page URL.
 | `site/bonus/` | The bonus: the dust shoe's STL files and their OpenSCAD source |
 | `src/cncguitarwizard/webapp.py` | Schema and build glue called from the page |
 | `src/cncguitarwizard/render/svg/plan_view.py` | The plan-view SVG |
-| `tools/build_site.py` | Wheel build, manifest and the page's stamp |
+| `tools/build_site.py` | Wheel build, the styles' pictures, manifest and the page's stamp |
 | `tools/serve_site.py` | Local server that keeps the browser from caching the site |
 | `site/.htaccess` | The same `no-cache` header under Apache (MAMP) |

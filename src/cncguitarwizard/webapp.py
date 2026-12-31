@@ -841,6 +841,30 @@ def style_design(instrument: str, style: str, name: str = "") -> dict[str, Any]:
     }
 
 
+def style_picture(instrument: str, style: str) -> str:
+    """Return a style's instrument as a small picture, an SVG.
+
+    The site's build draws them for the page's *Style* choice
+    (``tools/build_site.py``): the plan view as the instrument looks from
+    the front, without what lies on its back or inside the wood (drawn
+    dashed there), the neck pocket under its neck, or the parts' names.
+
+    Args:
+        instrument: An ``INSTRUMENT_OVERRIDES`` key.
+        style: A ``STYLES`` key offered for that instrument.
+    """
+    design = load_design(style_design(instrument, style))
+    drawing = render_plan_view_svg(design.parameters.build())
+    seen = "\n".join(
+        part
+        for part in drawing.splitlines()
+        if "stroke-dasharray" not in part and "<title>Neck pocket<" not in part
+    )
+    # The wood's own outline (0.8 mm wide) thick enough to see that small.
+    bold = seen.replace('stroke-width="0.8"', 'stroke-width="7"')
+    return re.sub("<title>.*?</title>", "", bold)
+
+
 def neck_through_changes(values: dict[str, Any]) -> dict[str, str]:
     """Return the settings that turn a design into a neck-through one.
 

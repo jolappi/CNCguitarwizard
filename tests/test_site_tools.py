@@ -11,10 +11,12 @@ from http.server import ThreadingHTTPServer
 from itertools import batched
 from pathlib import Path
 from types import ModuleType
+from xml.etree import ElementTree
 
 import pytest
 
 from cncguitarwizard.geometry.neck.side_profile import MIN_PROFILE_EXPONENT
+from cncguitarwizard.presets.styles import STYLES
 from cncguitarwizard.render.preview3d import DETAILS
 
 ROOT = Path(__file__).resolve().parent.parent
@@ -73,8 +75,11 @@ def test_the_page_offers_a_style_and_an_easy_mode() -> None:
     page = (ROOT / "site" / "index.html").read_text(encoding="utf-8")
     script = (ROOT / "site" / "app.js").read_text(encoding="utf-8")
 
-    # A style under the instrument, loaded as a design.
-    assert '<select id="style"' in page
+    # A style under the instrument, a picture each, loaded as a design.
+    assert '<div id="style" role="group"' in page
+    # An instrument with no styles (a headless one) shows no empty row.
+    assert ".instrument:has(> #style):not([hidden]) { display: block; }" in page
+    assert "`styles/${instrument}_${key}.svg?v=" in script
     assert "style_design(*json.loads(style_args))" in script
     # Easy mode hides the settings form, the editors' and the link to them,
     # and is kept in the browser.
@@ -90,6 +95,26 @@ def test_the_page_offers_a_style_and_an_easy_mode() -> None:
     # And a Neck-through tick, with what such a neck cannot keep.
     assert 'id="easy-neck-through"' in page
     assert "neck_through_changes(json.loads(easy_values))" in script
+
+
+def test_the_site_has_a_picture_of_every_style_offered(tmp_path: Path) -> None:
+    folder = tmp_path / "styles"
+    folder.mkdir()
+    (folder / "gone.svg").write_text("a style no longer offered", encoding="utf-8")
+
+    tool("build_site").draw_styles(folder)
+
+    assert {path.stem for path in folder.iterdir()} == {
+        f"{instrument}_{key}"
+        for key, style in STYLES.items()
+        for instrument in style.instruments
+    }
+    for path in folder.iterdir():
+        ElementTree.parse(path)
+        picture = path.read_text(encoding="utf-8")
+        # The front as it is seen: nothing from the back or inside the wood.
+        assert "stroke-dasharray" not in picture and "<title>" not in picture
+        assert 'fill="#3b2a1a"' in picture, "the fretboard"
 
 
 def test_the_results_fit_a_phone_screen() -> None:

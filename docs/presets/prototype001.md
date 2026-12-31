@@ -64,7 +64,8 @@ not the makers' own.
 | Hagström Fantomen | 6-string | Fantomen / Fantomen | 647.7 mm, 22 frets, set neck, 43 mm nut, 15 in radius, a 35 mm body, HH where the photographed one's sit, Tune-o-matic, two volumes and two tones in a diamond on the lower treble bout with the toggle on the bass shoulder, the jack in the treble edge at the tail's corner, blocks |
 | Fender Jazz Bass | 4-, 5-string bass | Jazz Bass / the instrument's | JJ, Jazz Bass control plate, its drawn guard, Fender plate, dots |
 
-The web app offers them under the instrument (*Style*): `webapp.style_design`
+The web app offers them under the instrument (*Style*), a picture each
+(`webapp.style_picture`, the plan view from the front): `webapp.style_design`
 gives one as a design, which the page loads as it would a saved one.
 
 ## Electric guitar, extended-range guitar or bass

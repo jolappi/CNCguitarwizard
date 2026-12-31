@@ -6,8 +6,9 @@ Pyodide. The manifest also carries a build id (a hash of the wheel and app.js) t
 page appends to the ``app.js`` and wheel URLs, so browsers never pair a
 cached script with a newer wheel or vice versa, and the page's own stamp
 (``stamped_page``): a page that finds a different one in the manifest is
-a stale copy from a cache, and loads itself afresh. Run it from the
-repository root::
+a stale copy from a cache, and loads itself afresh. The styles' pictures
+go into ``site/styles/`` (``draw_styles``): drawing them in the browser
+would keep its reader waiting. Run it from the repository root::
 
     python tools/build_site.py
 
@@ -27,6 +28,7 @@ from pathlib import Path
 ROOT = Path(__file__).resolve().parent.parent
 SITE = ROOT / "site"
 WHEELS = SITE / "wheels"
+STYLE_PICTURES = SITE / "styles"
 SCRIPTS = ("app.js", "desktop.js", "quick3d.js", "quick_worker.js", "model_worker.js")
 """The page's own scripts, loaded with the build id (``?v=``)."""
 
@@ -51,7 +53,27 @@ def stamped_page(text: str) -> tuple[str, str]:
     return PAGE_STAMP.sub(rf"\g<1>{stamp}\g<3>", text), stamp
 
 
+def draw_styles(folder: Path) -> None:
+    """Draw each style's picture for each instrument it is offered for.
+
+    ``<instrument>_<style>.svg`` each, in ``folder``, which is made anew.
+    """
+    sys.path.insert(0, str(ROOT / "src"))
+    from cncguitarwizard.presets.styles import STYLES
+    from cncguitarwizard.webapp import style_picture
+
+    if folder.exists():
+        shutil.rmtree(folder)
+    folder.mkdir(parents=True)
+    for key, style in STYLES.items():
+        for instrument in style.instruments:
+            (folder / f"{instrument}_{key}.svg").write_text(
+                style_picture(instrument, key), encoding="utf-8"
+            )
+
+
 def main() -> None:
+    draw_styles(STYLE_PICTURES)
     if WHEELS.exists():
         shutil.rmtree(WHEELS)
     WHEELS.mkdir(parents=True)

@@ -4,6 +4,9 @@
 
 ### Changed
 
+- The web app's *Style* is chosen from small pictures of the instruments
+  instead of a list of names. They are the plan views of the styles
+  themselves (`webapp.style_picture`), drawn when the site is built.
 - The neck back's programs say that the back is finished to 2 mm above the
   glue face, the wood that holds the neck in the blank, and that its edges,
   left square that high, are rounded by hand. The web app lists every

@@ -21,7 +21,7 @@ const instrumentSelect = document.getElementById("instrument");
 const saveDesignButton = document.getElementById("save-design");
 const saveDesignAsButton = document.getElementById("save-design-as");
 const guitarName = document.getElementById("guitar-name");
-const styleSelect = document.getElementById("style");
+const styleChoice = document.getElementById("style");
 const easyMode = document.getElementById("easy-mode");
 const ncZipButton = document.getElementById("download-nc-zip");
 const dxfZipButton = document.getElementById("download-dxf-zip");
@@ -2024,39 +2024,39 @@ function reset() {
   clearError();
 }
 
-// The styles offered for the instrument, under it: a whole instrument in
+// The styles offered for the instrument, under it, a picture each (drawn
+// when the site is built, tools/build_site.py): a whole instrument in
 // one choice (its body, neck, pickups, bridge and the rest), the quick way
 // in among the many settings. A new form (another instrument, Reset, a
 // design loaded) shows none chosen.
 function showStyles() {
-  styleSelect.replaceChildren();
+  const instrument = instrumentSelect.value;
   const offered = Object.entries(schema.styles || {})
-    .filter(([, style]) => style.instruments.includes(instrumentSelect.value));
-  const none = document.createElement("option");
-  none.value = "";
-  none.textContent = "Choose a style…";
-  styleSelect.appendChild(none);
-  for (const [key, style] of offered) {
-    const option = document.createElement("option");
-    option.value = key;
-    option.textContent = style.label;
-    styleSelect.appendChild(option);
-  }
-  styleSelect.closest(".instrument").hidden = offered.length === 0;
+    .filter(([, style]) => style.instruments.includes(instrument));
+  styleChoice.replaceChildren(...offered.map(([key, style]) => {
+    const button = document.createElement("button");
+    button.type = "button";
+    button.dataset.style = key;
+    button.setAttribute("aria-pressed", "false");
+    const picture = document.createElement("img");
+    picture.src = `styles/${instrument}_${key}.svg?v=${runningManifest?.build || ""}`;
+    picture.alt = "";
+    const name = document.createElement("span");
+    name.textContent = style.label;
+    button.append(picture, name);
+    button.addEventListener("click", () => loadStyle(key));
+    return button;
+  }));
+  styleChoice.closest(".instrument").hidden = offered.length === 0;
 }
 
 // Load a style as a design (webapp.style_design): every setting back to
 // the instrument's defaults, then the style's own, the guitar's name kept.
-async function loadStyle() {
-  const key = styleSelect.value;
-  if (!key) return;
+async function loadStyle(key) {
   const label = schema.styles[key].label;
   if (form.querySelector(".changed") && !(await askConfirm(
     `Start from the ${label}? Every setting goes back to the instrument's defaults, then the style sets its own.`
-  ))) {
-    styleSelect.value = "";
-    return;
-  }
+  ))) return;
   clearError();
   pyodide.globals.set("style_args", JSON.stringify([instrumentSelect.value, key, guitarName.value.trim()]));
   const design = JSON.parse(pyodide.runPython(
@@ -2065,11 +2065,10 @@ async function loadStyle() {
   ));
   if (design.error) {
     showError(design.error);
-    styleSelect.value = "";
     return;
   }
   applyDesign(design);
-  styleSelect.value = key;
+  styleChoice.querySelector(`[data-style="${key}"]`).setAttribute("aria-pressed", "true");
   setStatus(`Loaded the ${label}${repairNote(await repairDesign())}: build it, or change what you like first.`, "ok");
 }
 
@@ -8183,7 +8182,6 @@ form.addEventListener("change", (event) => {
   if (event.target.dataset.name !== "control_points") bodyEditor.scheduleRefresh();
 });
 
-styleSelect.addEventListener("change", loadStyle);
 instrumentSelect.addEventListener("change", async () => {
   if (form.querySelector(".changed") && !(await askConfirm(
     "Switch instrument? Every value goes back to that instrument's defaults."
