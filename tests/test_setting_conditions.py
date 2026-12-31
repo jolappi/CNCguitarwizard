@@ -68,7 +68,8 @@ def breaking(name: str, allowed: tuple[str | bool, ...]) -> list[str | bool | fl
 def failing(conditions: tuple[Condition, ...]) -> list[dict[str, object]]:
     """Return the ways to meet none of ``conditions``: one alone breaks
     each setting it names in turn, the others met; several are each
-    broken by one of their settings, every consistent way."""
+    broken by one of their settings, every consistent way that breaks no
+    more than it needs to."""
     if len(conditions) == 1:
         (condition,) = conditions
         met = {other: meeting(allowed) for other, allowed in condition.items()}
@@ -85,9 +86,12 @@ def failing(conditions: tuple[Condition, ...]) -> list[dict[str, object]]:
         )
     ):
         values: dict[str, object] = {}
-        if all(values.setdefault(other, value) == value for other, value in picks):
+        if (
+            all(values.setdefault(other, value) == value for other, value in picks)
+            and values not in ways
+        ):
             ways.append(values)
-    return ways
+    return [way for way in ways if not any(less.items() < way.items() for less in ways)]
 
 
 @cache
