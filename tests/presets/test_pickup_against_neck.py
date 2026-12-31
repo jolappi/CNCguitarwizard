@@ -188,6 +188,34 @@ def test_the_program_cuts_one_pocket_and_says_what_holds() -> None:
     assert script.count("# neck pocket cut") == 1
 
 
+def test_the_editor_draws_the_bought_ring_against_the_neck() -> None:
+    def ring(**values: object) -> list[list[float]] | None:
+        layout = body_editor_layout(
+            {"prototype": {"body_neck_pickup_against_neck": True, **values}}
+        )
+        names = [p["name"] for p in layout["polygons"]]
+        if "Neck pickup ring" not in names:
+            return None
+        # The route shows through it, and it covers the pocket's end.
+        at = names.index("Neck pickup ring")
+        assert names.index("Neck pocket") < at
+        assert at < names.index("Neck pickup route")
+        points: list[list[float]] = layout["polygons"][at]["points"]
+        return points
+
+    drawn = ring()
+    assert drawn is not None
+    assert min(x for x, _ in drawn) == pytest.approx(0.0)
+    assert max(x for x, _ in drawn) == pytest.approx(45.0)
+    wider = ring(body_neck_pickup_ring_width=46.0)
+    assert wider is not None
+    assert min(x for x, _ in wider) == pytest.approx(0.0)
+    assert max(x for x, _ in wider) == pytest.approx(46.0)
+    # A frame cut here is drawn as it is, and without the option there is none.
+    assert ring(body_pickup_frame="horns") is None
+    assert ring(body_neck_pickup_against_neck=False) is None
+
+
 def test_the_editor_draws_one_pocket_and_does_not_turn_the_pickup() -> None:
     layout = body_editor_layout({"prototype": {"body_neck_pickup_against_neck": True}})
     (drawn,) = [p for p in layout["polygons"] if p["role"] == "pocket"]

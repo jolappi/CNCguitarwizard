@@ -3120,6 +3120,7 @@ const BODY_FEATURE_STYLES = {
   neck: { fill: "#3b2a1a", "fill-opacity": 0.85, stroke: "none" },
   pocket: { fill: "#f2c4b3", "fill-opacity": 0.9, stroke: "#7a3a1a", "stroke-width": 0.5 },
   pickup: { fill: "#f2c4b3", stroke: "#7a3a1a", "stroke-width": 0.5 },
+  pickup_ring: { fill: "#1b1b1b", "fill-opacity": 0.6, stroke: "#000", "stroke-width": 0.6 },
   bridge: { fill: "#f2c4b3", stroke: "#7a3a1a", "stroke-width": 0.5 },
   bridge_plate: { fill: "#d8d0c2", "fill-opacity": 0.5, stroke: "#6b625a", "stroke-width": 0.5, "stroke-dasharray": "2,2" },
   top_control: { fill: "#c9b7e6", "fill-opacity": 0.55, stroke: "#5a3a8a", "stroke-width": 0.6 },
@@ -3164,6 +3165,7 @@ function bodyLegend(layout) {
     { fill: "#e2cc9f", stroke: "#6b4a1f" });
   add(has("pocket", "pickup", "bridge"), "Routed from the top: the neck pocket, the pickups, the bridge", styles.pickup);
   add(has("top_control"), "Control cavity routed from the top, under a pickguard or plate", styles.top_control);
+  add(has("pickup_ring"), "Your pickup ring, stopping the neck (not cut)", styles.pickup_ring);
   add(has("bridge_plate"), "What the bridge's plate covers on the top (not cut)", styles.bridge_plate);
   add(holes.has("top"), "Holes drilled from the top: pots, switch, bridge studs", BODY_HOLE_STYLES.top, "dot");
   add(has("plateau"), "A carved top's flat plateau, where the carving starts", styles.plateau, "line");

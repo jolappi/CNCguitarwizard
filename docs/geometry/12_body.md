@@ -808,7 +808,8 @@ wall, and so sets the scale length:
   anything else the setting does nothing. A heel that runs on past the
   fretboard into the route, a fretboard ending aslant, or a frame cut back
   off the fretboard's end is refused, saying why. A bought ring is not
-  checked against the body's edge.
+  checked by the build: the body editor draws it, about 89 mm long, and
+  says if it runs outside the outline.
 
 `Body_top`'s notes say to screw the frame on first and push the fretboard's
 end against it. In the body editor, dragging the pickup takes it off the

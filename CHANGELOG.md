@@ -266,7 +266,7 @@
   route under it, cut as one, so no round corners are left in it
   (`BodySolid.pickup_stops_neck`). A frame cut here is measured as it is; a
   bought ring by its width along the strings
-  (`body_neck_pickup_ring_width`, 45 mm).
+  (`body_neck_pickup_ring_width`, 45 mm), and the body editor draws it.
 - The fretboard's radius can be cut with the flat end mill instead of
   the ball nose (`fretboard_radius_tool`, the ball nose by default),
   *Radius only (NC)* too: no change of cutter after the index pins, and

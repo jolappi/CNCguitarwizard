@@ -130,6 +130,7 @@ from .presets.prototype001 import (
     NECK_TEMPLATE_RESETS,
     NECK_TEMPLATES,
     ROOT_LINE_SETTINGS,
+    BodyLayout,
 )
 from .presets.styles import STYLES
 from .presets.truss_rod_covers import editable_cover_points, truss_rod_cover_shape
@@ -971,6 +972,34 @@ def _known_values(
     return known
 
 
+RING_PAST_EARS = 1.5
+"""How far a bought pickup ring is drawn past the pickup's ears, in mm: a
+humbucker's is 89 mm long. Only drawn, so near enough."""
+
+
+def _bought_ring(
+    parameters: Prototype001Parameters, layout: BodyLayout
+) -> tuple[Point2D, ...] | None:
+    """Return the outline of the bought ring that stops the neck
+    (``body_neck_pickup_ring_width``), or ``None`` without one."""
+    route = layout.neck_pickup
+    if (
+        route is None
+        or not parameters.pickup_stops_neck
+        or parameters.body_pickup_frame != "none"
+    ):
+        return None
+    centre = dict(layout.pickup_centres)["neck"]
+    along = parameters.body_neck_pickup_ring_width / 2.0
+    across = route.max_y + RING_PAST_EARS
+    return (
+        Point2D(centre - along, -across),
+        Point2D(centre + along, -across),
+        Point2D(centre + along, across),
+        Point2D(centre - along, across),
+    )
+
+
 def _editor_group(name: str) -> str | None:
     """Return which draggable group a body feature belongs to, if any.
 
@@ -1170,7 +1199,8 @@ def body_editor_layout(payload: dict[str, Any]) -> dict[str, Any]:
         template sets (``BODY_TEMPLATE_VALUES``: the Alexi Hexed's look).
         ``polygons`` is a list of ``{"name", "role", "group", "points"}``
         with ``role`` one of ``neck``, ``pocket``,
-        ``pickup``, ``bridge``, ``bridge_plate`` (what a bridge such as a
+        ``pickup``, ``pickup_ring`` (the bought ring that stops the neck),
+        ``bridge``, ``bridge_plate`` (what a bridge such as a
         Kahler covers on the top past its routes), ``top_control``,
         ``rear``, ``cover``, ``neck_plate`` (a bolt-on neck's plate on the
         back; its bolts then have no group, staying at its holes),
@@ -1264,6 +1294,11 @@ def body_editor_layout(payload: dict[str, Any]) -> dict[str, Any]:
             else []
         ),
     ]
+    # Under the pickup's route, which shows through it, and over the pocket's
+    # end, which it covers.
+    ring = _bought_ring(parameters, layout)
+    if ring is not None:
+        polygons.append(polygon("Neck pickup ring", "pickup_ring", ring))
     for pickup in (layout.neck_pickup, layout.middle_pickup, layout.bridge_pickup):
         if pickup is None:
             continue
@@ -2485,6 +2520,7 @@ _REFERENCE_COLOURS = {
     "neck": "#8a6a3a",
     "pocket": "#4a7ab5",
     "pickup": "#2f8f5b",
+    "pickup_ring": "#2f8f5b",
     "bridge": "#9a5bb5",
     "bridge_plate": "#9a5bb5",
     "top_control": "#c27a1e",
