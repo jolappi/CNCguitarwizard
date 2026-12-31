@@ -15,6 +15,7 @@ the Prototype001 manufacturing specification (TwoTrees H40, GRBL):
 | --- | --- | --- |
 | `tool_diameter` | 6.0 mm | One flat end mill for every operation |
 | `step_down` | 0: half the tool, 3 mm | Maximum axial depth per pass; 0 is half `tool_diameter` |
+| `neck_step_down` | 0: each cutter's own | The neck's own depth per pass, for its flat end mill (`step_down`) and ball nose (`ball_step_down`): a maple neck in thinner layers than a soft body |
 | `step_over` | 0.4 | Raster spacing as a fraction of the diameter |
 | `finishing_allowance` | 0.30 mm | Wall stock left by roughing, removed by the contour pass |
 | `feed_rate` / `plunge_rate` | 1000 / 300 mm/min | Starting values — tune to the wood |

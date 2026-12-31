@@ -378,7 +378,8 @@
   const DEPTH = "Depth per pass, mm (0: half the diameter)";
   const CUTTERS = [
     ["flat", "Flat end mill", "The body, the neck and the fretboard: their pockets, outlines, index pins and roughing.",
-      [`tool_diameter=${DIAMETER}`, `step_down=${DEPTH}`]],
+      [`tool_diameter=${DIAMETER}`, `step_down=${DEPTH}`,
+        "neck_step_down=Neck's depth per pass, mm (0: the same)"]],
     ["ball", "Ball nose", "The neck's back, the fretboard's radius and scallops, a body's roundovers and contours.",
       ["ball_tool_diameter=Diameter, mm (0: the flat end mill's)", `ball_step_down=${DEPTH}`]],
     ["small", "Small end mill", "Holes narrower than the flat end mill, and the cover plates cut from sheet "
@@ -431,11 +432,15 @@
   const pass = (depth, diameter) => (depth > 0 ? depth : diameter / 2);
   const mm = (value) => `${Number(value.toFixed(2))} mm`;
   const cuts = (diameter, depth) => `${mm(diameter)} wide, ${mm(depth)} a pass`;
+  // The neck's own depth, where it has one.
+  const neckPass = () => (machining("neck_step_down")
+    ? `; the neck ${mm(machining("neck_step_down"))} a pass` : "");
   const CUTTER_SIZES = {
-    flat: () => cuts(machining("tool_diameter"), pass(machining("step_down"), machining("tool_diameter"))),
+    flat: () => cuts(machining("tool_diameter"), pass(machining("step_down"), machining("tool_diameter")))
+      + neckPass(),
     ball: () => {
       const diameter = machining("ball_tool_diameter") || machining("tool_diameter");
-      return cuts(diameter, pass(machining("ball_step_down"), diameter));
+      return cuts(diameter, pass(machining("ball_step_down"), diameter)) + neckPass();
     },
     small: () => cuts(machining("small_hole_tool_diameter"),
       pass(machining("small_hole_step_down"), machining("small_hole_tool_diameter"))),

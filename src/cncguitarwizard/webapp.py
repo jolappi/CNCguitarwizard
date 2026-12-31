@@ -474,6 +474,7 @@ _BASIC_FIELDS: frozenset[str] = frozenset(
         "neck_plunge_rate",
         "fretboard_plunge_rate",
         "step_down",
+        "neck_step_down",
         "step_over",
         "tab_count",
         "handedness",

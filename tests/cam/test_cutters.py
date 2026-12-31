@@ -1,6 +1,8 @@
 """Tests for the cutters every NC program is cut with: each one's size and
 how deep it cuts a pass, half its diameter unless set."""
 
+from dataclasses import replace
+
 import pytest
 
 from cncguitarwizard.cam import (
@@ -11,6 +13,7 @@ from cncguitarwizard.cam import (
     plan_neck_machining,
 )
 from cncguitarwizard.cam.neck import NeckMachiningParameters
+from cncguitarwizard.cam.operations import depth_levels
 from cncguitarwizard.presets import Prototype001Parameters
 
 
@@ -131,16 +134,42 @@ def test_the_neck_and_fretboard_are_plunged_into_at_their_own_rates() -> None:
     assert (neck.flat.plunge_rate, board.ball.plunge_rate) == (400, 400)
 
 
+def test_the_neck_is_cut_at_its_own_depth_a_pass() -> None:
+    # Hard maple wants thinner layers than a soft body.
+    geometry = Prototype001Parameters().build()
+    form = MachiningParameters(step_down=3.0, ball_step_down=2.5, neck_step_down=1.5)
+    neck = NeckMachiningParameters().with_form_settings(form)
+    board = FretboardMachiningParameters().with_form_settings(form)
+
+    assert (neck.flat.step_down, neck.ball.step_down) == (1.5, 1.5)
+    assert (board.flat.step_down, board.ball.step_down) == (3.0, 2.5)
+    # The back is roughed in as many more layers, by either cutter.
+    plain = NeckMachiningParameters().with_form_settings(
+        replace(form, neck_step_down=0.0)
+    )
+    assert (plain.flat.step_down, plain.ball.step_down) == (3.0, 2.5)
+    for back_cut in ("rough_and_finish", "ball"):
+        plan = plan_neck_machining(geometry, replace(neck, back_cut=back_cut), form)
+        roughing = plan.back_rough.toolpaths[0]
+        depths = sorted({-move.z for move in roughing.moves if move.z < 0.0})
+        layers = depth_levels(0.0, depths[-1], 1.5)
+        assert len(layers) > len(depth_levels(0.0, depths[-1], 2.5))
+        assert all(
+            any(abs(depth + layer) < 1e-6 for depth in depths) for layer in layers
+        )
+
+
 @pytest.mark.parametrize(
     "name",
     [
+        "neck_step_down",
         "neck_feed_rate",
         "fretboard_feed_rate",
         "neck_plunge_rate",
         "fretboard_plunge_rate",
     ],
 )
-def test_a_negative_feed_or_plunge_rate_of_a_part_is_rejected(name: str) -> None:
+def test_a_negative_feed_plunge_or_depth_of_a_part_is_rejected(name: str) -> None:
     with pytest.raises(ToolpathError, match=name):
         MachiningParameters(**{name: -1.0})
 

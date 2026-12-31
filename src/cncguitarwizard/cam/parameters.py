@@ -87,6 +87,10 @@ class MachiningParameters:
         rapid_rate: Nominal rapid speed, used only for time estimates.
         step_down: Maximum axial depth of cut per pass; ``0`` (the
             default) for half the tool's diameter.
+        neck_step_down: The neck's depth of cut per pass, for its flat
+            end mill and ball nose (hard maple wants less than a soft
+            body); ``0`` (the default) for each cutter's own,
+            ``step_down`` and ``ball_step_down``.
         step_over: Radial engagement between raster rows, as a fraction
             of the tool diameter.
         finishing_allowance: Wall stock left by roughing and removed by
@@ -314,6 +318,7 @@ class MachiningParameters:
     fretboard_plunge_rate: float = 0.0
     rapid_rate: float = 3000.0
     step_down: float = 0.0
+    neck_step_down: float = 0.0
     step_over: float = 0.4
     finishing_allowance: float = 0.3
     safe_height: float = 5.0
@@ -428,6 +433,7 @@ class MachiningParameters:
             "neck_feed_rate": self.neck_feed_rate,
             "fretboard_feed_rate": self.fretboard_feed_rate,
             "neck_plunge_rate": self.neck_plunge_rate,
+            "neck_step_down": self.neck_step_down,
             "fretboard_plunge_rate": self.fretboard_plunge_rate,
             "carve_tool_diameter": self.carve_tool_diameter,
             "carve_flat_tool_diameter": self.carve_flat_tool_diameter,

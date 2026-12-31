@@ -162,13 +162,16 @@ class NeckMachiningParameters:
     ) -> NeckMachiningParameters:
         """Return these with the machining form's cutters: the flat end
         mill and the ball nose (``ball_cutter``), their sizes, depths and
-        speeds (``with_cutter``), fed and plunged at the neck's own rates
-        (``neck_feed_rate``, ``neck_plunge_rate``) where it has them; and
+        speeds (``with_cutter``), fed, plunged and cutting as deep a pass
+        as the neck's own settings say (``neck_feed_rate``,
+        ``neck_plunge_rate``, ``neck_step_down``) where it has them; and
         how far its dowels sit beyond its ends (``index_pin_distance``)."""
         cutter = replace(
             machining,
             feed_rate=machining.neck_feed_rate or machining.feed_rate,
             plunge_rate=machining.neck_plunge_rate or machining.plunge_rate,
+            step_down=machining.neck_step_down or machining.step_down,
+            ball_step_down=machining.neck_step_down or machining.ball_step_down,
         )
         return replace(
             self,

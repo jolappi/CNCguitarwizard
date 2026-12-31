@@ -309,6 +309,7 @@ def test_every_cutter_has_its_size_and_depth_on_a_page() -> None:
     for name in (
         "tool_diameter",
         "step_down",
+        "neck_step_down",
         "ball_tool_diameter",
         "ball_step_down",
         "small_hole_tool_diameter",

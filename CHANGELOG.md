@@ -269,6 +269,10 @@
 
 ### Added
 
+- The neck's own depth per pass, `neck_step_down` (*Cutters and depths*,
+  the flat end mill's section): a maple neck roughed in thinner layers
+  than the body without slowing the body down. It is its flat end mill's
+  and its ball nose's; 0, the default, is each cutter's own, as before.
 - An ESP Snakebyte style (*Style*, under the instrument), its body and neck
   templates fitted to the user's own drawing of one: 24.75 in, 22 frets, a
   glued neck, two humbuckers, a Tune-o-matic, a pointed six-in-line

@@ -476,6 +476,7 @@ NO_PICTURE = frozenset(
         "fretboard_plunge_rate",
         "rapid_rate",
         "step_down",
+        "neck_step_down",
         "step_over",
         "finishing_allowance",
         "safe_height",

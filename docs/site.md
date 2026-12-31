@@ -1073,7 +1073,9 @@ nut jig's, a carved top's, the relief end mill and the engraving V-bit.
 Each says what it cuts and holds copies of its size and its depth per pass
 (`EDITOR_FIELDS`' `machining.<name>` entries, with labels of their own
 after a `=`), 0 for half the diameter, and under them what that comes to
-("Cuts 3 mm wide, 1.5 mm a pass."). Last come the *Feed rates*: the
+("Cuts 3 mm wide, 1.5 mm a pass."). The flat end mill's section also has
+the neck's own depth per pass (`neck_step_down`, 0 for each cutter's
+own), the ball nose's on the neck too. Last come the *Feed rates*: the
 body's feed and plunge (`feed_rate`, `plunge_rate`, every other part's
 too), the neck's and the fretboard's (`neck_feed_rate`,
 `neck_plunge_rate`, `fretboard_feed_rate`, `fretboard_plunge_rate`, 0
