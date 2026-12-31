@@ -75,6 +75,18 @@ WITH_A_NECK_PICKUP = ("HH", "HSH", "HSS", "SSS", "SS", "PJ", "JJ", "P", "RR", "c
 """``body_pickups`` layouts with a pickup at the neck (``P``'s and
 ``PJ``'s unproven, so kept)."""
 
+WITH_A_NECK_HUMBUCKER = ("HH", "HSH")
+"""Named layouts with a humbucker at the neck (``"custom"`` names its own)."""
+
+OTHER_NECK_PICKUPS = (
+    "single_coil",
+    "jazz_bass",
+    "precision_bass",
+    "bass_soapbar",
+    "rickenbacker",
+)
+"""``body_neck_pickup``'s kinds without a humbucker's frame."""
+
 WITH_A_MIDDLE_PICKUP = ("HSH", "HSS", "SSS", "PJ", "P", "custom")
 """Layouts with a middle single coil (``P``'s and ``PJ``'s kept)."""
 
@@ -108,6 +120,16 @@ OTHER_HEADSTOCKS = (
     "8_inline_reverse",
 )
 """Headstock styles with tuners in a row on a side."""
+
+
+HELD_NECK: Condition = {"neck_joint": BOLTED_OR_SET, "neck_heel_end": ("square",)}
+"""A neck a pickup's frame can stop: a square heel's end in a pocket."""
+
+BOUGHT_RING: Condition = {
+    "body_neck_pickup_against_neck": (True,),
+    "body_pickup_frame": ("none",),
+}
+"""A neck stopped by a pickup ring that is not cut here."""
 
 
 def _when(names: str, *conditions: Condition) -> dict[str, tuple[Condition, ...]]:
@@ -298,9 +320,48 @@ APPLIES_WHEN: dict[str, tuple[Condition, ...]] = {
         "body_neck_pickup body_middle_pickup body_bridge_pickup",
         {"body_pickups": ("custom",)},
     ),
+    # Held against the neck by its frame, the neck pickup has no place of
+    # its own to give.
     **_when(
         "body_neck_pickup_offset body_neck_pickup_angle",
-        {"body_pickups": WITH_A_NECK_PICKUP},
+        {
+            "body_pickups": WITH_A_NECK_PICKUP,
+            "body_neck_pickup_against_neck": (False,),
+        },
+        {
+            "body_pickups": tuple(
+                layout
+                for layout in WITH_A_NECK_PICKUP
+                if layout not in (*WITH_A_NECK_HUMBUCKER, "custom")
+            )
+        },
+        {"body_pickups": ("custom",), "body_neck_pickup": OTHER_NECK_PICKUPS},
+        {"body_pickups": WITH_A_NECK_PICKUP, "neck_joint": RUNS_THROUGH},
+        {"body_pickups": WITH_A_NECK_PICKUP, "neck_heel_end": ("round",)},
+    ),
+    **_when(
+        "body_neck_pickup_against_neck",
+        {**HELD_NECK, "body_pickups": WITH_A_NECK_HUMBUCKER},
+        {
+            **HELD_NECK,
+            "body_pickups": ("custom",),
+            "body_neck_pickup": ("humbucker",),
+        },
+    ),
+    # A frame cut here brings its own width.
+    **_when(
+        "body_neck_pickup_ring_width",
+        {
+            **HELD_NECK,
+            **BOUGHT_RING,
+            "body_pickups": WITH_A_NECK_HUMBUCKER,
+        },
+        {
+            **HELD_NECK,
+            **BOUGHT_RING,
+            "body_pickups": ("custom",),
+            "body_neck_pickup": ("humbucker",),
+        },
     ),
     **_when("body_middle_pickup_angle", {"body_pickups": WITH_A_MIDDLE_PICKUP}),
     **_when(

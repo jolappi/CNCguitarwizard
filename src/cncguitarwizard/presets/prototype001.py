@@ -175,6 +175,7 @@ from .pickguard import (
 )
 from .pickguard import automatic_points as automatic_pickguard_points
 from .pickup_frames import (
+    FRAME_CLEARANCE,
     FRAME_EDGE_MARGIN,
     FRAME_MIN_BORDER,
     FRAME_POINTS,
@@ -185,9 +186,11 @@ from .pickup_frames import (
     PickupFrame,
     PickupFrameStyle,
     fitted_frame,
+    frame_outline,
     frame_placing,
     frame_problem,
     frame_zones,
+    nearest_the_neck,
     outline_area,
     pickup_frame,
 )
@@ -401,6 +404,19 @@ route at the sides and 3 to 5 at the ends, and a grid cell (2 mm) so it
 reads flat right to its edge. (``PICKUP_RING_REACH``
 is the plateau's generous margin; held that wide by a cutaway it left the
 top a few mm to fall its whole height, a wall by the binding.)"""
+
+POCKET_OPENING_LAP = 13.0
+"""How far inside the neck pocket its opening into the neck pickup's route
+starts, in mm (``body_neck_pickup_against_neck``): past the corners a
+12.7 mm end mill leaves in the pocket's end and in the opening's own start,
+so between the two none is left."""
+
+ROUTE_LAP = 6.5
+"""How far into the route that opening runs, in mm: past the corners the
+same end mill leaves in the opening's end."""
+
+FRAME_STOP_TOLERANCE = 0.25
+"""How far from the neck's end a frame that stops the neck may lie, in mm."""
 
 CARVE_KEEP_MARGIN = 3.0
 """How far a carved top's plateau reaches round the neck pocket and the
@@ -749,6 +765,8 @@ class BodyLayout:
             switched on.
         truss_rod_access: The notch past the neck pocket for a
             heel-adjusted truss rod's spoke wheel, or ``None``.
+        pocket_opening: The neck pocket run on into the neck pickup's
+            route, or ``None`` (see ``body_neck_pickup_against_neck``).
         pickguard: The pickguard, or ``None`` (its plate is also one of
             the ``controls``' covers).
         bridge_footprint: What the bridge itself covers on the top past
@@ -820,6 +838,7 @@ class BodyLayout:
     epoxy_tray: EpoxyTray | None = None
     strap_guide: FlameStrapGuide | None = None
     chambers: tuple[TracedCavity, ...] = ()
+    pocket_opening: TracedCavity | None = None
 
 
 @dataclass(frozen=True, slots=True)
@@ -1182,6 +1201,15 @@ class Prototype001Parameters:
     # (OMARUNKO_PICKUP_ROUTE_LOCAL_POINTS, a humbucker with mounting-ear
     # tabs).
     body_neck_pickup_offset: float = 30.5  # route centre past the heel end
+    # body_neck_pickup_against_neck: a neck humbucker's frame stops the neck
+    # in place of the pocket's end wall, and so sets the scale length: the
+    # frame lies against the fretboard's end, the pocket runs on into the
+    # pickup's route under it (its corners cut out with it) and
+    # body_neck_pickup_offset and body_neck_pickup_angle are left alone.
+    # body_neck_pickup_ring_width is a bought ring's width along the
+    # strings; a frame cut here (body_pickup_frame) brings its own.
+    body_neck_pickup_against_neck: bool = False
+    body_neck_pickup_ring_width: float = 45.0
     # The bridge pickup sits body_bridge_pickup_offset ahead of the scale
     # line, but moves further forward on its own when the chosen bridge
     # reaches closer (a recessed Floyd Rose, a hardtail's baseplate screws,
@@ -4690,7 +4718,10 @@ class Prototype001Parameters:
                 ),
                 access_depth,
             )
-            if truss_rod.access_boundary and access_depth > 0.0
+            if truss_rod.access_boundary
+            and access_depth > 0.0
+            # A pocket run on into the pickup's route needs no notch.
+            and not self.pickup_stops_neck
             else None
         )
 
@@ -4767,9 +4798,14 @@ class Prototype001Parameters:
                 kind, angle, bass_sign, strings
             ) - pickup_half_length(kind, 0.0, bass_sign, strings)
 
-        neck_pickup_x = heel_end + self.body_neck_pickup_offset
-        neck_pickup_x += turned_reach(neck_type, fan_angle(neck_pickup_x))
-        neck_angle = fan_angle(neck_pickup_x) + self.body_neck_pickup_angle
+        if self.pickup_stops_neck:
+            # Square against the neck, whatever the frets' fan.
+            neck_pickup_x = self._neck_end_on_top(outline) + self._neck_frame_reach()
+            neck_angle = 0.0
+        else:
+            neck_pickup_x = heel_end + self.body_neck_pickup_offset
+            neck_pickup_x += turned_reach(neck_type, fan_angle(neck_pickup_x))
+            neck_angle = fan_angle(neck_pickup_x) + self.body_neck_pickup_angle
         own_offset = self.body_bridge_pickup_offset + turned_reach(
             bridge_type, bridge_angle - single_slant - bridge_turn
         )
@@ -4819,6 +4855,14 @@ class Prototype001Parameters:
             bass_sign,
             bridge_angle,
             string_count=strings,
+        )
+        pocket_opening = (
+            self._pocket_opening(outline, neck_pocket, neck_pickup)
+            if self.pickup_stops_neck and neck_pickup is not None
+            else None
+        )
+        pocket_notches = tuple(
+            notch for notch in (truss_rod_access, pocket_opening) if notch is not None
         )
         # Moved forward to clear the bridge, the bridge pickup must still
         # leave the next pickup's route alone; if it cannot, say so here
@@ -5080,7 +5124,14 @@ class Prototype001Parameters:
                         )
                     )
                     if self.neck_runs_through
-                    else neck_pocket.outline,
+                    else (
+                        _cut_short(
+                            neck_pocket.outline,
+                            self._neck_end_on_top(outline) - 2.0 * FRAME_CLEARANCE,
+                        )
+                        if self.pickup_stops_neck
+                        else neck_pocket.outline
+                    ),
                 ),
                 *(("the bridge", area) for area in bridge_areas),
                 *(
@@ -5101,12 +5152,14 @@ class Prototype001Parameters:
                 ),
             ],
         )
+        if self.pickup_stops_neck:
+            frames = self._stopping_the_neck(outline, frames)
         lane = max(outline.heel_width, outline.last_fret_width) / 2.0
         # What a top bevel all round keeps clear of (the guard and the
         # pickup frames, laid out clear of it, are added below).
         top_clear = [
             neck_pocket.outline,
-            *((truss_rod_access.outline,) if truss_rod_access else ()),
+            *(notch.outline for notch in pocket_notches),
             *(p.outline for p in (neck_pickup, middle_pickup, bridge_pickup) if p),
             *(c.outline for c in (*bridge.top_cavities, *bridge.through_cavities)),
             *((bridge.footprint,) if bridge.footprint else ()),
@@ -5226,7 +5279,7 @@ class Prototype001Parameters:
             body_outline.points,
             [
                 neck_pocket.outline,
-                *((truss_rod_access.outline,) if truss_rod_access else ()),
+                *(notch.outline for notch in pocket_notches),
                 *carve_pickups,
                 *carve_bridge,
             ],
@@ -5276,7 +5329,7 @@ class Prototype001Parameters:
             body_outline.points,
             [
                 neck_pocket.outline,
-                *((truss_rod_access.outline,) if truss_rod_access else ()),
+                *(notch.outline for notch in pocket_notches),
                 *(p.outline for p in (neck_pickup, middle_pickup, bridge_pickup) if p),
                 *(c.outline for c in (*bridge.top_cavities, *bridge.through_cavities)),
                 *((bridge.footprint,) if bridge.footprint else ()),
@@ -5321,7 +5374,7 @@ class Prototype001Parameters:
         spaces = self._wire_spaces(
             (
                 neck_pocket,
-                *((truss_rod_access,) if truss_rod_access else ()),
+                *pocket_notches,
                 *((jack_cavity,) if jack_cavity else ()),
             ),
             [p for p in (neck_pickup, middle_pickup, bridge_pickup) if p],
@@ -5410,6 +5463,7 @@ class Prototype001Parameters:
             chambers=(
                 self._chambers(body_outline.points, spaces) if self.chambered else ()
             ),
+            pocket_opening=pocket_opening,
         )
         # The epoxy tray last: it walls in every opening in the top. Only a
         # flat top of a body of its own takes one (setting_conditions).
@@ -5464,6 +5518,7 @@ class Prototype001Parameters:
                 if pickup is not None
             ),
             *((layout.truss_rod_access,) if layout.truss_rod_access else ()),
+            *((layout.pocket_opening,) if layout.pocket_opening else ()),
             *layout.extra_cavities,
             *layout.through_cavities,
             *layout.controls.top_cavities,
@@ -6362,6 +6417,132 @@ class Prototype001Parameters:
             pattern_pockets(*layout, self.body_engraving_depth),
         )
 
+    @property
+    def pickup_stops_neck(self) -> bool:
+        """Return whether the neck pickup's frame stops the neck
+        (``body_neck_pickup_against_neck``): a humbucker's, a square heel's
+        end in its pocket."""
+        return (
+            self.body_neck_pickup_against_neck
+            and not self.neck_runs_through
+            and self.neck_heel_end == "square"
+            and self.pickup_types()[0] == "humbucker"
+        )
+
+    def _neck_end_on_top(self, outline: NeckOutline) -> float:
+        """Return where the part of the neck above the body's top ends, along
+        the neck: the fretboard's end, or the heel's where it stands proud
+        of the top (``neck_lift``) and reaches further.
+
+        Raises:
+            BodyGeometryError: For a board ending aslant with its frets: a
+                frame would meet its one corner.
+        """
+        if not self.board_to_heel_end and (
+            self.bass_scale_length is not None or self.fret_slant_angle != 0.0
+        ):
+            raise BodyGeometryError(
+                "The neck pickup's frame needs a fretboard with a square end to "
+                "lie against: end it at the heel (fretboard_end)."
+            )
+        board = outline.fretboard_end(
+            outline.last_fret_position + self.board_end_extension()
+        )
+        return max(board, outline.heel_end_position) if self.neck_lift > 0.0 else board
+
+    def _neck_frame_reach(self) -> float:
+        """Return how far the neck pickup's frame reaches from the pickup's
+        centre toward the neck, across the neck's width: a frame cut here
+        its own, else half a bought ring (``body_neck_pickup_ring_width``).
+
+        Raises:
+            BodyGeometryError: For a ring no wider than the pickup's route.
+        """
+        style = FRAME_POINTS.get(self.body_pickup_frame)
+        if style is None:
+            reach = self.body_neck_pickup_ring_width / 2.0
+            route = pickup_half_length("humbucker")
+            if not math.isfinite(reach) or reach <= route:
+                raise BodyGeometryError(
+                    "body_neck_pickup_ring_width must be more than the pickup "
+                    f"route's {2.0 * route:g} mm: measure the ring along the "
+                    "strings."
+                )
+            return reach
+        outline = frame_outline(
+            self.body_neck_frame_points or style,
+            frame_placing(
+                0.0,
+                self.bass_sign,
+                0.0,
+                pickup_stretch("humbucker", self.string_count),
+                self.body_pickup_frame_direction == "bridge",
+            ),
+        )
+        return -nearest_the_neck(outline, self.heel_width / 2.0)
+
+    def _pocket_opening(
+        self, outline: NeckOutline, pocket: TracedCavity, pickup: TracedCavity
+    ) -> TracedCavity:
+        """Return the neck pocket run on into the neck pickup's route.
+
+        As wide and deep as the pocket at its end, from ``POCKET_OPENING_LAP``
+        inside it, so the corners a cutter leaves there go too, to
+        ``ROUTE_LAP`` inside the route.
+
+        Raises:
+            BodyGeometryError: For a heel that reaches into the route.
+        """
+        heel_end = outline.heel_end_position
+        if pickup.min_x < heel_end:
+            raise BodyGeometryError(
+                f"The heel runs on {heel_end - pickup.min_x:.1f} mm into the neck "
+                "pickup's route, its frame against the fretboard's end: end the "
+                "fretboard at the heel (fretboard_end)."
+            )
+        wall = pocket.max_y - outline.half_width_at(heel_end)
+        start = heel_end - POCKET_OPENING_LAP
+        steps = math.ceil(POCKET_OPENING_LAP)
+        sides = [
+            (x, outline.half_width_at(x) + wall)
+            for x in (
+                *(start + POCKET_OPENING_LAP * k / steps for k in range(steps + 1)),
+                pickup.min_x + ROUTE_LAP,
+            )
+        ]
+        return TracedCavity(
+            "Neck pocket opening",
+            (
+                *(Point2D(x, -half) for x, half in sides),
+                *(Point2D(x, half) for x, half in reversed(sides)),
+            ),
+            pocket.depth,
+        )
+
+    def _stopping_the_neck(
+        self, outline: NeckOutline, frames: tuple[PickupFrame, ...]
+    ) -> tuple[PickupFrame, ...]:
+        """Return the frames, the neck pickup's with a problem if it does not
+        meet the neck's end (cut back round something there)."""
+        end = self._neck_end_on_top(outline)
+
+        def checked(frame: PickupFrame) -> PickupFrame:
+            if frame.position != "neck" or frame.problem:
+                return frame
+            gap = nearest_the_neck(frame.plate.outline, self.heel_width / 2.0) - end
+            if abs(gap) <= FRAME_STOP_TOLERANCE:
+                return frame
+            return replace(
+                frame,
+                problem=(
+                    f"The neck pickup's frame ends {abs(gap):.1f} mm from the "
+                    "fretboard's end, which it is to stop: it does not fit there "
+                    "whole."
+                ),
+            )
+
+        return tuple(checked(frame) for frame in frames)
+
     def _pickup_frames(
         self,
         pickups: Sequence[tuple[str, PickupType, float, float, TracedCavity | None]],
@@ -6417,6 +6598,9 @@ class Prototype001Parameters:
         for position, kind, centre_x, angle, route in pickups:
             if kind != "humbucker" or route is None:
                 continue
+            # One that stops the neck keeps the way its reach was measured.
+            held = position == "neck" and self.pickup_stops_neck
+            ways = directions[:1] if held else directions
             style = FRAME_POINTS[self.body_pickup_frame]
             points = drawn[position] or style
             if len(points) < 4:
@@ -6478,8 +6662,8 @@ class Prototype001Parameters:
                     adjusted=adjusted,
                 )
 
-            tried = [made(points, turned) for turned in directions[:1]]
-            if tried[0].problem and len(directions) > 1:
+            tried = [made(points, turned) for turned in ways[:1]]
+            if tried[0].problem and len(ways) > 1:
                 tried.append(made(points, True))
             frame = next((f for f in tried if f.problem is None), tried[0])
             if frame.problem and not drawn[position]:
@@ -6498,7 +6682,7 @@ class Prototype001Parameters:
                         turned,
                         adjusted=True,
                     )
-                    for turned in directions
+                    for turned in ways
                 ]
                 fitting = [f for f in fitted if f.problem is None]
                 # The way that keeps the most of it; else shown as cut back.
@@ -8482,6 +8666,7 @@ class Prototype001Parameters:
             back_edge=body_parts.back_edge,
             contours=body_parts.contours,
             truss_rod_access=body_parts.truss_rod_access,
+            pocket_opening=body_parts.pocket_opening,
             engraving=body_parts.engraving,
             carved_top=body_parts.carved_top,
             stepped_top=body_parts.stepped_top,
@@ -9914,6 +10099,12 @@ def _waist(outline: Sequence[Point2D], span: Sequence[int], side: float) -> int 
     if not edge:
         return None
     return min(edge, key=lambda index: outline[index].y * side)
+
+
+def _cut_short(outline: Sequence[Point2D], end: float) -> tuple[Point2D, ...]:
+    """Return an outline with whatever lies past ``end`` along the neck moved
+    back to it."""
+    return tuple(Point2D(min(point.x, end), point.y) for point in outline)
 
 
 def _circle_points(centre: Point2D, radius: float) -> tuple[Point2D, ...]:

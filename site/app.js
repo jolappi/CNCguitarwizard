@@ -312,6 +312,7 @@ function renderForm() {
 const EDITOR_FIELDS = {
   "body-editor-options": [
     "neck_joint", "body_pickups", "body_neck_pickup", "body_middle_pickup", "body_bridge_pickup",
+    "body_neck_pickup_against_neck", "body_neck_pickup_ring_width",
     "body_neck_pickup_offset", "body_middle_pickup_offset", "body_bridge_pickup_offset", "body_pickups_follow_fan",
     "body_bridge", "body_bridge_follows_fan", "body_controls", "body_switch", "body_jack", "body_jack_plate",
     "body_pickguard", "body_pickguard_style", "body_pickup_frame", "body_pickup_frame_direction",
@@ -4863,7 +4864,16 @@ const bodyEditor = {
       this.shiftField(shape, "jack_offset", dx);
       this.shiftField(shape, "jack_y", dy);
     } else if (group === "pickup:neck") {
-      this.shiftField("prototype", "body_neck_pickup_offset", dx);
+      if (this.layout.pickups[group]) {
+        this.shiftField("prototype", "body_neck_pickup_offset", dx);
+      } else {
+        // Held against the neck by its frame: dragged, it comes off it.
+        const route = this.layout.polygons.find((p) => p.group === group);
+        const xs = route.points.map((p) => p[0]);
+        const centre = (Math.min(...xs) + Math.max(...xs)) / 2;
+        this.setField(this.field("prototype", "body_neck_pickup_offset"), round(centre + dx));
+        this.field("prototype", "body_neck_pickup_against_neck").click();
+      }
     } else if (group === "pickup:middle") {
       // Left empty the middle pickup sits halfway; a drag pins it down.
       const route = this.layout.polygons.find((p) => p.group === "pickup:middle");

@@ -784,6 +784,36 @@ made to (a seven-string's hardtail right behind its bridge pickup), is
 drawn in red in the body editor with the reason, to be mended, and the
 build refuses it.
 
+### A neck stopped by its pickup's frame
+
+With `body_neck_pickup_against_neck` (off by default) the neck humbucker's
+frame, screwed to the top, stops the neck in place of the neck pocket's end
+wall, and so sets the scale length:
+
+- The frame lies against the end of whatever of the neck is above the top:
+  the fretboard's end, or the heel's where it stands proud of the top and
+  reaches further. The pickup's centre is as far behind it as the frame
+  reaches toward the neck: a frame cut here (`body_pickup_frame`) its own
+  edge, a drawn one's too; a bought ring half
+  `body_neck_pickup_ring_width` (45 mm along the strings; measure yours).
+  `body_neck_pickup_offset` and `body_neck_pickup_angle` are left alone, and
+  the pickup stands square whatever the frets' fan.
+- The pocket runs on into the pickup's route (`Neck pocket opening`,
+  `BodySolid.pocket_opening`), as wide and deep as the pocket at its end. It
+  starts `POCKET_OPENING_LAP` (13 mm) inside the pocket and ends `ROUTE_LAP`
+  (6.5 mm) inside the route, so no end mill up to 12.7 mm leaves a round
+  corner for the heel to stand on: `heel_corner_radius` may be 0. It takes
+  the place of the truss rod's access notch.
+- It wants a square heel's end in a pocket and a humbucker at the neck; with
+  anything else the setting does nothing. A heel that runs on past the
+  fretboard into the route, a fretboard ending aslant, or a frame cut back
+  off the fretboard's end is refused, saying why. A bought ring is not
+  checked against the body's edge.
+
+`Body_top`'s notes say to screw the frame on first and push the fretboard's
+end against it. In the body editor, dragging the pickup takes it off the
+neck.
+
 ### Battery box
 
 `body_battery_box` (off by default) adds a rear 9 V battery box with any

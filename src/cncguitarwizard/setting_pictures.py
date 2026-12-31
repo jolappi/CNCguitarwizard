@@ -258,7 +258,8 @@ SETTING_PICTURES: dict[str, SettingPicture] = {
     ),
     **_same(
         "plan",
-        "body_neck_pickup body_neck_pickup_offset body_neck_pickup_angle",
+        "body_neck_pickup body_neck_pickup_offset body_neck_pickup_angle "
+        "body_neck_pickup_against_neck body_neck_pickup_ring_width",
         r"^Neck pickup route$",
         _PICKUPS,
     ),

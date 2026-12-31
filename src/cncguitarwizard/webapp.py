@@ -445,6 +445,8 @@ _BASIC_FIELDS: frozenset[str] = frozenset(
         "body_carved_top",
         "body_carve_depth",
         "body_stepped_top",
+        "body_neck_pickup_against_neck",
+        "body_neck_pickup_ring_width",
         "body_neck_pickup_offset",
         "body_bridge_pickup_offset",
         "tool_diameter",
@@ -1257,9 +1259,9 @@ def body_editor_layout(payload: dict[str, Any]) -> dict[str, Any]:
             ]
         ),
         *(
-            [polygon(access.name, "pocket", access.outline)]
-            if (access := layout.truss_rod_access) is not None
-            else []
+            polygon(notch.name, "pocket", notch.outline)
+            for notch in (layout.truss_rod_access, layout.pocket_opening)
+            if notch is not None
         ),
     ]
     for pickup in (layout.neck_pickup, layout.middle_pickup, layout.bridge_pickup):
@@ -1440,6 +1442,8 @@ def body_editor_layout(payload: dict[str, Any]) -> dict[str, Any]:
                 "field": f"body_{position}_pickup_angle",
             }
             for position, x in layout.pickup_centres
+            # Held square against the neck, the neck one does not turn.
+            if not (position == "neck" and parameters.pickup_stops_neck)
         },
         "bass_sign": parameters.bass_sign,
         "steps": _steps_view(parameters, layout, local),

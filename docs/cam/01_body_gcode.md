@@ -129,7 +129,9 @@ mind (a pickup's ring, a cavity's cover or the pickguard hides them), but
 a heel with sharp corners will not sit right down in its pocket. The
 heel's own corners are rounded for that (`heel_corner_radius`, 3.5 mm: see
 [Neck outline](../geometry/03_neck_outline.md)); where the main tool
-leaves the pocket's rounder than the heel's, `Body_top`'s notes say so.
+leaves the pocket's rounder than the heel's, `Body_top`'s notes say so. A
+pocket run on into the neck pickup's route
+(`body_neck_pickup_against_neck`) has no such corners.
 For sharp corners, `corner_cleanup` has the small end mill cut those corners down to
 its own radius (1.5 mm under the default 3 mm one), in the face's
 small-drill program after the narrow routes and before the holes:

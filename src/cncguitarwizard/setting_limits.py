@@ -41,7 +41,8 @@ MORE_THAN_0: frozenset[str] = frozenset(
     body_thickness body_neck_pocket_depth body_pickup_route_depth
     body_pickup_screw_recess_diameter body_heel_relief_depth
     body_heel_relief_reach body_rear_cavity_top_wall body_cover_recess_depth
-    body_pickguard_thickness body_pickup_frame_thickness body_carve_depth
+    body_pickguard_thickness body_pickup_frame_thickness
+    body_neck_pickup_ring_width body_carve_depth
     body_carve_rim body_top_step_height body_engraving_depth
     body_engraving_spacing body_battery_count body_battery_cavity_length
     body_battery_cavity_width body_battery_cavity_depth

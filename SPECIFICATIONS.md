@@ -541,6 +541,16 @@ vieressäkin. Runkoeditorissa kehyksen pisteitä
 raahataan (reunaa klikkaamalla lisätään piste, Alt/oikea klikkaus
 poistaa), ja tyylin vaihto palauttaa tyylin oman muodon.
 
+Kaulamikin kehys kaulan vasteena (`body_neck_pickup_against_neck`,
+oletuksena pois): kaulahumbuckerin kehys nojaa otelaudan päähän ja määrää
+kaulan paikan ja mensuurin kaulataskun päätyseinän sijaan. Kaulatasku jatkuu
+kehyksen alla mikin koloon (`Neck pocket opening`, taskun levyinen ja
+syvyinen), joten terä ei jätä taskuun pyöreitä kulmia. Mikin paikka lasketaan
+kehyksestä: tässä leikattu kehys omalla reunallaan, ostettu kehys puolella
+leveydestään kielten suunnassa (`body_neck_pickup_ring_width`, 45 mm).
+Vaatii suoran kannan taskussa ja humbuckerin kaulamikiksi; muuten asetus ei
+tee mitään.
+
 Valinnainen liekkikuvioinen hihnanohjain (strap guide, `body_strap_guide`,
 oletuksena pois) ruuvataan rungon taakse: hihna kulkee takapintaa pitkin
 sen alta eikä roiku reunan hihnanapista. Tyyli on Design by Jone -kitaran

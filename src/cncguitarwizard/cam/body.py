@@ -397,7 +397,16 @@ def plan_body_machining(
             *body.wire_notes,
             *_narrow_notes(top_narrow, parameters, "Body_top_small_holes"),
             *_corner_notes(top_corners, parameters, "Body_top_small_holes"),
-            *_heel_corner_notes(body.neck_pocket, parameters),
+            *(
+                _heel_corner_notes(body.neck_pocket, parameters)
+                if body.pocket_opening is None
+                else (
+                    "The neck pocket runs on into the neck pickup's route: the "
+                    "pickup's frame, screwed to the top, stops the neck, so its "
+                    "place sets the scale length. Screw it on first and push "
+                    "the fretboard's end against it.",
+                )
+            ),
         ),
         reference_points,
         fixture=TOP_FIXTURE,

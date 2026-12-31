@@ -219,6 +219,20 @@ def frame_outline(
     )
 
 
+def nearest_the_neck(outline: Sequence[Point2D], half_width: float) -> float:
+    """Return where a frame's edge lies nearest the neck, along it, within
+    ``half_width`` of the centreline (a horn beside the neck left out)."""
+    nearest = math.inf
+    for a, b in zip(outline, (*outline[1:], outline[0]), strict=True):
+        if abs(a.y) <= half_width:
+            nearest = min(nearest, a.x)
+        for side in (-half_width, half_width):
+            if (a.y - side) * (b.y - side) < 0.0:
+                along = (side - a.y) / (b.y - a.y)
+                nearest = min(nearest, a.x + (b.x - a.x) * along)
+    return nearest
+
+
 @dataclass(frozen=True, slots=True)
 class PickupFrame:
     """One humbucker's frame.

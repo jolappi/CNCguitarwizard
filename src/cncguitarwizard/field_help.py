@@ -552,6 +552,17 @@ FIELD_HELP: dict[str, str] = {
         "How far the neck pickup's centre sits from the neck's heel end "
         "toward the bridge, in mm."
     ),
+    "body_neck_pickup_against_neck": (
+        "The neck humbucker's frame lies against the fretboard's end and stops "
+        "the neck, setting the scale length, in place of the neck pocket's end "
+        "wall. The pocket runs on into the pickup's route under the frame, so "
+        "no round corners are left in it."
+    ),
+    "body_neck_pickup_ring_width": (
+        "Your pickup ring's width along the strings, in mm: half of it sets the "
+        "neck pickup's place behind the neck. Measure the ring itself. A frame "
+        "cut here (Pickup frame) brings its own width."
+    ),
     "body_bridge_pickup_offset": (
         "How far the bridge pickup's centre sits ahead of the bridge's scale "
         "line, in mm; it moves further forward by itself to keep "
