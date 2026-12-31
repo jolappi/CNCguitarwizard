@@ -134,8 +134,12 @@ def test_build_writes_gcode_and_toolpath_previews_for_every_part(
     assert neck["blank"] == "solid"
     assert neck["laminated"]["headstock_block_mm"]["thickness"] == 20.0
     # The least blank, beside the one with waste to clamp all round.
-    length, width = neck["least_mm"]
-    assert length <= neck["length_mm"] and width < neck["width_mm"] - 50.0
+    for part, less in (("Neck", 50.0), ("Fretboard", 50.0), ("Body", 10.0)):
+        stock = report["stock"][part]
+        length, width = stock["least_mm"]
+        assert length <= stock["length_mm"], part
+        assert width < stock["width_mm"] - less, part
+    assert "least_mm" not in report["stock"]["Inlays"]
     assert len(report["stock"]["Fretboard"]["index_pins_model_xy"]) == 2
 
 

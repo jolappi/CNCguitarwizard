@@ -117,12 +117,14 @@ class BodyMachiningPlan:
         core_small_routes: The core's routes too narrow for the main tool,
             and its routes' corners (``corner_cleanup``), cut with the
             small end mill after ``core_top``, or ``None``.
-        stock_length: Minimum blank length along X.
-        stock_width: Minimum blank width along Y.
+        stock_length: Blank length along X, with waste for clamps.
+        stock_width: Blank width along Y, with waste for clamps.
         stock_thickness: Blank thickness (the body thickness).
         origin_x: Model X of the work origin (index pin 1).
         origin_y: Model Y of the work origin.
         index_pin_positions: Both dowel centres in the model frame.
+        least_stock: The least blank the cuts and the dowels need, or
+            ``None`` for a part cut from another's (``fixture``).
     """
 
     index_pins: Setup
@@ -150,6 +152,7 @@ class BodyMachiningPlan:
     core_index_pins: Setup | None = None
     core_top: Setup | None = None
     core_small_routes: Setup | None = None
+    least_stock: StockBounds | None = None
 
     @property
     def setups(self) -> tuple[Setup, ...]:
@@ -226,6 +229,19 @@ def plan_body_machining(
             stock,
             pin_axis_y,
         )
+    # The outline's own cut is all a program needs of the waste.
+    least = (
+        StockBounds.least(
+            body.outline.points, parameters.tool_diameter, pins, parameters
+        )
+        if fixture is None
+        else None
+    )
+    least_notes = (
+        ()
+        if least is None
+        else (least.least_note(pins[0], "in the waste no program cuts"),)
+    )
     origin_x, origin_y = pins[0]
     reference_points = tuple((x - origin_x, y - origin_y) for x, y in pins[1:])
 
@@ -258,17 +274,19 @@ def plan_body_machining(
                 else "Both dowels sit in the waste ahead of and behind the part, "
                 "on a line along its middle, so they never end up in it."
             ),
-            f"Blank: at least {stock.length:.0f} x {stock.width:.0f} x "
-            f"{body.thickness:g} mm; pin 1 is "
+            f"Blank: {stock.length:.0f} x {stock.width:.0f} x "
+            f"{body.thickness:g} mm, with {parameters.stock_margin:g} mm of "
+            "waste round the part for clamps; pin 1 is "
             f"{pins[0][0] - stock.min_x:.1f} mm from the nut-end edge "
             "on the centerline.",
+            *least_notes,
             *_cap_notes(body),
             "Insert both dowels after this program before running Body_top.",
         ),
         reference_points,
     )
     core_pins, core_top, core_small = _core_setups(
-        body, pins, stock, top_frame, parameters
+        body, pins, stock, least_notes, top_frame, parameters
     )
 
     # A route the main tool fits nowhere in (a wire channel, the truss
@@ -649,6 +667,7 @@ def plan_body_machining(
         core_index_pins=core_pins,
         core_top=core_top,
         core_small_routes=core_small,
+        least_stock=least,
     )
     return plan if prefix == "Body" else _renamed(plan, prefix)
 
@@ -673,6 +692,7 @@ def _core_setups(
     body: BodySolid,
     pins: Sequence[tuple[float, float]],
     stock: StockBounds,
+    least_notes: tuple[str, ...],
     frame: _Frame,
     parameters: MachiningParameters,
 ) -> tuple[Setup | None, Setup | None, Setup | None]:
@@ -711,9 +731,11 @@ def _core_setups(
             "The core first, its top not yet glued on: clamp it top face up on "
             "a spoilboard.",
             "Set X/Y zero at the index pin 1 position and Z zero on the core's top.",
-            f"Core blank: at least {stock.length:.0f} x {stock.width:.0f} x "
-            f"{core:g} mm; the top's blank as large and "
+            f"Core blank: {stock.length:.0f} x {stock.width:.0f} x "
+            f"{core:g} mm, with {parameters.stock_margin:g} mm of waste round "
+            "the body for clamps; the top's blank as large and "
             f"{body.cap_thickness:g} mm thick.",
+            *least_notes,
             "Insert both dowels after this program before running "
             f"{'Body_core_top' if wide else 'Body_core_small_routes'}.",
         ),

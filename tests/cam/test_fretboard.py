@@ -282,6 +282,21 @@ def test_every_slot_starts_one_step_into_the_radius(nut_style: str) -> None:
     assert any("not on the radiused surface" in note for note in plan.slots.notes)
 
 
+def test_the_least_blank_is_told_unless_the_blank_is_given(plan, geometry) -> None:  # type: ignore[no-untyped-def]
+    least = plan.least_stock
+    assert least is not None
+    (x1, _), (x2, _) = plan.index_pin_positions
+    assert least.length == pytest.approx(math.ceil(x2 - x1 + 22.0))
+    # The outline cutter's 6 mm each side instead of 35.
+    assert least.width == pytest.approx(plan.stock_width - 2.0 * (35.0 - 6.0), abs=2)
+    notes = " ".join(plan.index_pins.notes)
+    assert f"{least.length:.0f} x {least.width:.0f} mm is enough" in notes
+    given = plan_fretboard_machining(
+        geometry, FretboardMachiningParameters(blank_width=70.0)
+    )
+    assert given.least_stock is None
+
+
 def test_a_bought_blank_is_cut_as_it_is(geometry) -> None:  # type: ignore[no-untyped-def]
     # A 540 x 70 blank (all a tester can buy): the board centred on it,
     # the dowels still in its ends.
@@ -378,7 +393,7 @@ def test_a_blank_as_thick_as_the_board_is_enough(
     assert min(middle) == pytest.approx(-board.fret_slot_depth, abs=0.01)
     # The programs say so, and none speaks of a crown 0 mm lower.
     notes = [" ".join(setup.notes) for setup in plan.setups]
-    assert f"x {thickness:g} mm." in notes[0]
+    assert f"x {thickness:g} mm, with 35 mm of waste" in notes[0]
     assert "The crown is the blank's own top" in notes[1]
     assert "falls away either side of the crown" in notes[2]
     assert not any(" 0 mm" in note for note in notes)

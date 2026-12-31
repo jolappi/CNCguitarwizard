@@ -282,6 +282,22 @@ def test_plan_reports_a_blank_larger_than_the_outline(plan, body) -> None:  # ty
     assert plan.stock_thickness == body.thickness
 
 
+def test_the_least_blank_holds_the_outlines_cut_and_the_dowels(plan, body) -> None:  # type: ignore[no-untyped-def]
+    # Told beside the blank with 15 mm of waste for clamps all round.
+    least = plan.least_stock
+    assert least is not None
+    assert least.length < plan.stock_length and least.width < plan.stock_width
+    for point in body.outline.points:
+        assert least.min_x + 6.0 <= point.x <= least.max_x - 6.0
+        assert least.min_y + 6.0 <= point.y <= least.max_y - 6.0
+    for x, y in plan.index_pin_positions:
+        assert least.min_x + 11.0 <= x <= least.max_x - 11.0
+        assert least.min_y + 11.0 <= y <= least.max_y - 11.0
+    notes = " ".join(plan.index_pins.notes)
+    assert "15 mm of waste" in notes
+    assert f"{least.length:.0f} x {least.width:.0f} mm is enough" in notes
+
+
 def test_plan_rejects_an_index_pin_outside_the_blank(body) -> None:
     with pytest.raises(ToolpathError, match="outside the blank"):
         plan_body_machining(

@@ -1158,19 +1158,18 @@ def plan_neck_machining(
     least = (
         StockBounds.least(outline, groove, pins, flat) if scarf is None else None
     )
-    least_notes: tuple[str, ...] = ()
-    if least is not None:
-        low, high = math.ceil(origin_y - least.min_y), math.ceil(least.max_y - origin_y)
-        least_notes = (
+    least_notes = (
+        ()
+        if least is None
+        else (
             f"That leaves {flat.stock_margin:g} mm of waste round the neck for "
-            "clamps. Held by vacuum, by tape or by screws sunk in the corners "
-            "beside the headstock's tip, which no program cuts, it needs none: "
-            f"{math.ceil(least.length)} x {low + high} mm is enough for the cuts "
-            f"and the dowels, the dowels' line {low} mm from one edge and {high} "
-            "mm from the other, as the plots show. No waste is left at the "
-            "widest point then: a few millimetres more a side keep it in one "
-            "piece.",
+            "clamps.",
+            least.least_note(
+                pins[0],
+                "in the corners beside the headstock's tip, which no program cuts",
+            ),
         )
+    )
     # The back's programs: one with the ball nose alone, else two.
     first_back = "Neck_back" if parameters.back_cut == "ball" else "Neck_back_rough"
     last_back = "Neck_back" if parameters.back_cut == "ball" else "Neck_back_finish"

@@ -296,8 +296,11 @@ the top in one fixturing.
 
 **The blank.** Left to the build, it is the board's outline with
 `flat.stock_margin` (35 mm) of waste on every side, lengthened where the
-dowels need it (531 × 126 mm on the default board). A bought blank is
-given instead (`blank_length`, `blank_width`; in the machining form
+dowels need it (531 × 126 mm on the default board). The least one, the
+outline cutter's width round the board and `stock_edge_margin` past each
+dowel's hole (`FretboardMachiningPlan.least_stock`), is told beside it for a
+blank held by vacuum or tape; the untouched top to set Z zero on is then
+only at its ends. A bought blank is given instead (`blank_length`, `blank_width`; in the machining form
 `fretboard_blank_length`, `fretboard_blank_width`), the board centred on
 it; a board longer or wider than it is refused, naming both. Its
 thickness (`blank_thickness`, form `fretboard_blank_thickness`) is the

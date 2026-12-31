@@ -106,8 +106,8 @@ def test_the_least_blank_holds_every_cut_and_dowel(plan) -> None:  # type: ignor
     # 3 + 8 mm (dowel radius, edge margin) past each dowel; the groove's
     # 6.5 mm beside the neck.
     (x1, _), (x2, _) = plan.index_pin_positions
-    assert least.length == pytest.approx(x2 - x1 + 22.0)
-    assert least.width == pytest.approx(plan.stock_width - 2.0 * (35.0 - 6.5))
+    assert least.length == pytest.approx(math.ceil(x2 - x1 + 22.0))
+    assert least.width == pytest.approx(plan.stock_width - 2.0 * (35.0 - 6.5), abs=2)
     for setup in plan.setups:
         mirror = -1.0 if "_back" in setup.name else 1.0
         for path in setup.toolpaths:
@@ -126,8 +126,9 @@ def test_the_least_blank_holds_every_cut_and_dowel(plan) -> None:  # type: ignor
                 if not move.rapid and move.z < -0.1:
                     x, y = plan.origin_x + move.x, plan.origin_y + mirror * move.y
                     assert math.hypot(x - corner.x, abs(y) - corner.y) > 9.0 + 3.0
-    size = f"{math.ceil(least.length)} x "
-    assert any("35 mm of waste" in n and size in n for n in plan.index_pins.notes)
+    notes = " ".join(plan.index_pins.notes)
+    assert "35 mm of waste" in notes
+    assert f"{least.length:.0f} x {least.width:.0f} mm is enough" in notes
 
 
 def test_the_least_blank_says_where_a_one_sided_headstocks_dowels_go() -> None:

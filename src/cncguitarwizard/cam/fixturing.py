@@ -2,6 +2,7 @@
 
 from __future__ import annotations
 
+import math
 from collections.abc import Sequence
 from dataclasses import dataclass
 
@@ -41,15 +42,32 @@ class StockBounds:
     ) -> StockBounds:
         """Return the least blank: what the cutters take round ``outline``
         (``reach`` past it) and the dowels, each ``stock_edge_margin``
-        inside its edge, with no waste to clamp."""
+        inside its edge, with no waste to clamp. Its edges are whole
+        millimetres from the first dowel."""
         around = cls.around(outline, reach)
         edge = _pin_edge(parameters)
         xs, ys = zip(*pins, strict=True)
+        x, y = pins[0]
         return cls(
-            min(around.min_x, min(xs) - edge),
-            min(around.min_y, min(ys) - edge),
-            max(around.max_x, max(xs) + edge),
-            max(around.max_y, max(ys) + edge),
+            x - math.ceil(x - min(around.min_x, min(xs) - edge)),
+            y - math.ceil(y - min(around.min_y, min(ys) - edge)),
+            x + math.ceil(max(around.max_x, max(xs) + edge) - x),
+            y + math.ceil(max(around.max_y, max(ys) + edge) - y),
+        )
+
+    def least_note(self, pin: tuple[float, float], screws: str) -> str:
+        """Return what a part's notes say of its least blank (``least``):
+        its size, where the first dowel goes on it, and where ``screws``
+        may go."""
+        x, y = pin
+        return (
+            f"Held by vacuum, by tape or by screws sunk {screws}, it needs no "
+            f"room for clamps: {self.length:.0f} x {self.width:.0f} mm is enough "
+            f"for the cuts and the dowels, pin 1 {x - self.min_x:.0f} mm from "
+            f"its nut end and the dowels' line {y - self.min_y:.0f} mm from one "
+            f"edge and {self.max_y - y:.0f} mm from the other, as the plots show. "
+            "No waste is left at the widest point then: a few millimetres more "
+            "a side keep it in one piece."
         )
 
     @property

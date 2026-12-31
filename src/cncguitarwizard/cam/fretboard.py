@@ -246,7 +246,9 @@ class FretboardMachiningPlan:
     ``None``; ``nut_end`` what the outline program cuts at the nut before
     the outline itself (a locking nut's shelf, a slotted nut's slope), and
     ``nut_end_notes`` its notes — a one-piece neck's top program cuts them
-    (``plan_neck_machining``).
+    (``plan_neck_machining``). ``least_stock`` is the least blank the cuts
+    and the dowels need, without the waste for clamps of ``stock_length``
+    and ``stock_width``; ``None`` for a blank of a given size.
     """
 
     index_pins: Setup
@@ -265,6 +267,7 @@ class FretboardMachiningPlan:
     scallops: Setup | None = None
     nut_end: tuple[Toolpath, ...] = ()
     nut_end_notes: tuple[str, ...] = ()
+    least_stock: StockBounds | None = None
 
     @property
     def setups(self) -> tuple[Setup, ...]:
@@ -465,13 +468,31 @@ def plan_fretboard_machining(
         )
     else:
         blank_note = (
-            f"Blank: at least {stock.length:.0f} x {stock.width:.0f} x "
-            f"{blank_thickness:g} mm."
+            f"Blank: {stock.length:.0f} x {stock.width:.0f} x "
+            f"{blank_thickness:g} mm, with {flat.stock_margin:g} mm of waste "
+            "round the board for clamps."
         )
+    # The least one, unless its size is given or it is the neck's own top.
+    least = (
+        None
+        if given or carrier is not None or origin is not None
+        else StockBounds.least(outline, 2.0 * radius, pins, flat)
+    )
     if carrier is None:
         fixing: tuple[str, ...] = (
             "Clamp the blank glue face down on a spoilboard.",
             blank_note,
+            *(
+                (
+                    least.least_note(
+                        pins[0], "at its ends beside the dowels, which no program cuts"
+                    ),
+                    "On that least blank the untouched top to set Z zero on is at "
+                    "its ends, beside the dowels.",
+                )
+                if least is not None
+                else ()
+            ),
         )
     else:
         fixing = (
@@ -907,6 +928,7 @@ def plan_fretboard_machining(
         stock_length=stock.length,
         stock_width=stock.width,
         stock_thickness=blank_thickness,
+        least_stock=least,
         origin_x=origin_x,
         origin_y=origin_y,
         index_pin_positions=pins,

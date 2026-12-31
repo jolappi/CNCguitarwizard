@@ -4,7 +4,6 @@ from __future__ import annotations
 
 import hashlib
 import json
-import math
 import os
 import shutil
 import subprocess
@@ -472,6 +471,19 @@ class Prototype001Build:
                     "diagonal_deg": fit.ways.diagonal,
                 },
             }
+            least = (
+                plan.least_stock
+                if isinstance(
+                    plan, BodyMachiningPlan | NeckMachiningPlan | FretboardMachiningPlan
+                )
+                else None
+            )
+            if least is not None:
+                # Without waste for clamps: what the cuts and dowels need.
+                self._stock_report[part]["least_mm"] = [
+                    round(least.length),
+                    round(least.width),
+                ]
             if part == "Body" and body.cap_thickness:
                 # Glued up from two blanks as long and wide as the whole.
                 self._stock_report[part]["separate_top"] = {
@@ -483,14 +495,6 @@ class Prototype001Build:
                 # glued under the headstock end (none needed when flat).
                 block = plan.headstock_block
                 scarf = plan.scarf
-                least = plan.least_stock
-                if least is not None:
-                    # Without waste to clamp: what the cuts and dowels need.
-                    self._stock_report[part]["least_mm"] = [
-                        math.ceil(least.length),
-                        math.ceil(origin_y - least.min_y)
-                        + math.ceil(least.max_y - origin_y),
-                    ]
                 self._stock_report[part]["blank"] = (
                     "scarf"
                     if scarf is not None

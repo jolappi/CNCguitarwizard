@@ -68,6 +68,13 @@ pin 1 in the horn gap stays. Explicit `index_pin_positions` are accepted
 but checked the same way.
 `build.json` records the positions in model and machine coordinates.
 
+The blank leaves `stock_margin` (15 mm) of waste round the body for clamps.
+The least one the outline's cut and the dowels need
+(`BodyMachiningPlan.least_stock`, `StockBounds.least`), enough for a blank
+held by vacuum, tape or screws in the waste no program cuts, is told beside
+it in the summary and in `Body_index_pins`' notes, with where the dowels
+go on it.
+
 Because the dowels are in the waste frame, the holding tabs on the final
 profile passes are what keep the body located until the very end.
 Because the flip is about the centerline, a model point `(x, y)` becomes
