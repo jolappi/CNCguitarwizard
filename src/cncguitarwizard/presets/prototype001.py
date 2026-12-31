@@ -1015,6 +1015,13 @@ class Prototype001Parameters:
     # heel's on the centre), and so does a fretboard reaching the heel's
     # end. Not for a neck run through the body.
     neck_heel_end: Literal["square", "round"] = "square"
+    # heel_corner_radius: how round a square heel end's two corners are. The
+    # cutter leaves its own radius in the neck pocket's corners (3 mm under
+    # a 6 mm end mill), where a sharp-cornered heel does not go down: the
+    # default clears a 6 mm and a 1/4 in one. The pocket's corners follow it
+    # its clearance out; the fretboard stays square and covers them. 0:
+    # sharp, for a pocket whose corners are cut out (corner_cleanup).
+    heel_corner_radius: float = 3.5
     fretboard_end_extension: float = 4.0
     # fretboard_end: where the board ends toward the body. "fret": leaning
     # with the last fret, fretboard_end_extension past it (a fanned or
@@ -2289,8 +2296,9 @@ class Prototype001Parameters:
         the nut tapering to ``last_fret_width`` at the last fret, then
         ``heel_width`` to the heel end. Every side wall sits
         ``body_neck_pocket_clearance`` outside the neck; a round heel's end
-        (``neck_heel_end``) is followed that far out too, the pocket's end
-        touching the heel's on the centre.
+        (``neck_heel_end``) or a square one's rounded corners
+        (``heel_corner_radius``) are followed that far out too, the
+        pocket's end touching the heel's on the centre.
         """
         start = heel_end - self.body_neck_pocket_length
         lane = max(outline.heel_width, outline.last_fret_width) / 2.0
@@ -2339,15 +2347,16 @@ class Prototype001Parameters:
             stations.append((heel_end, outline.heel_width / 2.0))
         lower = [Point2D(x, -(half + clearance)) for x, half in stations]
         upper = [Point2D(x, half + clearance) for x, half in reversed(stations)]
-        # Round, its end the heel's offset by the clearance, held at the
-        # heel end.
+        # Round, or its corners, the heel's offset by the clearance, held at
+        # the heel end.
         radius = outline.heel_end_radius
+        corner = outline.heel_corner_radius
         return clip_to_heel_end(
             lower + upper,
             heel_end,
             outline.heel_width / 2.0 + clearance,
             radius + clearance if radius else 0.0,
-            outline.heel_corner_radius + clearance,
+            corner + clearance if corner else 0.0,
         )
 
     def _headstock_layout(self) -> _HeadstockLayout:
@@ -4562,14 +4571,17 @@ class Prototype001Parameters:
         """Return the neck's plan outline (cheap: no surfaces are built).
 
         A neck run through the body has no heel end to round: its end is
-        square whatever ``neck_heel_end`` says (setting_conditions).
+        square and sharp whatever ``neck_heel_end`` and
+        ``heel_corner_radius`` say (setting_conditions).
 
         Raises:
-            NeckGeometryError: For an unknown ``neck_heel_end``.
+            NeckGeometryError: For an unknown ``neck_heel_end``, or corners
+                rounder than the heel is wide.
         """
         if self.neck_heel_end not in ("square", "round"):
             raise NeckGeometryError('neck_heel_end must be "square" or "round".')
         round_end = self.neck_heel_end == "round" and not self.neck_runs_through
+        corner = FENDER_HEEL_CORNER_RADIUS if round_end else self.heel_corner_radius
         return NeckOutline(
             self.centre_scale,
             self.fret_count,
@@ -4578,7 +4590,7 @@ class Prototype001Parameters:
             self.heel_width,
             self.neck_end_length,
             FENDER_HEEL_END_RADIUS if round_end else 0.0,
-            FENDER_HEEL_CORNER_RADIUS if round_end else 0.0,
+            0.0 if self.neck_runs_through else corner,
             self.frets_per_octave,
             fretboard_to_heel_end=self.board_to_heel_end,
             # A heel wider than the taper: the neck and its board flare

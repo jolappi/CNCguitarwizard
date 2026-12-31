@@ -36,9 +36,21 @@ from .engraving import engraving_path, engraving_tool
 from .exceptions import ToolpathError
 from .fixturing import StockBounds, resolve_index_pins
 from .gcode import Setup
-from .operations import clean_corners, depth_levels, drill, pocket, profile
+from .operations import (
+    CORNER_TOLERANCE,
+    clean_corners,
+    depth_levels,
+    drill,
+    pocket,
+    profile,
+)
 from .parameters import MachiningParameters
-from .planar import PolygonIndex, offset_polygon, simplified
+from .planar import (
+    PolygonIndex,
+    distance_to_boundary,
+    offset_polygon,
+    simplified,
+)
 from .surfacing import (
     OffsetGrid,
     SampledSurface,
@@ -385,6 +397,7 @@ def plan_body_machining(
             *body.wire_notes,
             *_narrow_notes(top_narrow, parameters, "Body_top_small_holes"),
             *_corner_notes(top_corners, parameters, "Body_top_small_holes"),
+            *_heel_corner_notes(body.neck_pocket, parameters),
         ),
         reference_points,
         fixture=TOP_FIXTURE,
@@ -1505,6 +1518,30 @@ def _corner_notes(
         f"The {parameters.tool_diameter:g} mm end mill leaves its radius in the "
         f"corners; {program} cuts them down to the "
         f"{parameters.small_hole_tool_diameter:g} mm one's: {names}.",
+    )
+
+
+def _heel_corner_notes(
+    neck_pocket: Cavity | None, parameters: MachiningParameters
+) -> tuple[str, ...]:
+    """Return a note when the main tool leaves the neck pocket's two end
+    corners rounder than the heel they take, and nothing cuts them out: the
+    neck would stand on them. None otherwise."""
+    if neck_pocket is None or parameters.corner_cleanup != "none":
+        return ()
+    radius = parameters.tool_radius
+    reached = offset_polygon(neck_pocket.outline, radius, inward=True)
+    if not reached or all(
+        distance_to_boundary(point, reached) <= radius + CORNER_TOLERANCE
+        for point in neck_pocket.outline
+        if point.x > neck_pocket.max_x - radius
+    ):
+        return ()
+    return (
+        f"The {parameters.tool_diameter:g} mm end mill leaves the neck pocket's "
+        f"end corners {radius:g} mm round, rounder than the heel's, and the neck "
+        f"would stand on them: set heel_corner_radius to {radius:g} or more, or "
+        "corner_cleanup to the neck pocket's.",
     )
 
 

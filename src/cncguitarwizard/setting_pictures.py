@@ -104,7 +104,8 @@ SETTING_PICTURES: dict[str, SettingPicture] = {
     ),
     **_same(
         "plan",
-        "final_fret_width neck_joint neck_heel_end set_neck_glue_gap heel_width "
+        "final_fret_width neck_joint neck_heel_end heel_corner_radius "
+        "set_neck_glue_gap heel_width "
         "heel_mounting_length heel_length heel_nose_radius heel_block_overlap "
         "heel_root_length heel_scoop_depth heel_root_center_extension "
         "heel_root_style heel_root_flat_points heel_root_neck_points",

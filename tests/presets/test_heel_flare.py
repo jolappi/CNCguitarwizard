@@ -43,7 +43,8 @@ def test_a_wider_heel_flares_the_neck_and_its_board_together() -> None:
     assert pocket is not None
     clearance = Prototype001Parameters().body_neck_pocket_clearance
     for point in pocket.outline:
-        if flare.start <= point.x < heel_end - 1.0:
+        # Up to the heel's rounded corners.
+        if flare.start <= point.x < heel_end - 4.0:
             assert abs(point.y) - outline.half_width_at(point.x) == pytest.approx(
                 clearance
             )

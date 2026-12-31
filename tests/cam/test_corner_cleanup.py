@@ -66,7 +66,8 @@ def _nearest(path: Toolpath, corner: Point2D, z: float) -> float:
 
 @pytest.fixture(scope="module")
 def body() -> BodySolid:
-    return Prototype001Parameters().build().body
+    """A body whose pocket takes a heel with sharp corners."""
+    return replace(Prototype001Parameters(), heel_corner_radius=0.0).build().body
 
 
 def test_a_square_pocket_s_corners_are_cut_down_to_the_small_radius() -> None:

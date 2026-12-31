@@ -41,6 +41,25 @@ assert round(2 * outline.half_width_at(outline.heel_end_position), 6) == 58.0
 assert outline.heel_flare.start == outline.heel_end_position - 54.0
 ```
 
+## A square heel's corners
+
+An end mill leaves its own radius in the neck pocket's inside corners, and
+a heel with sharp corners stands on that wood instead of going down. The
+Prototype001 preset rounds a square heel's two corners by
+`heel_corner_radius` (3.5 mm, enough for a 6 mm and a 1/4 in end mill; 0
+leaves them sharp, for a pocket whose corners are cut out with
+`corner_cleanup`). `NeckOutline` takes it with `heel_end_radius` 0. The
+pocket's corners follow it, its clearance out, and the FreeCAD neck is cut
+to it. A fretboard glued on stays square and covers the corners; one cut
+from the neck's own wood is rounded with it. Under a bigger end mill than
+the corners take, `Body_top`'s notes say what to set.
+
+```python
+outline = NeckOutline(609.6, 24, 42.0, 56.0, 56.0, 4.0, heel_corner_radius=3.5)
+assert outline.heel_end_inset(24.0) == 0.0
+assert round(outline.heel_end_inset(28.0), 2) == 3.5
+```
+
 ## A round heel end
 
 The heel ends square across the neck (a Telecaster's), or round as a

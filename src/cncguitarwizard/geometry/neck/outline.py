@@ -1,9 +1,10 @@
 """Top-view outline geometry for a guitar neck and heel.
 
-A heel ends square across the neck, or round as Fender's Stratocaster
-heel does: a long, shallow arc across its end blended into each side by
-a small corner radius (``heel_end_curve``), its pocket and fretboard end
-following it.
+A heel ends square across the neck, its corners rounded as the cutter
+leaves its pocket's, or round as Fender's Stratocaster heel does: a long,
+shallow arc across its end blended into each side by a small corner
+radius (``heel_end_curve``). Its pocket follows it, and the fretboard's
+end follows a round one.
 """
 
 from __future__ import annotations
@@ -64,8 +65,9 @@ def heel_end_curve(
 ) -> tuple[Point2D, ...]:
     """Return a heel's end in plan, from its -Y side round to its +Y side.
 
-    Square (``end_radius`` 0): its two corners at ``end_x``. Round: an arc
-    of ``end_radius`` across the end through (``end_x``, 0), blended into
+    Square (``end_radius`` 0): its two corners at ``end_x``, each rounded
+    by ``corner_radius`` unless that is 0 too. Round: an arc of
+    ``end_radius`` across the end through (``end_x``, 0), blended into
     each side by a fillet of ``corner_radius``; the first and last points
     are where the fillets meet the sides, ``half_width`` off the centre.
 
@@ -73,16 +75,28 @@ def heel_end_curve(
         NeckGeometryError: For an end radius not more than the half-width,
             or a corner radius not positive and under the half-width.
     """
-    if end_radius == 0.0:
+    if end_radius == corner_radius == 0.0:
         return (Point2D(end_x, -half_width), Point2D(end_x, half_width))
+    if not (math.isfinite(corner_radius) and 0.0 < corner_radius < half_width):
+        raise NeckGeometryError(
+            "The heel's corner radius (heel_corner_radius) must be positive and "
+            "under half the heel's width."
+        )
+    if end_radius == 0.0:
+        quarter = [
+            math.pi / 2.0 * k / HEEL_END_SAMPLES for k in range(HEEL_END_SAMPLES + 1)
+        ]
+        side = [
+            Point2D(
+                end_x - corner_radius * (1.0 - math.sin(a)),
+                half_width - corner_radius * (1.0 - math.cos(a)),
+            )
+            for a in quarter
+        ]
+        return (*(Point2D(p.x, -p.y) for p in side), *reversed(side))
     if not (math.isfinite(end_radius) and end_radius > half_width):
         raise NeckGeometryError(
             "A round heel end's radius must be more than half the heel's width."
-        )
-    if not (math.isfinite(corner_radius) and 0.0 < corner_radius < half_width):
-        raise NeckGeometryError(
-            "A round heel end's corner radius must be positive and under half "
-            "the heel's width."
         )
     centre_x = end_x - end_radius
     # Each fillet's centre: its radius in from the side, and that much
@@ -119,18 +133,19 @@ def clip_to_heel_end(
     corner_radius: float,
     square_too: bool = False,
 ) -> tuple[Point2D, ...]:
-    """Return a plan polygon cut back to a round heel end.
+    """Return a plan polygon cut back to a heel end.
 
     Whatever lies past the end (``heel_end_curve``) is cut away; the
     polygon must lie within ``half_width`` of the centre. It is the
-    polygon itself for a square end, or, ``square_too``, cut square at
-    ``end_x``. A point is never given twice: a corner on a clipping line
-    comes out of the clip once more where its edge crosses the line, a
-    hair away, and the edge between the two would have no direction to
-    offset along (an offset of it, a toolpath, would spike).
+    polygon itself for a square end with sharp corners (both radii 0),
+    or, ``square_too``, cut square at ``end_x``. A point is never given
+    twice: a corner on a clipping line comes out of the clip once more
+    where its edge crosses the line, a hair away, and the edge between the
+    two would have no direction to offset along (an offset of it, a
+    toolpath, would spike).
     """
     far = min(p.x for p in polygon) - 1.0
-    if end_radius == 0.0:
+    if end_radius == corner_radius == 0.0:
         if not square_too:
             return tuple(polygon)
         reach = half_width + max(abs(p.y) for p in polygon)
@@ -177,9 +192,10 @@ def heel_end_inset(
 ) -> float:
     """Return how far short of its end, on the centre, a heel ends at ``y``.
 
-    Nothing for a square end; past the sides, as at them.
+    Nothing for a square end but at its rounded corners; past the sides,
+    as at them.
     """
-    if end_radius == 0.0:
+    if end_radius == corner_radius == 0.0:
         return 0.0
     end = heel_end_curve(0.0, half_width, end_radius, corner_radius)
     y = min(abs(y), half_width)
@@ -213,8 +229,8 @@ class NeckOutline:
         heel_length: Heel length after the final fret in millimetres.
         heel_end_radius: The heel end's arc across it, or 0 for a square
             end (see ``heel_end_curve``).
-        heel_corner_radius: A round heel end's corners, blending its arc
-            into the sides.
+        heel_corner_radius: The heel end's corners: a round one's, blending
+            its arc into the sides, or a square one's (0: sharp).
         fretboard_to_heel_end: The fretboard runs on past the heel's end
             and is cut back to it (``trimmed``), square or round, so it
             covers the heel and goes no further (``fretboard_end``
@@ -365,7 +381,7 @@ class NeckOutline:
 
     def heel_end_inset(self, y: float) -> float:
         """Return how far short of the heel end, on the centre, it ends at
-        ``y`` (nothing for a square end)."""
+        ``y`` (nothing for a square end, but at its rounded corners)."""
         return heel_end_inset(
             y, self.heel_width / 2.0, self.heel_end_radius, self.heel_corner_radius
         )
@@ -373,13 +389,14 @@ class NeckOutline:
     def trimmed(self, polygon: Sequence[Point2D]) -> tuple[Point2D, ...]:
         """Return a plan polygon (the fretboard's) cut back to a round heel
         end; itself for a square end, or cut square at it when the board
-        runs on to it (``fretboard_to_heel_end``)."""
+        runs on to it (``fretboard_to_heel_end``). A square end's rounded
+        corners stay under the board, which covers them."""
         return clip_to_heel_end(
             polygon,
             self.heel_end_position,
             self.heel_width / 2.0,
             self.heel_end_radius,
-            self.heel_corner_radius,
+            self.heel_corner_radius if self.heel_end_radius else 0.0,
             square_too=self.fretboard_to_heel_end,
         )
 

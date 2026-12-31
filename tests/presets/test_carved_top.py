@@ -70,7 +70,9 @@ def test_the_pickups_bridge_and_pocket_sit_on_the_plateau() -> None:
 
         return min(segment(a, b) for a, b in zip(outline, (*outline[1:], outline[0])))
 
-    clear = carve.edge_rim + CELL + PLATEAU_EDGE_FALL
+    # One cell more: the top between the grid's points is drawn from the
+    # points round it, so it falls up to a cell past where the plateau ends.
+    clear = carve.edge_rim + 2.0 * CELL + PLATEAU_EDGE_FALL
     for cavity in flat:
         for point in cavity.outline:
             # Inside the body the features are flat; only by the neck

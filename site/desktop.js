@@ -294,6 +294,7 @@
       "neck_joint",
       "nut_width", "final_fret_width", "first_fret_thickness", "twelfth_fret_thickness",
       "heel_thickness", "heel_width", "heel_mounting_length", "heel_root_style", "neck_heel_end",
+      "heel_corner_radius",
       "neck_angle", "set_neck_glue_gap", "neck_through_width", "neck_through_heel_ramp",
       "neck_profile_exponent", "headstock_thickness", "neck_carbon_rods", "neck_carbon_rod_size",
       "fretboard_one_piece", "truss_rod_install", "truss_rod_profile", "truss_rod_rod_length",

@@ -126,8 +126,11 @@ leaves its radius in the inside corners (6 mm under a 12 mm end mill;
 The main tool leaves its own radius in every inside corner: 3 mm under
 the default 6 mm end mill, 6 mm under a 12 mm one. Most routes do not
 mind (a pickup's ring, a cavity's cover or the pickguard hides them), but
-a square heel, or a set neck's tenon, will not sit right down in its
-pocket. `corner_cleanup` has the small end mill cut those corners down to
+a heel with sharp corners will not sit right down in its pocket. The
+heel's own corners are rounded for that (`heel_corner_radius`, 3.5 mm: see
+[Neck outline](../geometry/03_neck_outline.md)); where the main tool
+leaves the pocket's rounder than the heel's, `Body_top`'s notes say so.
+For sharp corners, `corner_cleanup` has the small end mill cut those corners down to
 its own radius (1.5 mm under the default 3 mm one), in the face's
 small-drill program after the narrow routes and before the holes:
 

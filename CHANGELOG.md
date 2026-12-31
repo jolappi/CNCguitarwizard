@@ -2196,6 +2196,11 @@
 
 ### Fixed
 
+- A square heel goes right down into its neck pocket: its two corners are
+  rounded (`Prototype001Parameters.heel_corner_radius`, 3.5 mm; 0 as
+  before), as the end mill leaves the pocket's. A sharp-cornered heel stood
+  on the 3 mm radius a 6 mm end mill leaves. The fretboard stays square and
+  covers them. Under a bigger end mill `Body_top`'s notes say what to set.
 - A heel or headstock root drawn aslant meets its flat in a smooth line:
   the neck's rows lie at most 1 mm apart across it (`DRAWN_ROW_GAP`). They
   lay 3 to 3.5 mm apart at the heel, so its edge was cut in steps as long,

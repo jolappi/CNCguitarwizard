@@ -810,6 +810,13 @@ FIELD_HELP: dict[str, str] = {
         " round, as on a Stratocaster. The neck pocket (and a fretboard "
         "reaching the end) follows it. Not for a neck-through."
     ),
+    "heel_corner_radius": (
+        "How round the two corners of a square neck end are, in mm, so the "
+        "neck goes right down into its pocket: the cutter leaves its own "
+        "radius in the pocket's corners. Half your end mill's diameter or "
+        "more (3.5 suits a 6 mm and a 1/4 in one, 6 a 12 mm one). The "
+        "fretboard stays square and covers them. 0: sharp corners."
+    ),
     "truss_rod_start": (
         "Where the truss rod's channel starts, measured from the nut toward"
         " the body, in mm."

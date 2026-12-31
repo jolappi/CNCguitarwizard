@@ -560,6 +560,9 @@ class FreeCADScriptExporter:
         # A round heel end cuts the neck, the fretboard and its binding
         # back to it.
         heel_trim_source = self._render_heel_end_trim(neck_surface.neck_outline)
+        heel_corner_source = self._render_heel_corners(
+            neck_surface.neck_outline, fretboard_one_piece
+        )
         board_trim_source = (
             "fretboard_shape = require_shape(\n"
             "    fretboard_shape.cut(heel_end_trim), 'round heel end on the board'\n"
@@ -945,6 +948,7 @@ class FreeCADScriptExporter:
             f"{headstock_source}"
             f"{locking_nut_screw_source}"
             f"{self._render_vintage_truss_rod(vintage_truss_rod)}"
+            f"{heel_corner_source}"
             f"{self._render_one_piece(fretboard_one_piece)}"
             f"{self._render_nut_jig(nut_jig)}"
             f"{self._render_neck_tilt(neck_tilt)}"
@@ -1052,7 +1056,7 @@ class FreeCADScriptExporter:
         left slivers of the loft's flat end beside its apex, on which a
         later boolean there (a vintage truss rod's walnut strip) failed. A
         square end cuts only a board run on to it (``fretboard_to_heel_end``):
-        all past it, the neck left as it is.
+        all past it, the neck left to ``_render_heel_corners``.
         """
         if outline.heel_end_radius == 0.0:
             if not outline.fretboard_to_heel_end:
@@ -1100,6 +1104,81 @@ class FreeCADScriptExporter:
             "    neck_shape.cut(heel_end_trim), 'round heel end'\n"
             ")\n"
         )
+
+    @staticmethod
+    def _render_heel_corners(outline: NeckOutline, one_piece: bool) -> str:
+        """Return source that rounds a square heel end's two corners ("" for
+        sharp ones, or a round end, whose own cut rounds them).
+
+        The finished neck's two edges there are filleted, the last thing
+        done to it: a cut ahead of the headstock's could make those come
+        out empty. Where the fillet fails (an Explorer's neck), each corner
+        is cut off by a prism instead, ``HEEL_CORNER_SLACK`` into the
+        neck's side and end so its faces cross the neck's. Whichever comes
+        out sound is kept; else the corners stay sharp, with a warning. A
+        board glued on stays square and covers them; one cut from the
+        neck's own wood (``one_piece``) is cut round with it.
+        """
+        radius = outline.heel_corner_radius
+        if outline.heel_end_radius != 0.0 or radius == 0.0:
+            return ""
+        half = outline.heel_width / 2.0
+        end = heel_end_curve(
+            outline.heel_end_position - HEEL_CORNER_SLACK,
+            half - HEEL_CORNER_SLACK,
+            0.0,
+            radius,
+        )
+        far = 5.0
+        arc = [(point.x, point.y) for point in end[len(end) // 2 :]]
+        high = [
+            *arc,
+            (arc[-1][0], arc[-1][1] + far),
+            (arc[0][0] + far, arc[-1][1] + far),
+            (arc[0][0] + far, arc[0][1]),
+        ]
+        # The other side's the same way round, so both extrude alike.
+        corners = [high, [(x, -y) for x, y in reversed(high)]]
+        source = (
+            "# The heel's corners, rounded as the cutter leaves the pocket's.\n"
+            f"HEEL_CORNERS = {corners!r}\n"
+            "heel_corners = Part.Compound([\n"
+            "    Part.Face(Part.makePolygon(\n"
+            "        [App.Vector(x, y, -100.0) for x, y in [*corner, corner[0]]]\n"
+            "    )).extrude(App.Vector(0.0, 0.0, 200.0))\n"
+            "    for corner in HEEL_CORNERS\n"
+            "])\n"
+            "def round_heel_corners(shape):\n"
+            '    """Return the neck with its heel\'s two corners rounded."""\n'
+            "    edges = nut_corner_edges(\n"
+            f"        shape, {outline.heel_end_position!r}, {half!r}, 0.01\n"
+            "    )\n"
+            "    for way in (\n"
+            f"        lambda: shape.makeFillet({radius!r}, edges),\n"
+            "        lambda: shape.cut(heel_corners),\n"
+            "    ):\n"
+            "        try:\n"
+            "            rounded = way()\n"
+            "        except Exception:\n"
+            "            continue\n"
+            "        if (\n"
+            "            not rounded.isNull()\n"
+            "            and rounded.isValid()\n"
+            "            and len(rounded.Solids) == len(shape.Solids)\n"
+            "        ):\n"
+            "            return rounded\n"
+            '    print("WARNING: heel corners left sharp")\n'
+            "    return shape\n"
+            "neck_feature.Shape = round_heel_corners(neck_feature.Shape)\n"
+        )
+        if one_piece:
+            source += (
+                "fretboard_feature.Shape = require_shape(\n"
+                "    fretboard_feature.Shape.cut(heel_corners),\n"
+                "    'heel corners on the board',\n"
+                ")\n"
+            )
+        return source
 
     @staticmethod
     def _render_fretboard_binding(
@@ -3293,6 +3372,11 @@ HEEL_TRIM_SLACK = 0.02
 """How far, in mm, a round heel end's trim lies past the heel's sides, and
 its curve in from the neck's end, so a cut is not left to faces that only
 touch."""
+
+HEEL_CORNER_SLACK = 0.1
+"""How far into the neck's side and end the prisms rounding a square
+heel's corners reach, in mm: at 0.02 FreeCAD's cut left a corner standing
+on some necks."""
 
 EDGE_LAYER = 1.0
 """Height of the layers a roundover or contour is modelled in, in mm."""

@@ -123,6 +123,11 @@ APPLIES_WHEN: dict[str, tuple[Condition, ...]] = {
         "body_heel_relief",
         {"neck_joint": BOLTED_OR_SET},
     ),
+    # A round end's corners are its own (Fender's).
+    **_when(
+        "heel_corner_radius",
+        {"neck_joint": BOLTED_OR_SET, "neck_heel_end": ("square",)},
+    ),
     **_when("set_neck_glue_gap", {"neck_joint": ("set",)}),
     **_when(
         "body_neck_pocket_clearance body_neck_plate body_neck_bolt_hole_diameter "
