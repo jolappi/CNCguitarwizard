@@ -405,15 +405,10 @@ reads flat right to its edge. (``PICKUP_RING_REACH``
 is the plateau's generous margin; held that wide by a cutaway it left the
 top a few mm to fall its whole height, a wall by the binding.)"""
 
-POCKET_OPENING_LAP = 13.0
-"""How far inside the neck pocket its opening into the neck pickup's route
-starts, in mm (``body_neck_pickup_against_neck``): past the corners a
-12.7 mm end mill leaves in the pocket's end and in the opening's own start,
-so between the two none is left."""
-
 ROUTE_LAP = 6.5
-"""How far into the route that opening runs, in mm: past the corners the
-same end mill leaves in the opening's end."""
+"""How far the neck pocket runs into the neck pickup's route, in mm
+(``body_neck_pickup_against_neck``): past the corners a 12.7 mm end mill
+leaves in its end."""
 
 FRAME_STOP_TOLERANCE = 0.25
 """How far from the neck's end a frame that stops the neck may lie, in mm."""
@@ -765,8 +760,6 @@ class BodyLayout:
             switched on.
         truss_rod_access: The notch past the neck pocket for a
             heel-adjusted truss rod's spoke wheel, or ``None``.
-        pocket_opening: The neck pocket run on into the neck pickup's
-            route, or ``None`` (see ``body_neck_pickup_against_neck``).
         pickguard: The pickguard, or ``None`` (its plate is also one of
             the ``controls``' covers).
         bridge_footprint: What the bridge itself covers on the top past
@@ -838,7 +831,6 @@ class BodyLayout:
     epoxy_tray: EpoxyTray | None = None
     strap_guide: FlameStrapGuide | None = None
     chambers: tuple[TracedCavity, ...] = ()
-    pocket_opening: TracedCavity | None = None
 
 
 @dataclass(frozen=True, slots=True)
@@ -2313,6 +2305,7 @@ class Prototype001Parameters:
         outline: NeckOutline,
         heel_end: float,
         body_outline: tuple[Point2D, ...] = (),
+        end: float | None = None,
     ) -> tuple[Point2D, ...]:
         """Return the pocket polygon: the neck's own outline plus clearance.
 
@@ -2326,7 +2319,8 @@ class Prototype001Parameters:
         ``body_neck_pocket_clearance`` outside the neck; a round heel's end
         (``neck_heel_end``) or a square one's rounded corners
         (``heel_corner_radius``) are followed that far out too, the
-        pocket's end touching the heel's on the centre.
+        pocket's end touching the heel's on the centre. Given an ``end``
+        past the heel's, the pocket runs on to it as wide, its end square.
         """
         start = heel_end - self.body_neck_pocket_length
         lane = max(outline.heel_width, outline.last_fret_width) / 2.0
@@ -2373,8 +2367,12 @@ class Prototype001Parameters:
             else:
                 stations.append((start, outline.heel_width / 2.0))
             stations.append((heel_end, outline.heel_width / 2.0))
+        if end is not None:
+            stations.append((end, outline.heel_width / 2.0))
         lower = [Point2D(x, -(half + clearance)) for x, half in stations]
         upper = [Point2D(x, half + clearance) for x, half in reversed(stations)]
+        if end is not None:
+            return tuple(lower + upper)
         # Round, or its corners, the heel's offset by the clearance, held at
         # the heel end.
         radius = outline.heel_end_radius
@@ -4856,14 +4854,12 @@ class Prototype001Parameters:
             bridge_angle,
             string_count=strings,
         )
-        pocket_opening = (
-            self._pocket_opening(outline, neck_pocket, neck_pickup)
-            if self.pickup_stops_neck and neck_pickup is not None
-            else None
-        )
-        pocket_notches = tuple(
-            notch for notch in (truss_rod_access, pocket_opening) if notch is not None
-        )
+        # The heel's own pocket, which a pickguard and the frames go round.
+        heel_pocket = neck_pocket.outline
+        if self.pickup_stops_neck and neck_pickup is not None:
+            neck_pocket = self._run_on_pocket(
+                outline, neck_pocket, neck_pickup, body_outline.points
+            )
         # Moved forward to clear the bridge, the bridge pickup must still
         # leave the next pickup's route alone; if it cannot, say so here
         # rather than as a bare overlap when the body is built.
@@ -5126,11 +5122,11 @@ class Prototype001Parameters:
                     if self.neck_runs_through
                     else (
                         _cut_short(
-                            neck_pocket.outline,
+                            heel_pocket,
                             self._neck_end_on_top(outline) - 2.0 * FRAME_CLEARANCE,
                         )
                         if self.pickup_stops_neck
-                        else neck_pocket.outline
+                        else heel_pocket
                     ),
                 ),
                 *(("the bridge", area) for area in bridge_areas),
@@ -5159,7 +5155,7 @@ class Prototype001Parameters:
         # pickup frames, laid out clear of it, are added below).
         top_clear = [
             neck_pocket.outline,
-            *(notch.outline for notch in pocket_notches),
+            *((truss_rod_access.outline,) if truss_rod_access else ()),
             *(p.outline for p in (neck_pickup, middle_pickup, bridge_pickup) if p),
             *(c.outline for c in (*bridge.top_cavities, *bridge.through_cavities)),
             *((bridge.footprint,) if bridge.footprint else ()),
@@ -5179,7 +5175,7 @@ class Prototype001Parameters:
             [route for route in (neck_pickup, middle_pickup, bridge_pickup) if route],
             bridge_areas,
             controls,
-            neck_pocket.outline,
+            heel_pocket,
             pickup_holes,
             truss_rod_access.outline if truss_rod_access else (),
             bridge.holes,
@@ -5279,7 +5275,7 @@ class Prototype001Parameters:
             body_outline.points,
             [
                 neck_pocket.outline,
-                *(notch.outline for notch in pocket_notches),
+                *((truss_rod_access.outline,) if truss_rod_access else ()),
                 *carve_pickups,
                 *carve_bridge,
             ],
@@ -5329,7 +5325,7 @@ class Prototype001Parameters:
             body_outline.points,
             [
                 neck_pocket.outline,
-                *(notch.outline for notch in pocket_notches),
+                *((truss_rod_access.outline,) if truss_rod_access else ()),
                 *(p.outline for p in (neck_pickup, middle_pickup, bridge_pickup) if p),
                 *(c.outline for c in (*bridge.top_cavities, *bridge.through_cavities)),
                 *((bridge.footprint,) if bridge.footprint else ()),
@@ -5374,7 +5370,7 @@ class Prototype001Parameters:
         spaces = self._wire_spaces(
             (
                 neck_pocket,
-                *pocket_notches,
+                *((truss_rod_access,) if truss_rod_access else ()),
                 *((jack_cavity,) if jack_cavity else ()),
             ),
             [p for p in (neck_pickup, middle_pickup, bridge_pickup) if p],
@@ -5463,7 +5459,6 @@ class Prototype001Parameters:
             chambers=(
                 self._chambers(body_outline.points, spaces) if self.chambered else ()
             ),
-            pocket_opening=pocket_opening,
         )
         # The epoxy tray last: it walls in every opening in the top. Only a
         # flat top of a body of its own takes one (setting_conditions).
@@ -5518,7 +5513,6 @@ class Prototype001Parameters:
                 if pickup is not None
             ),
             *((layout.truss_rod_access,) if layout.truss_rod_access else ()),
-            *((layout.pocket_opening,) if layout.pocket_opening else ()),
             *layout.extra_cavities,
             *layout.through_cavities,
             *layout.controls.top_cavities,
@@ -6481,14 +6475,15 @@ class Prototype001Parameters:
         )
         return -nearest_the_neck(outline, self.heel_width / 2.0)
 
-    def _pocket_opening(
-        self, outline: NeckOutline, pocket: TracedCavity, pickup: TracedCavity
+    def _run_on_pocket(
+        self,
+        outline: NeckOutline,
+        pocket: TracedCavity,
+        pickup: TracedCavity,
+        body_outline: tuple[Point2D, ...],
     ) -> TracedCavity:
-        """Return the neck pocket run on into the neck pickup's route.
-
-        As wide and deep as the pocket at its end, from ``POCKET_OPENING_LAP``
-        inside it, so the corners a cutter leaves there go too, to
-        ``ROUTE_LAP`` inside the route.
+        """Return the neck pocket run on ``ROUTE_LAP`` into the neck pickup's
+        route: one pocket, its floor in the same plane.
 
         Raises:
             BodyGeometryError: For a heel that reaches into the route.
@@ -6500,23 +6495,11 @@ class Prototype001Parameters:
                 "pickup's route, its frame against the fretboard's end: end the "
                 "fretboard at the heel (fretboard_end)."
             )
-        wall = pocket.max_y - outline.half_width_at(heel_end)
-        start = heel_end - POCKET_OPENING_LAP
-        steps = math.ceil(POCKET_OPENING_LAP)
-        sides = [
-            (x, outline.half_width_at(x) + wall)
-            for x in (
-                *(start + POCKET_OPENING_LAP * k / steps for k in range(steps + 1)),
-                pickup.min_x + ROUTE_LAP,
-            )
-        ]
-        return TracedCavity(
-            "Neck pocket opening",
-            (
-                *(Point2D(x, -half) for x, half in sides),
-                *(Point2D(x, half) for x, half in reversed(sides)),
-            ),
-            pocket.depth,
+        end = pickup.min_x + ROUTE_LAP
+        return replace(
+            pocket,
+            outline=self._neck_pocket_outline(outline, heel_end, body_outline, end),
+            depth=pocket.depth - pocket.floor_slope * (end - heel_end),
         )
 
     def _stopping_the_neck(
@@ -8666,7 +8649,7 @@ class Prototype001Parameters:
             back_edge=body_parts.back_edge,
             contours=body_parts.contours,
             truss_rod_access=body_parts.truss_rod_access,
-            pocket_opening=body_parts.pocket_opening,
+            pickup_stops_neck=self.pickup_stops_neck,
             engraving=body_parts.engraving,
             carved_top=body_parts.carved_top,
             stepped_top=body_parts.stepped_top,

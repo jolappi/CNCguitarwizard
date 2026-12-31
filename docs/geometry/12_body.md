@@ -798,12 +798,12 @@ wall, and so sets the scale length:
   `body_neck_pickup_ring_width` (45 mm along the strings; measure yours).
   `body_neck_pickup_offset` and `body_neck_pickup_angle` are left alone, and
   the pickup stands square whatever the frets' fan.
-- The pocket runs on into the pickup's route (`Neck pocket opening`,
-  `BodySolid.pocket_opening`), as wide and deep as the pocket at its end. It
-  starts `POCKET_OPENING_LAP` (13 mm) inside the pocket and ends `ROUTE_LAP`
-  (6.5 mm) inside the route, so no end mill up to 12.7 mm leaves a round
-  corner for the heel to stand on: `heel_corner_radius` may be 0. It takes
-  the place of the truss rod's access notch.
+- The pocket runs on into the pickup's route, as wide and its floor in the
+  same plane, and is cut as one (`BodySolid.pickup_stops_neck` lets the two
+  overlap). It ends `ROUTE_LAP` (6.5 mm) inside the route, so no end mill up
+  to 12.7 mm leaves a round corner for the heel to stand on:
+  `heel_corner_radius` may be 0. It takes the place of the truss rod's
+  access notch.
 - It wants a square heel's end in a pocket and a humbucker at the neck; with
   anything else the setting does nothing. A heel that runs on past the
   fretboard into the route, a fretboard ending aslant, or a frame cut back

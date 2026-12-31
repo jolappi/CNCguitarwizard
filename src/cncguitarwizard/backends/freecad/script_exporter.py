@@ -2333,8 +2333,6 @@ class FreeCADScriptExporter:
         )
         if body.truss_rod_access is not None:
             cavity_cuts.append((body.truss_rod_access, "truss-rod access cut"))
-        if body.pocket_opening is not None:
-            cavity_cuts.append((body.pocket_opening, "neck pocket opening cut"))
         if body.bridge_pickup is not None:
             cavity_cuts.append((body.bridge_pickup, "bridge pickup route cut"))
         if body.neck_pickup is not None:

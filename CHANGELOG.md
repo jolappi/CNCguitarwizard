@@ -263,8 +263,8 @@
   (`Prototype001Parameters.body_neck_pickup_against_neck`, off by
   default): the neck humbucker's frame lies against the fretboard's end and
   sets the scale length, and the neck pocket runs on into the pickup's
-  route under it, so no round corners are left in it
-  (`BodySolid.pocket_opening`). A frame cut here is measured as it is; a
+  route under it, cut as one, so no round corners are left in it
+  (`BodySolid.pickup_stops_neck`). A frame cut here is measured as it is; a
   bought ring by its width along the strings
   (`body_neck_pickup_ring_width`, 45 mm).
 - The fretboard's radius can be cut with the flat end mill instead of

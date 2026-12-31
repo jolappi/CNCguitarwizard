@@ -399,7 +399,7 @@ def plan_body_machining(
             *_corner_notes(top_corners, parameters, "Body_top_small_holes"),
             *(
                 _heel_corner_notes(body.neck_pocket, parameters)
-                if body.pocket_opening is None
+                if not body.pickup_stops_neck
                 else (
                     "The neck pocket runs on into the neck pickup's route: the "
                     "pickup's frame, screwed to the top, stops the neck, so its "
@@ -1480,7 +1480,10 @@ def _cleans_corners(
 ) -> bool:
     """Return whether ``corner_cleanup`` asks for a cavity's corners: the
     neck pocket's, or every route's but scooped grooves' (their ends lift
-    out of the wood)."""
+    out of the wood). A pocket run on into the neck pickup's route ends
+    within it: it has none."""
+    if cavity is body.neck_pocket and body.pickup_stops_neck:
+        return False
     if parameters.corner_cleanup == "all":
         return not isinstance(cavity, ScoopedGrooves)
     return parameters.corner_cleanup == "neck_pocket" and cavity is body.neck_pocket

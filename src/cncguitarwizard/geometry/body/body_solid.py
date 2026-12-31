@@ -130,9 +130,9 @@ class BodySolid:
         truss_rod_access: A notch out of the neck pocket's tail wall so a
             heel-adjusted truss rod's spoke wheel can be turned; it starts
             inside the pocket, so its overlap with it is allowed.
-        pocket_opening: The neck pocket run on into the neck pickup's route,
-            the pickup's frame stopping the neck; it starts inside the one
-            and ends inside the other, so it may overlap both.
+        pickup_stops_neck: Whether the neck pickup's frame stops the neck, not
+            the neck pocket's end: the pocket runs on into the pickup's
+            route, so the two may overlap.
         carved_top: The top arched from a flat plateau down to a flat rim
             (``CarvedTop``), or ``None`` for a flat top. Every rear cavity
             must leave ``CARVE_WALL`` of wood under it.
@@ -223,7 +223,7 @@ class BodySolid:
     back_edge: EdgeProfile = field(default_factory=EdgeProfile)
     contours: tuple[Contour, ...] = ()
     truss_rod_access: Cavity | None = None
-    pocket_opening: Cavity | None = None
+    pickup_stops_neck: bool = False
     engraving: Engraving | None = None
     carved_top: CarvedTop | None = None
     stepped_top: SteppedTop | None = None
@@ -340,11 +340,13 @@ class BodySolid:
                     and second.min_y < first.max_y
                 ) or not outlines_overlap(first.outline, second.outline):
                     continue
-                if {id(first), id(second)} in (
-                    {id(self.neck_pocket), id(self.truss_rod_access)},
-                    {id(self.neck_pocket), id(self.pocket_opening)},
-                    {id(self.neck_pickup), id(self.pocket_opening)},
-                ):
+                pair = {id(first), id(second)}
+                if pair == {id(self.neck_pocket), id(self.truss_rod_access)}:
+                    continue
+                if self.pickup_stops_neck and pair == {
+                    id(self.neck_pocket),
+                    id(self.neck_pickup),
+                }:
                     continue
                 if self.is_step(second, first) or self.is_step(first, second):
                     continue
@@ -443,12 +445,11 @@ class BodySolid:
         # The neck pocket is the one deliberate exception: on a bolt-on
         # body its nut-ward end opens onto the horn gap, so part of its
         # footprint lies outside the wood by design. It only has to
-        # reach the body at all — its tail-ward wall must be in wood. Its
-        # opening into the neck pickup's route starts beside it.
+        # reach the body at all — its tail-ward wall must be in wood.
         inset = 0.1
         for cavity in self._cavities():
             test_points = self._inset_outline(cavity, inset)
-            if cavity is self.neck_pocket or cavity is self.pocket_opening:
+            if cavity is self.neck_pocket:
                 tail_points = [
                     point
                     for point in test_points
@@ -560,11 +561,7 @@ class BodySolid:
             (
                 "top",
                 self.top_edge,
-                tuple(
-                    c
-                    for c in self.top_cavities
-                    if c is not self.neck_pocket and c is not self.pocket_opening
-                ),
+                tuple(c for c in self.top_cavities if c is not self.neck_pocket),
             ),
             (
                 "back",
@@ -789,8 +786,6 @@ class BodySolid:
         )
         if self.truss_rod_access is not None:
             cavities.append(self.truss_rod_access)
-        if self.pocket_opening is not None:
-            cavities.append(self.pocket_opening)
         cavities.extend(
             pickup
             for pickup in (self.neck_pickup, self.bridge_pickup)

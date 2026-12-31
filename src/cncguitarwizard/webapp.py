@@ -1259,9 +1259,9 @@ def body_editor_layout(payload: dict[str, Any]) -> dict[str, Any]:
             ]
         ),
         *(
-            polygon(notch.name, "pocket", notch.outline)
-            for notch in (layout.truss_rod_access, layout.pocket_opening)
-            if notch is not None
+            [polygon(access.name, "pocket", access.outline)]
+            if (access := layout.truss_rod_access) is not None
+            else []
         ),
     ]
     for pickup in (layout.neck_pickup, layout.middle_pickup, layout.bridge_pickup):

@@ -67,13 +67,13 @@ def test_no_round_corner_is_left_for_the_heel_to_stand_on(tool: float) -> None:
     # A heel with sharp corners goes in whole.
     parameters = replace(HELD, heel_corner_radius=0.0)
     layout = parameters.body_layout()
-    assert layout.pocket_opening is not None and layout.neck_pickup is not None
+    assert layout.neck_pickup is not None
     radius = tool / 2.0
     cut = [
         offset_polygon(
             offset_polygon(cavity.outline, radius, inward=True), radius, inward=False
         )
-        for cavity in (layout.neck_pocket, layout.pocket_opening, layout.neck_pickup)
+        for cavity in (layout.neck_pocket, layout.neck_pickup)
     ]
     neck = parameters.neck_outline()
     end = layout.heel_end
@@ -89,17 +89,31 @@ def test_no_round_corner_is_left_for_the_heel_to_stand_on(tool: float) -> None:
         assert any(point_in_polygon(point, outline) for outline in cut)
 
 
-def test_the_pocket_and_the_bridge_stay_as_they_were() -> None:
+def test_the_pocket_runs_on_and_the_bridge_stays_as_it_was() -> None:
     before = replace(HELD, body_neck_pickup_against_neck=False).body_layout()
     after = HELD.body_layout()
-    assert after.neck_pocket == before.neck_pocket
+    # One pocket, as wide and deep, 6.5 mm into the pickup's route.
+    assert after.neck_pickup is not None
+    assert after.neck_pocket.max_x == pytest.approx(after.neck_pickup.min_x + 6.5)
+    assert after.neck_pocket.depth == before.neck_pocket.depth
+    assert after.neck_pocket.min_x == before.neck_pocket.min_x
+    assert after.neck_pocket.max_y == pytest.approx(before.neck_pocket.max_y)
     assert after.bridge_mounting == before.bridge_mounting
     assert after.bridge_pickup == before.bridge_pickup
-    assert after.pocket_opening is not None
-    assert after.pocket_opening.depth == after.neck_pocket.depth
-    # The opening gives a heel-adjusted rod its room: no notch of its own.
+    # Run on, it gives a heel-adjusted rod its room: no notch of its own.
     assert before.truss_rod_access is not None and after.truss_rod_access is None
-    assert before.pocket_opening is None
+
+
+def test_a_tilted_pockets_floor_runs_on_in_its_plane() -> None:
+    tilted = replace(HELD, neck_angle=2.0)
+    before = replace(tilted, body_neck_pickup_against_neck=False).body_layout()
+    after = tilted.body_layout()
+    for back in (0.0, 20.0, 50.0):
+        x = after.heel_end - back
+        assert after.neck_pocket.depth_at(x) == pytest.approx(
+            before.neck_pocket.depth_at(x)
+        )
+    assert after.neck_pocket.depth < before.neck_pocket.depth
 
 
 @pytest.mark.parametrize(
@@ -151,21 +165,33 @@ def test_fanned_frets_leave_the_pickup_square_against_the_neck() -> None:
     assert layout.neck_pickup.min_x - layout.heel_end == pytest.approx(2.0)
 
 
-def test_the_program_and_the_model_cut_the_opening_and_say_what_holds() -> None:
+def test_the_program_cuts_one_pocket_and_says_what_holds() -> None:
     geometry = HELD.build()
     top = plan_body_machining(geometry.body, MachiningParameters()).top
-    assert "Neck pocket opening" in [path.name for path in top.toolpaths]
+    # In one go: no path of its own for the part in front of the pickup.
+    names = [path.name for path in top.toolpaths if "Neck pocket" in path.name]
+    free = replace(HELD, body_neck_pickup_against_neck=False).build()
+    assert names == [
+        path.name
+        for path in plan_body_machining(free.body, MachiningParameters()).top.toolpaths
+        if "Neck pocket" in path.name
+    ]
     assert any("sets the scale length" in note for note in top.notes)
     # The heel's corners are free whatever the cutter: no word of them.
     big = MachiningParameters(tool_diameter=12.0)
     notes = plan_body_machining(geometry.body, big).top.notes
     assert not any("would stand on them" in note for note in notes)
+    # Nor corners for the small end mill to clean out there.
+    cleaned = MachiningParameters(corner_cleanup="neck_pocket")
+    assert plan_body_machining(geometry.body, cleaned).top_small_holes is None
     script = FreeCADScriptExporter().render_prototype001(geometry)
-    assert "# neck pocket opening cut" in script
+    assert script.count("# neck pocket cut") == 1
 
 
-def test_the_editor_draws_the_opening_and_does_not_turn_the_pickup() -> None:
+def test_the_editor_draws_one_pocket_and_does_not_turn_the_pickup() -> None:
     layout = body_editor_layout({"prototype": {"body_neck_pickup_against_neck": True}})
-    assert "Neck pocket opening" in [p["name"] for p in layout["polygons"]]
+    (drawn,) = [p for p in layout["polygons"] if p["role"] == "pocket"]
+    assert drawn["name"] == "Neck pocket"
+    assert max(x for x, _ in drawn["points"]) == pytest.approx(8.5)
     assert "pickup:neck" not in layout["pickups"]
     assert "pickup:bridge" in layout["pickups"]
