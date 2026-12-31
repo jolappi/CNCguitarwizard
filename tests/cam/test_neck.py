@@ -9,6 +9,7 @@ from cncguitarwizard.cam import (
     GRBLWriter,
     MachiningParameters,
     NeckMachiningParameters,
+    Setup,
     ToolpathError,
     neck_plan_polygon,
     plan_neck_machining,
@@ -178,6 +179,22 @@ def test_outline_cuts_the_skin_with_tabs(plan, parameters) -> None:  # type: ign
     # Nothing but the tab lifts rises above the skin: the pass starts
     # 0.5 mm above it and the tabs stay within the carved trench.
     assert all(move.z <= tab_top + 1e-6 for move in cut_moves if move.z < 0.0)
+
+
+def test_the_finish_says_the_edges_are_left_square(geometry, parameters) -> None:  # type: ignore[no-untyped-def]
+    def says(setup: Setup) -> bool:
+        return any("edges are left square, 2 mm high" in note for note in setup.notes)
+
+    plan = plan_neck_machining(geometry, parameters)
+    assert not says(plan.back_rough) and says(plan.back_finish)
+    assert any("left square 2 mm high" in n for n in plan.back_outline.notes)
+    ball = plan_neck_machining(geometry, replace(parameters, back_cut="ball"))
+    assert says(ball.back_rough) and ball.back_finish is None
+    # The headstock's edges are cut square through: nothing left to round.
+    block = plan_neck_machining(geometry, replace(parameters, blank="laminated"))
+    assert says(block.back_finish)
+    assert block.headstock_setups
+    assert not any(says(setup) for setup in block.headstock_setups)
 
 
 def test_blank_too_thin_for_the_headstock_is_thickened(geometry) -> None:  # type: ignore[no-untyped-def]

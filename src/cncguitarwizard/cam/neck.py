@@ -1922,6 +1922,18 @@ def plan_neck_machining(
             )
             + ", so the neck stays attached to its waste frame."
         )
+        # What the finished back's plot shows short of the blank's thickness.
+        edge_notes = (
+            (
+                f"The back is finished to {parameters.skin:g} mm above the glue "
+                "face: that wood holds the neck in the blank. So the neck's "
+                f"edges are left square, {parameters.skin:g} mm high: round them "
+                "into the back by hand once Neck_back_outline has cut the neck "
+                "free.",
+            )
+            if what == "Neck"
+            else ()
+        )
         scallop = (
             f"Scallop height about "
             f"{parameters.finishing_step_over**2 / (8.0 * ball.tool_radius):.3f} mm."
@@ -1966,6 +1978,7 @@ def plan_neck_machining(
                         "program: no tool change.",
                         skin_note,
                         scallop,
+                        *edge_notes,
                     ),
                     reference_points,
                     ball,
@@ -2019,6 +2032,7 @@ def plan_neck_machining(
                 f"Same fixture and X/Y zero as {prefix}_back_rough; change to "
                 "the ball nose and re-touch Z on the same surface.",
                 scallop,
+                *edge_notes,
                 *(
                     (
                         "Eco mode: it runs only where the end mill left wood, "
@@ -2281,7 +2295,8 @@ def plan_neck_machining(
                 if through is not None
                 else f"Cuts the {parameters.skin:g} mm skin around the outline, "
                 f"leaving {flat.tab_count} tabs; saw and sand them off, then "
-                "fair the back edges into the sides by hand."
+                f"round the neck's edges, left square {parameters.skin:g} mm "
+                "high, into the back by hand."
             ),
             *(
                 (

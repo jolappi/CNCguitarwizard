@@ -117,7 +117,10 @@ everywhere else: the carve never
 goes closer than `skin` (2 mm) to the glue plane, so the neck stays
 attached to its waste frame, and the last 1–2 mm of the back curve at the
 edges — where the D profile meets the fretboard side almost vertically — is
-left for the outline cut and hand fairing. The outline pass then cuts just
+left for the outline cut and hand fairing. So the plot's deepest cut is
+2 mm short of the blank, and the neck comes out with its edges square 2 mm
+high, to be rounded into the back by hand; `Neck_back_finish`'s and
+`Neck_back_outline`'s notes say so. The outline pass cuts just
 the skin, lifting over the tabs.
 
 An angled headstock's tuner holes are **not** drilled: they must be
