@@ -9758,6 +9758,59 @@ peak over the bass posts, traced from a straight-on product photo of a
 Hagström Fantomen (scaled from its frets) — a mockup, not the original
 outline."""
 
+SNAKEBYTE_NECK: dict[str, Any] = {
+    "headstock_style": "6_inline",
+    "headstock_angle": 13.0,
+    "headstock_outline": "drawn",
+    # The row along the straight tuner edge, 12.8 mm in from it, 22 mm
+    # apart (17.6 mm along the neck), the strings bending at the nut
+    # toward their posts.
+    # The first post is 44.7 mm out: the root ends short of it.
+    "headstock_root_length": 42.0,
+    "tuner_inline_first_distance": 44.7,
+    "tuner_inline_spacing": 17.6,
+    "tuner_inline_offsets": (26.7, 13.4, 0.2, -13.0, -26.2, -39.5),
+    "tuner_edge_offset": 12.8,
+    # The ear flaring out from the nut, then the straight tuner edge
+    # across the centreline to the point.
+    "headstock_bass_edge": (
+        (7.6, 21.7),
+        (14.8, 23.9),
+        (22.9, 29.8),
+        (29.6, 38.4),
+        (33.9, 45.1),
+        (37.3, 46.8),
+        (40.6, 45.8),
+        (45.8, 41.9),
+        (55.8, 34.4),
+        (86.2, 11.5),
+        (177.4, -57.1),
+        (178.1, -57.8),
+    ),
+    # The sweep out to the hook's sharp corner, then along the straight
+    # end to the point.
+    "headstock_treble_edge": (
+        (25.2, 23.6),
+        (49.5, 29.8),
+        (73.8, 37.6),
+        (96.2, 47.6),
+        (118.2, 59.4),
+        (123.0, 63.0),
+        (125.9, 65.8),
+        (127.5, 68.3),
+        (128.6, 72.5),
+        (129.1, 80.2, "corner"),
+        (175.9, 65.9),
+        (178.1, 64.5),
+    ),
+    "headstock_tip_points": ((1.3, 60.9),),
+    "truss_rod_adjustment": "headstock",
+}
+"""A Snakebyte neck (see ``NECK_TEMPLATES``): a pointed six-in-line
+headstock hooked at its treble corner, fitted to within 0.5 mm of the
+user's own drawing of an ESP Snakebyte; the drawing shows no angle, so it
+is the LTD Alexi's 13 degrees."""
+
 NECK_TEMPLATES: dict[str, tuple[str, dict[str, Any]]] = {
     "telecaster": ("Telecaster neck", TELECASTER_NECK),
     "stratocaster": (
@@ -9776,6 +9829,7 @@ NECK_TEMPLATES: dict[str, tuple[str, dict[str, Any]]] = {
     "music_man": ("Music Man neck (mockup, not the original)", MUSIC_MAN_NECK),
     "dean_v": ("Dean V neck (mockup, not the original)", DEAN_V_NECK),
     "fantomen": ("Fantomen neck (mockup, not the original)", FANTOMEN_NECK),
+    "snakebyte": ("Snakebyte neck (traced from a drawing)", SNAKEBYTE_NECK),
 }
 """Neck and headstock starting points the headstock editor can load: each
 a label and the values it sets (for a six-string guitar; the truss rod can

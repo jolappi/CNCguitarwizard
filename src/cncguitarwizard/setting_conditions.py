@@ -58,6 +58,7 @@ CONTROLS = (
     "almond_2",
     "gibson_4",
     "rear_3",
+    "rear_2",
     "superstrat",
     "volume_1",
     "active_4",
@@ -402,7 +403,7 @@ APPLIES_WHEN: dict[str, tuple[Condition, ...]] = {
     ),
     **_when(
         "body_switch body_switch_shaft_hole_diameter",
-        {"body_controls": ("almond_2", "gibson_4", "rear_3", "volume_1")},
+        {"body_controls": ("almond_2", "gibson_4", "rear_3", "rear_2", "volume_1")},
     ),
     **_when("body_pickguard", {"body_controls": REAR_COVERED + ("none",)}),
     **_when(

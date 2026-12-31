@@ -76,6 +76,30 @@ def test_a_razorback_and_a_fantomen_as_photographed() -> None:
     assert geometry.headstock.plan.length == 155.3
 
 
+def test_a_snakebyte_as_drawn() -> None:
+    parameters = load_design(style_design("electric_guitar", "snakebyte")).parameters
+    geometry = parameters.build()
+    body = geometry.body
+    heel = parameters.body_layout().heel_end
+
+    # The drawing's size, 24.75 in and 22 frets, glued.
+    xs = [p.x for p in body.outline.points]
+    ys = [p.y for p in body.outline.points]
+    assert max(xs) - min(xs) == pytest.approx(566.9, abs=0.5)
+    assert max(ys) - min(ys) == pytest.approx(451.9, abs=0.5)
+    assert parameters.scale_length == 628.65 and parameters.neck_joint == "set"
+    assert len(geometry.fret_layout.slots) == 22
+    # Two pots and their toggle in the one cavity, under one cover.
+    holes = {h.name: (h.center_x - heel, h.center_y) for h in body.holes}
+    assert holes["Control pot 1 shaft hole"] == pytest.approx((246.0, 79.8))
+    assert holes["Control pot 2 shaft hole"] == pytest.approx((303.3, 111.5))
+    assert holes["Switch shaft hole"] == pytest.approx((204.6, 103.6))
+    assert body.switch_cavity is None
+    # Its hooked point 178 mm out, and a snake at the 12th fret alone.
+    assert geometry.headstock.plan.length == pytest.approx(178.1)
+    assert [m.fret_number for m in geometry.inlay_layout.markers] == [12]
+
+
 def test_styles_are_offered_by_instrument_and_others_refused() -> None:
     styles = parameter_schema()["styles"]
 

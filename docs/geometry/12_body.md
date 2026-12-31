@@ -128,7 +128,7 @@ right-handed like the DXF: the long upper horn at -Y, controls at +Y. The
 drawn body's starting loop closes across the horn gap about 52 mm ahead of
 the pocket end so the neck pocket opens onto the gap as the DXF body's does.
 
-`YOUR_DESIGN_TEMPLATES` offers thirteen starting points for a drawn body, each
+`YOUR_DESIGN_TEMPLATES` offers fourteen starting points for a drawn body, each
 a complete `YourDesignShape` (outline and electronics placements):
 
 | Key | Label | Outline |
@@ -146,6 +146,7 @@ a complete `YourDesignShape` (outline and electronics placements):
 | `flying_v` | Flying V style (mockup, not the original) | Traced the same way: two straight wings and a rounded notch; the switch behind the bridge, the control cavity turned 20 degrees along the treble wing (a Tele plate there too), the jack into the wing's outer edge and the battery box on past them toward its tip |
 | `razorback` | Razorback style (traced from a product photo) | The Dean ML's long treble horn and V tail with a Razorback's razor notch in the bass shoulder and a tooth on each tail wing's inner edge, traced from a straight-on product photo of a Dean Razorback X (scaled from its frets, 1.452 px/mm, a 24.75 in scale) and placed with its 22nd fret 4 mm ahead of the heel end: its strap button left out, the outline across the neck straight from where the bass shoulder meets it (93 mm ahead of the heel end) to where the treble horn does (19 mm); 656 × 436 mm, 96 control points within 1.5 mm of the silhouette (the photo's 0.69 mm pixels), 14 of them sharp corners at its points, as photographed. The toggle on the treble horn under a Gibson toggle's 38 mm cavity and 50 mm cover (the horn too narrow for the default ones), the three pots down the treble wing (`rear_pots`, `rear_3`; the Razorback style mounts the jack in the top beyond them, as photographed); the almond and its two pots (the other layouts) behind the bridge, a side jack in from the treble wing's edge beside it, a pickguard's controls in a row up the wing (`pickguard_controls`) and the battery box behind the almond, turned along the treble wing; a bolt-on neck's treble front bolt back and in (`neck_bolts`), the horn meeting the neck only 19 mm ahead of the heel end |
 | `fantomen` | Fantomen style (traced from a product photo) | An asymmetric single cut, traced from a straight-on product photo of a Hagström Fantomen (scaled from its frets, 1.850 px/mm, a 25.5 in scale; its edge and binding as photographed) and placed the same way: its strap button left out, the outline across the neck where the bass shoulder and the treble cutaway meet it, 52 mm ahead of the heel end; 521 × 411 mm, 86 control points within 1 mm of the silhouette, as photographed. The toggle on the bass shoulder, the four pots in a diamond on the lower treble bout (`rear_pots`, `gibson_4`), the jack in the treble edge at the tail's corner aimed at them (251.1°); the almond and its two pots (the other layouts) on the jack's way in too, the battery box beside them |
+| `snakebyte` | Snakebyte style (traced from a drawing) | An Explorer's stance with its long corner drawn out wide on the bass side and a hooked treble horn, fitted to within 0.5 mm of the user's own drawing of an ESP Snakebyte (its frets a 24.75 in scale's to within 0.02 mm) and placed with its 22nd fret 4 mm ahead of the heel end: the outline across the neck 37 mm ahead of it; 567 × 452 mm; its two pots (`rear_2`) and the jack where they are drawn, the toggle in the pots' cavity in the Snakebyte style, on the treble horn otherwise. The drawing's bevel lines (the bass wing, the cutaway, the headstock) are left out: it does not say how deep they are |
 | `jazz_bass` | Jazz Bass style (mockup, not the original) | Offset waist traced from a reference render (straightened on its centre stripe, scaled from its bridge pickup) and reshaped by hand at both horns and the treble cutaway — a genre mockup, not the original outline; its pots and control cavity on the lower bout behind the bridge pickup; the bass guitar's default body (`BASS_BODY`) |
 
 The Les Paul, Stratocaster, Jackson RR, Alexi Hexed and Jazz Bass ones are
@@ -414,6 +415,7 @@ follows the shape and moves with the control group in the body editor.
 | `almond_2` | Design by Jone almond | The DXF almond cavity and cover (default), 2 pots at the shape's `pot_offsets`, round switch cavity |
 | `gibson_4` | Gibson style | 78 × 70 mm rear cavity (r 16) in a 90 × 82 mm cover recess, 4 pots at ±21 / ±17 mm, round switch cavity |
 | `rear_3` | Rear cavity, 3 pots | 94 × 34 mm rear cavity in a 106 × 46 mm recess, 3 pots 30 mm apart in a row, round switch cavity |
+| `rear_2` | Rear cavity, 2 pots | 64 × 34 mm rear cavity in a 76 × 46 mm recess, 2 pots 30 mm apart, round switch cavity |
 | `superstrat` | Superstrat rear cavity | Ibanez RG / Jackson style: a 112 × 40 mm rear cavity (r 12) in a 124 × 52 mm recess holding a 5-way blade switch ahead of the volume and tone pots (26 mm apart), no round switch cavity. The switch sits in a 54 × 16 mm pocket deeper into the cavity, leaving `BLADE_SWITCH_TOP_WALL` (4 mm) of top so its lever stands out; its lever comes through a 27 × 6.5 mm slot routed from the top 1 mm into that pocket (a through route, cut in `Body_top` — wide enough for the 6 mm end mill), and its two #6-32 screws go through Ø 3.6 holes in the top into its tabs, 41.28 mm (1-5/8 in, Oak Grigsby / CRL) apart |
 | `volume_1` | One volume pot | A 56 × 34 mm round-ended rear cavity with one pot and a three-screw cover; the round switch cavity only with two or more pickups (an EVH style single humbucker needs none) |
 | `active_4` | Active bass, 4 pots | A 130 × 44 mm round-ended rear cavity (room for a preamp) in a 142 × 56 mm recess, 4 pots 28 mm apart in a row (volume, blend, bass, treble), a six-screw cover, no switch cavity; the 9 V battery goes in the battery box (`body_battery_box`) |
@@ -425,7 +427,7 @@ follows the shape and moves with the control group in the body editor.
 ### Controls as on the original
 
 A template can place its controls as the original instrument has them.
-Its `rear_pots` put a generated rear layout's pots (`gibson_4`, `rear_3`,
+Its `rear_pots` put a generated rear layout's pots (`gibson_4`, `rear_3`, `rear_2`,
 `volume_1`, `active_4`, with that many pots) where they are drawn, the
 cavity routed round them — the convex hull of a `POT_ROOM` (13 mm) circle
 round each, and of a `JACK_ROOM` (12 mm) one round a jack in the top —
@@ -672,7 +674,7 @@ spots (Ø 3 mm, 1 mm into the ledge floor) are in
 `BodySolid.control_back_marks`; a Tele plate's in `control_top_marks`, and
 its recess and cavity in `control_top_cavities`.
 
-A generated rear cavity (`GENERATED_REAR_LAYOUTS`: `gibson_4`, `rear_3`,
+A generated rear cavity (`GENERATED_REAR_LAYOUTS`: `gibson_4`, `rear_3`, `rear_2`,
 `superstrat`, `volume_1`, `active_4`, `strat_rear`) that would rout into a
 deep top route over it — a Floyd Rose's fine-tuner recess or a pickup,
 leaving no wood between the floors — or whose cover would lie on another

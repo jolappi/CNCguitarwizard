@@ -382,6 +382,7 @@ def test_body_editor_layout_lists_the_fixed_features_relative_to_the_heel() -> N
         "flying_v",
         "razorback",
         "fantomen",
+        "snakebyte",
         "jazz_bass",
     ]
     assert templates["mockingbird"]["label"] == (
@@ -858,6 +859,7 @@ def test_the_control_layout_is_a_basic_choice_and_shows_in_the_editor() -> None:
         "almond_2",
         "gibson_4",
         "rear_3",
+        "rear_2",
         "superstrat",
         "volume_1",
         "active_4",

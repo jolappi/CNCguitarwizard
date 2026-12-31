@@ -266,6 +266,12 @@
 
 ### Added
 
+- An ESP Snakebyte style (*Style*, under the instrument), its body and neck
+  templates fitted to the user's own drawing of one: 24.75 in, 22 frets, a
+  glued neck, two humbuckers, a Tune-o-matic, a pointed six-in-line
+  headstock and a snake at the 12th fret alone. Its two pots and toggle
+  share a cavity with a new control layout, `body_controls` "rear_2": a
+  rear cavity with two pots.
 - A neck stopped by its pickup's frame
   (`Prototype001Parameters.body_neck_pickup_against_neck`, off by
   default): the neck humbucker's frame lies against the fretboard's end and

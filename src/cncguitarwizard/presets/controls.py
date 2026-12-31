@@ -37,6 +37,7 @@ ControlLayout = Literal[
     "almond_2",
     "gibson_4",
     "rear_3",
+    "rear_2",
     "superstrat",
     "volume_1",
     "active_4",
@@ -52,6 +53,7 @@ CONTROL_LABELS: dict[str, str] = {
     "almond_2": "Design by Jone almond, 2 pots + round switch cavity",
     "gibson_4": "Gibson style, 4 pots + round switch cavity",
     "rear_3": "Rear cavity, 3 pots in a row + round switch cavity",
+    "rear_2": "Rear cavity, 2 pots + round switch cavity",
     "superstrat": "Superstrat rear cavity, 2 pots + 5-way blade switch in it",
     "volume_1": "One volume pot (+ round switch cavity with two or more pickups)",
     "active_4": "Active bass rear cavity, 4 pots in a row",
@@ -66,7 +68,15 @@ CONTROL_LABELS: dict[str, str] = {
 }
 
 GENERATED_REAR_LAYOUTS = frozenset(
-    {"gibson_4", "rear_3", "superstrat", "volume_1", "active_4", "strat_rear"}
+    {
+        "gibson_4",
+        "rear_3",
+        "rear_2",
+        "superstrat",
+        "volume_1",
+        "active_4",
+        "strat_rear",
+    }
 )
 """The layouts whose rear cavity is generated (not drawn): they may move
 clear of the top routes and the bridge's covers (a Stratocaster's controls
@@ -141,7 +151,13 @@ ROOM_PLAY = 1.0
 """How much of a room routed round a drawn part is play, in mm (a 24 mm
 pot in ``POT_ROOM``): a cover screw's tab may reach into it."""
 
-REAR_POT_COUNTS = {"gibson_4": 4, "rear_3": 3, "volume_1": 1, "active_4": 4}
+REAR_POT_COUNTS = {
+    "gibson_4": 4,
+    "rear_3": 3,
+    "rear_2": 2,
+    "volume_1": 1,
+    "active_4": 4,
+}
 """How many pots each generated rear layout has: a shape's ``rear_pots``
 of that many place them."""
 
@@ -711,7 +727,7 @@ def control_features(
         raise BodyGeometryError(
             "A jack in the top (body_jack top) goes through into a rear control "
             f"cavity: the {layout} layout has none (choose almond_2, gibson_4, "
-            "rear_3, volume_1 or active_4)."
+            "rear_3, rear_2, volume_1 or active_4)."
         )
 
     if layout == "pickguard":
@@ -949,14 +965,15 @@ def control_features(
         steps, through, extra_holes = _rear_blade_switch(
             switch_at, slot_turn, thickness
         )
-    elif layout in ("volume_1", "active_4", "rear_3"):
+    elif layout in ("volume_1", "active_4", "rear_3", "rear_2"):
         # Round-ended cavities with their pots in a row along them: one
         # volume pot; four for an active bass (volume, blend, bass,
-        # treble), in a wider cavity with room for the preamp; three.
+        # treble), in a wider cavity with room for the preamp; three; two.
         offsets, length, base_width, screws = {
             "volume_1": ((0.0,), 56.0, 34.0, 3),
             "active_4": ((-42.0, -14.0, 14.0, 42.0), 130.0, 44.0, 6),
             "rear_3": ((-30.0, 0.0, 30.0), 94.0, 34.0, 4),
+            "rear_2": ((-15.0, 15.0), 64.0, 34.0, 4),
         }[layout]
         centre = Point2D(anchor_x, anchor_y)
         pots = [

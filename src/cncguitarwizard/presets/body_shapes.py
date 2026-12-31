@@ -166,7 +166,7 @@ class DesignByJoneShape:
             as drawn (X from the heel end, Y), as on the original; empty
             for one routed round them.
         rear_pots: Where a generated rear cavity's pots go, as on the
-            original (``"gibson_4"``, ``"rear_3"``, ``"volume_1"``,
+            original (``"gibson_4"``, ``"rear_3"``, ``"rear_2"``, ``"volume_1"``,
             ``"active_4"`` with that many pots): (X from the heel end, Y);
             the cavity and its cover are routed round them (and round a
             jack mounted in the top). Empty, or another count: the
@@ -404,7 +404,7 @@ class YourDesignShape:
             as drawn (X from the heel end, Y), as on the original; empty
             for one routed round them.
         rear_pots: Where a generated rear cavity's pots go, as on the
-            original (``"gibson_4"``, ``"rear_3"``, ``"volume_1"``,
+            original (``"gibson_4"``, ``"rear_3"``, ``"rear_2"``, ``"volume_1"``,
             ``"active_4"`` with that many pots): (X from the heel end, Y);
             the cavity and its cover are routed round them (and round a
             jack mounted in the top). Empty, or another count: the
@@ -1830,6 +1830,117 @@ points. A genre starting point, free to use and change, not a
 reproduction of any maker's body."""
 
 
+_SNAKEBYTE_POINTS: tuple[DrawnPoint, ...] = (
+    (-37.4, -27.8, "corner"),
+    (-37.4, -14.5),
+    (-37.4, -0.4),
+    (-37.4, 13.7),
+    (-37.4, 27.8, "corner"),
+    (-31.0, 30.6),
+    (-26.1, 35.5),
+    (-20.0, 48.9),
+    (-20.8, 63.6),
+    (-28.2, 76.4),
+    (-35.5, 83.9),
+    (-43.1, 92.2),
+    (-57.8, 108.3),
+    (-72.6, 124.4),
+    (-80.2, 132.8),
+    (-87.9, 141.1),
+    (-94.2, 144.0),
+    (-97.2, 145.8),
+    (-98.5, 149.1),
+    (-100.4, 155.8),
+    (-102.2, 162.6),
+    (-106.0, 176.2),
+    (-109.7, 189.8),
+    (-106.7, 198.4),
+    (-97.6, 196.3),
+    (-89.2, 191.6),
+    (-79.8, 186.7),
+    (-66.4, 180.1),
+    (-53.0, 173.6),
+    (-25.2, 160.5),
+    (30.2, 136.5),
+    (58.4, 127.3),
+    (87.9, 119.1),
+    (102.3, 115.6),
+    (117.1, 114.8),
+    (146.5, 119.7),
+    (177.0, 127.7),
+    (207.9, 137.7),
+    (236.6, 148.8),
+    (265.7, 161.5),
+    (278.4, 167.4),
+    (291.2, 173.0),
+    (297.8, 175.3),
+    (304.5, 174.3),
+    (310.2, 170.2),
+    (315.4, 165.5),
+    (324.8, 155.2),
+    (334.0, 143.5),
+    (349.3, 118.0),
+    (360.1, 89.5),
+    (368.2, 60.1),
+    (377.4, 30.9),
+    (391.6, 2.8),
+    (409.7, -21.0),
+    (420.0, -31.8),
+    (431.0, -41.9),
+    (436.6, -46.2),
+    (443.2, -50.5),
+    (445.7, -52.9),
+    (446.6, -57.2),
+    (447.9, -64.9),
+    (450.4, -80.6),
+    (452.4, -96.2),
+    (455.2, -125.0),
+    (456.7, -153.9),
+    (456.7, -183.6),
+    (455.9, -198.4),
+    (454.6, -213.2),
+    (453.3, -224.6),
+    (451.9, -235.9),
+    (449.6, -247.1),
+    (447.4, -251.8),
+    (445.0, -252.9),
+    (441.6, -252.4),
+    (424.9, -242.9),
+    (407.4, -233.0),
+    (372.3, -213.2),
+    (302.2, -173.6),
+    (232.1, -134.0),
+    (197.0, -114.2),
+    (179.5, -104.3),
+    (162.0, -94.4),
+    (151.0, -89.2),
+    (139.3, -85.9),
+    (114.2, -84.8),
+    (65.6, -90.8),
+    (41.3, -93.7),
+    (29.1, -95.2),
+    (23.1, -95.9),
+    (16.1, -96.8),
+    (14.4, -96.8),
+    (12.0, -96.0),
+    (9.0, -92.9),
+    (4.4, -83.5),
+    (-0.3, -74.1),
+    (-9.6, -55.3),
+    (-14.2, -45.9),
+    (-19.2, -36.8),
+    (-27.3, -30.3),
+)
+"""A Snakebyte genre mockup.
+
+Fitted to within 0.5 mm of the user's own drawing of an ESP Snakebyte
+(its frets a 24.75 in scale's to within 0.02 mm) and placed with its 22nd
+fret 4 mm ahead of the heel end; the outline across the neck where the
+shoulder and the cutaway meet it, 37 mm ahead. An Explorer's stance with
+its long corner drawn out wide on the bass side and a hooked treble horn.
+A genre starting point, free to use and change."""
+
+
 _JAZZ_BASS_POINTS: tuple[tuple[float, float], ...] = (
     (-161.3, -103.5),
     (-163.6, -90.4),
@@ -2882,6 +2993,34 @@ YOUR_DESIGN_TEMPLATES: dict[str, tuple[str, YourDesignShape]] = {
             control_shift=(117.5, 45.0),
             battery_offset=300.0,
             battery_y=82.0,
+            battery_angle_degrees=0.0,
+        ),
+    ),
+    "snakebyte": (
+        "Snakebyte style (traced from a drawing)",
+        YourDesignShape(
+            control_points=_SNAKEBYTE_POINTS,
+            # As drawn: the two pots on the treble side behind the bridge
+            # (rear_2) and the jack in the tail's edge, aimed at them.
+            rear_pots=((246.0, 79.8), (303.3, 111.5)),
+            jack_offset=340.8,
+            jack_y=130.4,
+            jack_direction_degrees=209.6,
+            # The other layouts' round switch cavity on the treble horn,
+            # where it is widest (the Snakebyte style puts the toggle in
+            # the pots' cavity, as drawn), their almond and its two pots
+            # about where the drawn ones are.
+            switch_cavity_offset=-25.0,
+            switch_cavity_y=122.5,
+            switch_cover_offset=-25.0,
+            switch_cover_y=122.5,
+            pot_offsets=((249.1, 81.9), (289.1, 82.9)),
+            control_shift=(67.6, -3.3),
+            # A bolt-on neck's bolts, all behind where the outline crosses
+            # the neck, 37 mm ahead of the heel end.
+            neck_bolts=((-26.0, -18.0), (-7.5, -20.0), (-26.0, 18.0), (-7.5, 20.0)),
+            battery_offset=300.0,
+            battery_y=20.0,
             battery_angle_degrees=0.0,
         ),
     ),

@@ -423,6 +423,37 @@ STYLES: dict[str, InstrumentStyle] = {
             "inlay_style": "block",
         },
     ),
+    "snakebyte": InstrumentStyle(
+        "ESP Snakebyte style",
+        GUITAR,
+        "snakebyte",
+        "snakebyte",
+        {
+            # As the user's drawing of one: a glued neck, 22 frets on a
+            # 24.75 in scale, two humbuckers (the neck one's centre
+            # 27.2 mm behind the heel end, the bridge one's 39.2 mm ahead
+            # of the saddles), a Tune-o-matic, a volume and a tone with
+            # their toggle. A snake at the 12th fret alone, this project's
+            # own (the world serpent), not the original's.
+            **GIBSON,
+            "nut_width": 42.9,
+            "body_neck_pickup_offset": 27.2,
+            "body_bridge_pickup_offset": 39.2,
+            "body_controls": "rear_2",
+            "body_shape": replace(
+                YOUR_DESIGN_TEMPLATES["snakebyte"][1],
+                switch_cavity_offset=204.6,
+                switch_cavity_y=103.6,
+                switch_cover_offset=204.6,
+                switch_cover_y=103.6,
+                switch_in_control_cavity=True,
+            ),
+            "inlay_style": "viking",
+            "inlay_vikings": ("jormungandr",),
+            "inlay_single_marker_frets": (),
+            "inlay_double_marker_frets": (12,),
+        },
+    ),
     "jazz_bass": InstrumentStyle(
         "Fender Jazz Bass style",
         BASSES,

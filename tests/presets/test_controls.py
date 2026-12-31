@@ -2,6 +2,7 @@
 
 import math
 from dataclasses import replace
+from itertools import pairwise
 
 import pytest
 
@@ -29,6 +30,7 @@ def test_every_layout_has_a_label() -> None:
         "almond_2",
         "gibson_4",
         "rear_3",
+        "rear_2",
         "superstrat",
         "volume_1",
         "active_4",
@@ -97,6 +99,17 @@ def test_the_rear_layout_puts_three_pots_in_a_row() -> None:
 
     assert len(pots) == 3
     assert len({round(pot.center_y, 6) for pot in pots}) == 1
+
+
+def test_the_two_pot_rear_layout_is_the_three_pot_one_a_pot_shorter() -> None:
+    body = build("rear_2").body
+    pots = [hole for hole in body.holes if hole.name.startswith("Control pot")]
+
+    assert [round(b.center_x - a.center_x, 6) for a, b in pairwise(pots)] == [30.0]
+    assert len({round(pot.center_y, 6) for pot in pots}) == 1
+    assert body.control_cavity is not None and body.switch_cavity is not None
+    outline = body.control_cavity.cavity.outline
+    assert max(p.x for p in outline) - min(p.x for p in outline) == pytest.approx(64.0)
 
 
 def test_the_tele_layout_routes_a_plate_into_the_top() -> None:
