@@ -98,6 +98,52 @@ def test_index_pin_distance_sets_both_neck_pins_from_its_ends(geometry) -> None:
     assert plan.stock_length == pytest.approx(501.2 + 190.0 + 22.0)
 
 
+def test_the_least_blank_holds_every_cut_and_dowel(plan) -> None:  # type: ignore[no-untyped-def]
+    # Regression: the blank with its 35 mm of waste to clamp all round was
+    # called the least, far more than the cuts and the dowels need.
+    least = plan.least_stock
+    assert least is not None
+    # 3 + 8 mm (dowel radius, edge margin) past each dowel; the groove's
+    # 6.5 mm beside the neck.
+    (x1, _), (x2, _) = plan.index_pin_positions
+    assert least.length == pytest.approx(x2 - x1 + 22.0)
+    assert least.width == pytest.approx(plan.stock_width - 2.0 * (35.0 - 6.5))
+    for setup in plan.setups:
+        mirror = -1.0 if "_back" in setup.name else 1.0
+        for path in setup.toolpaths:
+            for move in path.moves:
+                if move.rapid or move.z > -0.1:
+                    continue
+                x, y = plan.origin_x + move.x, plan.origin_y + mirror * move.y
+                assert least.min_x + 2.5 <= x <= least.max_x - 2.5, path.name
+                assert least.min_y + 2.5 <= y <= least.max_y - 2.5, path.name
+    # The corners beside the headstock's tip are left whole for screws.
+    corner = Point2D(least.min_x + 9.0, least.max_y - 9.0)
+    for setup in plan.setups[1:]:
+        mirror = -1.0 if "_back" in setup.name else 1.0
+        for path in setup.toolpaths:
+            for move in path.moves:
+                if not move.rapid and move.z < -0.1:
+                    x, y = plan.origin_x + move.x, plan.origin_y + mirror * move.y
+                    assert math.hypot(x - corner.x, abs(y) - corner.y) > 9.0 + 3.0
+    size = f"{math.ceil(least.length)} x "
+    assert any("35 mm of waste" in n and size in n for n in plan.index_pins.notes)
+
+
+def test_the_least_blank_says_where_a_one_sided_headstocks_dowels_go() -> None:
+    from cncguitarwizard.presets.styles import STYLES
+
+    style = STYLES["stratocaster"]
+    strat = Prototype001Parameters(**style.prototype_values(style.instruments[0]))
+    plan = plan_neck_machining(strat.build(wired=False), NeckMachiningParameters())
+    least = plan.least_stock
+    assert least is not None
+    low, high = math.ceil(-least.min_y), math.ceil(least.max_y)
+    assert high - low > 10
+    note = f"{low} mm from one edge and {high} mm from the other"
+    assert any(note in text for text in plan.index_pins.notes)
+
+
 def test_truss_rod_and_headstock_face_depths(plan, geometry) -> None:  # type: ignore[no-untyped-def]
     paths = {path.name: path for path in plan.top.toolpaths}
     truss = geometry.truss_rod_channel
@@ -601,6 +647,8 @@ def test_a_scarf_blank_mills_only_its_face_allowance_and_carves_what_stands(  # 
     assert "Headstock face roughing" not in names
     # The waste beside it is faced as well: its wedge lies on all of it.
     assert "Headstock face groove" not in names
+    # Its plank's size is in its own cut sheet.
+    assert scarf_plan.least_stock is None
     # The neck's back from the slope's foot on, within the plank.
     for setup in (scarf_plan.back_rough, scarf_plan.back_finish):
         cuts = _cuts(setup)

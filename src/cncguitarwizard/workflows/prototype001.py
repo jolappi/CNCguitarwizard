@@ -4,6 +4,7 @@ from __future__ import annotations
 
 import hashlib
 import json
+import math
 import os
 import shutil
 import subprocess
@@ -482,6 +483,14 @@ class Prototype001Build:
                 # glued under the headstock end (none needed when flat).
                 block = plan.headstock_block
                 scarf = plan.scarf
+                least = plan.least_stock
+                if least is not None:
+                    # Without waste to clamp: what the cuts and dowels need.
+                    self._stock_report[part]["least_mm"] = [
+                        math.ceil(least.length),
+                        math.ceil(origin_y - least.min_y)
+                        + math.ceil(least.max_y - origin_y),
+                    ]
                 self._stock_report[part]["blank"] = (
                     "scarf"
                     if scarf is not None

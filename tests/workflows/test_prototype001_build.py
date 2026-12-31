@@ -133,6 +133,9 @@ def test_build_writes_gcode_and_toolpath_previews_for_every_part(
     assert neck["laminated"]["plank_thickness_mm"] == 20.0
     assert neck["blank"] == "solid"
     assert neck["laminated"]["headstock_block_mm"]["thickness"] == 20.0
+    # The least blank, beside the one with waste to clamp all round.
+    length, width = neck["least_mm"]
+    assert length <= neck["length_mm"] and width < neck["width_mm"] - 50.0
     assert len(report["stock"]["Fretboard"]["index_pins_model_xy"]) == 2
 
 
@@ -406,6 +409,7 @@ def test_build_writes_the_scarf_neck_programs(tmp_path: Path) -> None:
     )
     assert "Headstock_top_6mm_flathead.nc" not in names
     assert neck["blank"] == "scarf"
+    assert "least_mm" not in neck
     assert neck["scarf"]["plank_thickness_mm"] == 20.0
     assert neck["scarf"]["angle_deg"] == 8.0
     assert neck["scarf"]["riser_mm"] == 23

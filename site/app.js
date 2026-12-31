@@ -1880,6 +1880,10 @@ function showResult(result) {
         ? ` — too big for the machine as it lies (${stock.machine_span_mm.join(" × ")} mm of travel)`
         : "";
     rows.push([`${part} blank`, `${stock.length_mm} × ${stock.width_mm} × ${stock.thickness_mm} mm${turned}${where}${misfit}`]);
+    // The blank leaves waste round the neck to clamp: the least without.
+    if (stock.least_mm) {
+      rows.push([`${part} blank, at least`, `${stock.least_mm.join(" × ")} mm holds the cuts and the pins: enough for vacuum, tape or screws in the corners beside the headstock's tip. ${part}_index_pins says where the pins go on it`]);
+    }
     // A body glued up from a core and a separate top (body_cap_thickness),
     // the core's own programs, when it has any, run before the glue.
     const layers = stock.separate_top;

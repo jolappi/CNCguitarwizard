@@ -120,6 +120,17 @@ stick out of the collet at least as far as it is deep (the notes say how
 deep). A neck 126 minutes in its back's two programs when the waste was
 carved away as wide as the headstock takes 71.
 
+**The blank's size.** The size the notes and the summary give leaves
+`flat.stock_margin` (35 mm) of waste round the neck to clamp. The least
+(`NeckMachiningPlan.least_stock`, `StockBounds.least`), enough for a blank
+held by vacuum, tape or screws in the corners beside the headstock's tip
+(the waste there is left whole on both faces), is told beside it:
+the neck and the groove round it, and `stock_edge_margin` (8 mm) of wood
+past each dowel's hole, with how far the dowels' line lies from either
+edge, as a headstock with its tuners on one side is not in the middle. No
+waste is left at the widest point then. A scarf blank has only its cut
+sheet's.
+
 The back height function is the back the model is lofted through
 (`geometry.neck.neck_loft_rows`) over the neck and behind the nut, where
 the headstock's flat back turns into the neck's round one, the angled

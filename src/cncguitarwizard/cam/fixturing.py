@@ -31,6 +31,27 @@ class StockBounds:
         min_x, min_y, max_x, max_y = polygon_bounds(outline)
         return cls(min_x - margin, min_y - margin, max_x + margin, max_y + margin)
 
+    @classmethod
+    def least(
+        cls,
+        outline: Sequence[Point2D],
+        reach: float,
+        pins: Sequence[tuple[float, float]],
+        parameters: MachiningParameters,
+    ) -> StockBounds:
+        """Return the least blank: what the cutters take round ``outline``
+        (``reach`` past it) and the dowels, each ``stock_edge_margin``
+        inside its edge, with no waste to clamp."""
+        around = cls.around(outline, reach)
+        edge = _pin_edge(parameters)
+        xs, ys = zip(*pins, strict=True)
+        return cls(
+            min(around.min_x, min(xs) - edge),
+            min(around.min_y, min(ys) - edge),
+            max(around.max_x, max(xs) + edge),
+            max(around.max_y, max(ys) + edge),
+        )
+
     @property
     def length(self) -> float:
         return self.max_x - self.min_x

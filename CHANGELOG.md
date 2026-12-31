@@ -4,6 +4,11 @@
 
 ### Changed
 
+- The summary and `Neck_index_pins` tell the least neck blank the cuts and
+  the dowels need, for one held by vacuum, tape or screws in its corners,
+  beside the one with 35 mm of waste to clamp all round, which was called
+  the least: 662 x 89 mm, say, where that is 680 x 145. The notes say how
+  far the dowels' line lies from either edge of it.
 - The neck's back no longer carves the waste beside it away: a groove is
   cut along the outline, 6.5 mm wide with 6 mm cutters, and only the neck
   inside it is roughed and finished. It was a rectangle as wide as the

@@ -446,6 +446,9 @@ class NeckMachiningPlan:
     fret slots, scallops). A scarf blank (``scarf``) is glued up first:
     its work zero is the break line, and its headstock's back, standing
     above the plank's, is carved in ``headstock_setups`` after the neck's.
+    ``stock_length`` and ``stock_width`` leave waste round the neck to
+    clamp; ``least_stock`` is the least blank the cuts and the dowels need
+    (``None`` for a scarf blank).
     """
 
     index_pins: Setup
@@ -473,6 +476,7 @@ class NeckMachiningPlan:
     back_truss_rod_after_rough: bool = False
     fretboard_setups: tuple[Setup, ...] = ()
     scarf: ScarfJoint | None = None
+    least_stock: StockBounds | None = None
 
     @property
     def setups(self) -> tuple[Setup, ...]:
@@ -1147,6 +1151,26 @@ def plan_neck_machining(
     back_frame = _Frame(origin_x, origin_y, mirror_y=True)
     reference_points = tuple((x - origin_x, y - origin_y) for x, y in checked)
     size = f"{stock.length:.0f} x {stock.width:.0f}"
+    # The groove round the outline is all the back takes of the waste: the
+    # least blank holds it and the dowels. (A scarf blank's cut sheet is in
+    # its own notes.)
+    groove = 2.0 * radius + GROOVE_ALLOWANCE
+    least = (
+        StockBounds.least(outline, groove, pins, flat) if scarf is None else None
+    )
+    least_notes: tuple[str, ...] = ()
+    if least is not None:
+        low, high = math.ceil(origin_y - least.min_y), math.ceil(least.max_y - origin_y)
+        least_notes = (
+            f"That leaves {flat.stock_margin:g} mm of waste round the neck for "
+            "clamps. Held by vacuum, by tape or by screws sunk in the corners "
+            "beside the headstock's tip, which no program cuts, it needs none: "
+            f"{math.ceil(least.length)} x {low + high} mm is enough for the cuts "
+            f"and the dowels, the dowels' line {low} mm from one edge and {high} "
+            "mm from the other, as the plots show. No waste is left at the "
+            "widest point then: a few millimetres more a side keep it in one "
+            "piece.",
+        )
     # The back's programs: one with the ball nose alone, else two.
     first_back = "Neck_back" if parameters.back_cut == "ball" else "Neck_back_rough"
     last_back = "Neck_back" if parameters.back_cut == "ball" else "Neck_back_finish"
@@ -1161,6 +1185,7 @@ def plan_neck_machining(
             "behind the nut to just past the tip (the tip's dowel stays in "
             "the plank alone); then run the Headstock_ programs and "
             "Neck_back_outline.",
+            *least_notes,
             *(
                 (
                     f"The headstock needs {needed:g} mm, the body is {plank:g} mm: "
@@ -1173,7 +1198,7 @@ def plan_neck_machining(
         )
     else:
         blank_notes = (
-            f"Blank: at least {size} x {thickness + board:g} mm"
+            f"Blank: {size} x {thickness + board:g} mm"
             + (
                 f", the {board:g} mm above the neck's {thickness:g} mm for "
                 "its fretboard (one piece with it)"
@@ -1187,6 +1212,7 @@ def plan_neck_machining(
                 and thickness > parameters.blank_thickness
                 else "."
             ),
+            *least_notes,
             *(
                 (
                     f"Or use a {plank:g} mm plank (blank='laminated'): the "
@@ -2232,8 +2258,7 @@ def plan_neck_machining(
         if through is not None
         else (min_x, min_y, max_x, max_y)
     )
-    # The groove round the outline, and how far past it a cutter's centre goes.
-    groove = 2.0 * radius + GROOVE_ALLOWANCE
+    # How far past the outline a cutter's centre goes in its groove.
     reach = radius + GROOVE_ALLOWANCE
     # A neck-through block's back is the blank's own: the back is milled
     # only until the body begins.
@@ -2534,6 +2559,7 @@ def plan_neck_machining(
         stock_length=stock.length,
         stock_width=stock.width,
         stock_thickness=thickness + board,
+        least_stock=least,
         origin_x=origin_x,
         origin_y=origin_y,
         index_pin_positions=pins,
