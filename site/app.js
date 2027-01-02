@@ -218,19 +218,21 @@ async function boot() {
     loadDesignButton.disabled = false;
     showRecentDesigns();
     undoHistory.start();
-    // The design the page was last left with, kept in this browser (said
-    // so unless it is the defaults).
+    // The design the page was last left with (said so unless it is the
+    // defaults), or a new one in a tab opened beside another.
     const defaults = undoHistory.current;
+    const beside = await tabOpened;
     const restored = restoreLastDesign();
-    autosaveReady = true;
     undoHistory.start();
+    autosaveReady = true;  // not before: a new design is kept once changed
     const changed = restored && undoHistory.current !== defaults;
     const repaired = changed ? await repairDesign() : [];
     // Undo starts from the design as repaired (its snapshot taken before,
     // with a field not yet valid, would be none).
     if (repaired.length) undoHistory.start();
     setStatus(`Ready — ${manifest.wheel} (build ${manifest.build || "dev"})` +
-      (changed ? " · your last design is back (Reset starts afresh)" : "") + repairNote(repaired), "ok");
+      (changed ? " · your last design is back (Reset starts afresh)" : "") +
+      (beside ? " · a new design, as another tab has its own open" : "") + repairNote(repaired), "ok");
     watchForUpdates(manifest);
     // The first visit begins with the tour, once the drawings are laid out.
     let toured = true;
@@ -2491,25 +2493,71 @@ function applyValues(set, values) {
   return unknown;
 }
 
-// The design as the page was last left, kept in this browser: saved after
-// every settled change (and the guitar's name), put back on loading. A
-// design that cannot be put back is passed over; Reset starts afresh.
+// The design as the page was last left: saved after every settled change
+// (and the guitar's name), put back on loading. Each tab keeps its own
+// (sessionStorage), so that tabs side by side leave each other's alone; the
+// browser keeps the one of the tab last changed or looked at, for the next
+// visit. A design that cannot be put back is passed over; Reset starts
+// afresh.
 const LAST_DESIGN = "cncguitarwizard.lastDesign";
+const SAVED_DESIGN = "cncguitarwizard.savedDesign";  // see markSaved
+const TAB_LOCK = "cncguitarwizard.tab";
 let autosaveReady = false;
+const tabOpened = openTab();
+
+// Every open tab holds a lock: a new one takes the browser's design only
+// where no other does, and is else a new design's. Returns whether it is.
+async function openTab() {
+  let beside = false;
+  try {
+    if (sessionStorage.getItem(LAST_DESIGN) === null) {
+      // Without locks (a page served with no https) it is as if alone.
+      const held = (await navigator.locks?.query())?.held ?? [];
+      beside = held.some((lock) => lock.name === TAB_LOCK);
+      for (const key of [LAST_DESIGN, SAVED_DESIGN]) {
+        sessionStorage.setItem(key, (!beside && localStorage.getItem(key)) || "");
+      }
+    }
+    // Held until the tab is closed or left.
+    navigator.locks?.request(TAB_LOCK, { mode: "shared" }, () => new Promise(() => {}));
+  } catch {
+    // No storage (a private window): nothing is put back.
+  }
+  return beside;
+}
+
+// The tab's own design, if it has one yet, as the browser's too.
+function keepInBrowser() {
+  if (!sessionStorage.getItem(LAST_DESIGN)) return;
+  for (const key of [LAST_DESIGN, SAVED_DESIGN]) {
+    localStorage.setItem(key, sessionStorage.getItem(key) || "");
+  }
+}
 
 function autosave() {
   if (!autosaveReady) return;
   try {
-    localStorage.setItem(LAST_DESIGN, JSON.stringify(designDocument()));
+    sessionStorage.setItem(LAST_DESIGN, JSON.stringify(designDocument()));
+    keepInBrowser();
   } catch {
     // No storage (a private window, or full), or a field mid-edit.
   }
 }
 
+document.addEventListener("visibilitychange", () => {
+  if (document.hidden) return;
+  try {
+    keepInBrowser();
+  } catch {
+    // No storage.
+  }
+});
+
 function restoreLastDesign() {
   let text = null;
   try {
-    text = localStorage.getItem(LAST_DESIGN);
+    text = sessionStorage.getItem(LAST_DESIGN);
+    savedDesign = sessionStorage.getItem(SAVED_DESIGN) || null;
   } catch {
     return false;
   }
@@ -2858,17 +2906,11 @@ guitarName.addEventListener("input", () => {
 });
 
 // Save design is marked while the design differs from the one last saved
-// or loaded in this browser (kept there, so that a reload still knows
-// it); with none saved or loaded yet, once a setting is changed or the
-// guitar named.
-const SAVED_DESIGN = "cncguitarwizard.savedDesign";
+// or loaded in this tab (kept with the design, so that a reload still
+// knows it: restoreLastDesign); with none saved or loaded yet, once a
+// setting is changed or the guitar named.
 const saveDesignTitle = saveDesignButton.title;
 let savedDesign = null;
-try {
-  savedDesign = localStorage.getItem(SAVED_DESIGN);
-} catch {
-  // No storage: what this page saves or loads is still remembered.
-}
 
 function designKey() {
   return `${guitarName.value.trim()}\n${undoHistory.current}`;
@@ -2878,7 +2920,8 @@ function markSaved() {
   undoHistory.flush();  // a change still settling is part of it
   savedDesign = designKey();
   try {
-    localStorage.setItem(SAVED_DESIGN, savedDesign);
+    sessionStorage.setItem(SAVED_DESIGN, savedDesign);
+    keepInBrowser();
   } catch {
     // No storage: remembered until the page is left.
   }

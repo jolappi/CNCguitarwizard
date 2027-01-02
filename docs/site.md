@@ -506,9 +506,10 @@ Python.
    for the guitar (*Guitar name*, beside the instrument) when it has one
    (Ctrl/Cmd+S too, in place of the browser's saving the page). The
    button is marked (*Save design •*, `markUnsaved`) while the design
-   differs from the one last saved or loaded in this browser (kept there,
-   `cncguitarwizard.savedDesign`, so a reload still knows it); with none
-   saved or loaded yet, once a setting is changed or the guitar named.
+   differs from the one last saved or loaded in this tab (kept with the
+   design, `cncguitarwizard.savedDesign`, so a reload still knows it);
+   with none saved or loaded yet, once a setting is changed or the guitar
+   named.
    **Save as…** (Ctrl/Cmd+Shift+S, `saveDesignAs`) saves the design under
    another name, which the guitar takes too, so that *Save design* and
    the NC download go on with it. Chrome and Edge ask the name and the
@@ -542,12 +543,18 @@ Python.
    afterwards changes the loaded outline, not the start shape; settings
    this version does not know are skipped and listed,
    and a file that is not a design is refused. Nothing is stored on a
-   server. The design is kept in the browser too (`localStorage`,
+   server. The design is kept in the page's tab too (`sessionStorage`,
    `cncguitarwizard.lastDesign`: `designDocument()` saved after every
    settled change and a change of the guitar's name) and put back when
    the page is loaded again (`restoreLastDesign`, upgraded as a loaded
    design is; the status says so unless it is the defaults); *Reset*
    starts afresh, and a design that cannot be put back is passed over.
+   Each tab has a design of its own, which no other changes. The browser
+   keeps the one of the tab last changed or looked at (`keepInBrowser`,
+   `localStorage`) for the next visit: a new tab opens it when no other
+   tab is open, and starts on a new design beside one (`openTab`, told by
+   the lock each open tab holds, `cncguitarwizard.tab`; the status says
+   so). A tab duplicated in the browser starts from a copy.
    A design put back or loaded never stays in error (`repairDesign`):
    whatever would make an editor show red — an error, a problem its
    layout reports (a neck bolt with no room, a frame or lettering that

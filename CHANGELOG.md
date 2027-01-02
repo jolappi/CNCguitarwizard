@@ -4,6 +4,10 @@
 
 ### Changed
 
+- Each browser tab has a design of its own: a tab opened beside another
+  starts on a new design instead of the other's, and neither changes what
+  the other comes back to when reloaded. With no other tab open the last
+  design is still put back.
 - The summary and the `_index_pins` programs tell the least neck, body and
   fretboard blank the cuts and the dowels need, for one held by vacuum,
   tape or screws in waste no program cuts, beside the one with 35 mm (a

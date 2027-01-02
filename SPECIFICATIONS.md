@@ -1220,8 +1220,13 @@ näkyy lihavoituna punaisena.
 
 Suunnitelma säilyy selaimessa: jokainen muutos (ja kitaran nimi)
 tallentuu sinne, ja sivu palauttaa sen uudelleen ladattaessa (tilarivi
-kertoo sen, jos se ei ole oletukset), joten uudelleenlataus tai suljettu
-välilehti ei hukkaa mitään; *Reset* aloittaa alusta.
+kertoo sen, jos se ei ole oletukset); *Reset* aloittaa alusta. Jokaisella
+välilehdellä on oma suunnitelmansa, jota muut välilehdet eivät muuta:
+toisen välilehden rinnalle avattu alkaa uudesta suunnitelmasta (tilarivi
+kertoo sen), ja selaimen *Monista välilehti* antaa kopion. Kun muita
+välilehtiä ei ole auki, sivu palauttaa viimeksi muutetun tai katsotun
+välilehden suunnitelman; muut kannattaa tallentaa ennen sulkemista
+(*Save design*).
 
 Uusi versio tulee voimaan tavallisella sivun latauksella: sivu hakee
 manifestin (`wheel.json`) joka kerta omalla osoitteellaan selaimen ja
@@ -1406,8 +1411,8 @@ soittimen asetukset, jotka muuttavat kaikkia kuvia (mensuuri,
 kielimäärä, kätisyys, satulan leveys), jäävät lomakkeen alkuun, ja
 hienosäätömitat *Advanced*-taittoon.
 *Save design* -painikkeessa on merkki (*Save design •*), kun suunnitelma
-eroaa viimeksi tallennetusta tai ladatusta (muistetaan selaimessa myös
-uudelleenlatauksen yli); jos mitään ei ole vielä tallennettu tai ladattu,
+eroaa samassa välilehdessä viimeksi tallennetusta tai ladatusta
+(muistetaan myös uudelleenlatauksen yli); jos mitään ei ole vielä tallennettu tai ladattu,
 merkki tulee, kun jotain asetusta on muutettu tai kitara nimetty.
 *Recent ▾* -valikko *Load design* -painikkeen vieressä luettelee kuusi
 viimeksi tässä selaimessa tallennettua tai ladattua suunnitelmaa uusin

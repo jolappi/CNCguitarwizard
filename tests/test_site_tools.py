@@ -753,6 +753,22 @@ def test_undo_starts_once_a_restored_design_can_be_read() -> None:
     assert "if (this.current === null) {\n      this.current = now;" in script
 
 
+def test_each_tab_has_a_design_of_its_own() -> None:
+    script = (ROOT / "site" / "app.js").read_text(encoding="utf-8")
+
+    # Regression: every tab kept its design in the one place they share, so
+    # a new tab opened the other's and each wrote over it.
+    for key in ("LAST_DESIGN", "SAVED_DESIGN"):
+        assert f"localStorage.getItem({key})" not in script
+        assert f"localStorage.setItem({key}" not in script
+    # The browser's own copy opens only where no other tab is.
+    assert "beside = held.some((lock) => lock.name === TAB_LOCK);" in script
+    assert '(!beside && localStorage.getItem(key)) || "");' in script
+    # A new design left as it is does not take the browser's place.
+    assert "undoHistory.start();\n    autosaveReady = true;" in script
+    assert "if (!sessionStorage.getItem(LAST_DESIGN)) return;" in script
+
+
 def test_each_setting_has_a_picture_beside_its_label() -> None:
     script = (ROOT / "site" / "app.js").read_text(encoding="utf-8")
     page = (ROOT / "site" / "index.html").read_text(encoding="utf-8")
